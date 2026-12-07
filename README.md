@@ -2,7 +2,23 @@
 
 Aplicação Android para **idosos utentes da ULS** (Unidade Local de Saúde), pensada para ajudar no dia a dia da sua saúde, com foco em **acessibilidade**: texto grande, alto contraste, botões grandes e opção «Ouvir» nas informações importantes.
 
-Projeto académico — **Grupo 11**.
+
+---
+
+## Projeto académico — **Grupo 11**.
+
+| Name | Student No. |
+|------|-------------|
+| João Pereira | a31505 |
+| Paulo Silva | a31506 |
+| Vítor Rezende | a31521 |
+| Leonardo Costa | a31528 |
+
+**Institution:** Instituto Politécnico do Cávado e do Ave — Escola Superior de Tecnologia  
+**Degree:** Licenciatura em Engenharia de Sistemas Informáticos  
+**Academic Year:** 2025/2026
+
+---
 
 ## Funcionalidades principais
 
