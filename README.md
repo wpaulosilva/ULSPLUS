@@ -51,12 +51,18 @@ Inclui ainda contas de utilizador (criar conta / entrar).
 
 ## Configurar o Firebase
 
-O projeto precisa do ficheiro `google-services.json`, que não está no repositório.
+O projeto Firebase do grupo já existe: **`ulsplus`**, com Authentication (Email/Password) ativo e o Firestore na Europa (`europe-west1`).
 
-1. Na [consola do Firebase](https://console.firebase.google.com), criar um projeto e adicionar uma app Android com o pacote `upca.example.healthsolutions.ulsplus`.
-2. Descarregar o `google-services.json` e colocá-lo em `src/app/`.
-3. Em **Authentication > Sign-in method**, ativar **Email/Password**.
-4. Criar a base de dados **Firestore** e colar as regras de [`firebase/firestore.rules`](firebase/firestore.rules).
+Para correr a app só falta o ficheiro `google-services.json`, que não está no repositório:
+
+1. Pedir o ficheiro a quem já o tem, ou descarregá-lo na [consola do Firebase](https://console.firebase.google.com/project/ulsplus/settings/general) (Definições do projeto → As suas apps → `ULS+` → `google-services.json`). Para isso, o dono do projeto tem de vos adicionar em **Utilizadores e permissões**.
+2. Colocá-lo em `src/app/`.
+
+As regras do Firestore estão em [`firebase/firestore.rules`](firebase/firestore.rules). Depois de as alterar, publicam-se com a [Firebase CLI](https://firebase.google.com/docs/cli) a partir da raiz do repositório:
+
+```bash
+firebase deploy --only firestore:rules
+```
 
 O utente entra com o **número de telemóvel** e a palavra-passe (Figura 14 do relatório). Como o Firebase Auth usa email, o número é convertido num email interno (`912345678@utente.ulsplus.app`) que o utente nunca vê. Os administradores são utentes com `role = "admin"` no seu documento, alterado à mão na consola.
 
@@ -70,6 +76,7 @@ ULSPLUS/
 │   └── Prompts_Figma_G11.md      # Especificação dos ecrãs (design)
 ├── firebase/
 │   └── firestore.rules           # Regras de segurança do Firestore
+├── firebase.json / .firebaserc   # Configuração da Firebase CLI (projeto ulsplus)
 └── src/                          # Projeto Android Studio
     ├── app/
     │   ├── build.gradle.kts
