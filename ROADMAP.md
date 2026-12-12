@@ -1,0 +1,119 @@
+# ULS+ — Roadmap e checklist da equipa
+
+> **Versão de planeamento:** 2026-12-12 · **Projeto:** [wpaulosilva/ULSPLUS](https://github.com/wpaulosilva/ULSPLUS) · **Aplicação:** Android nativa, Kotlin + Jetpack Compose + Firebase.
+>
+> **Fonte funcional:** a versão mais recente da proposta em [`docs/Proposta_de_Sistema_G11.pdf`](docs/Proposta_de_Sistema_G11.pdf), os diagramas em [`docs/`](docs/) e os requisitos fornecidos pela ULSBE. **Fonte visual:** [Figma Make — Literacia ULSBE para Todos](https://www.figma.com/make/WdL0lsEWqSfLzA0SZEwAVH/Literacia-ULSBE-para-Todos?t=OEdrla1YYnBYlYO2-1&preview-route=%2Flogin).
+>
+> **Nota de validação:** os XMI dos casos de uso identificam RF01–RF25, mas há diferenças entre documentos/versões. Antes de finalizar cada feature, conferir o requisito na proposta PDF/DOCX mais recente. O ficheiro Figma não estava acessível para inspeção direta na auditoria inicial: obter capturas/export das páginas relevantes quando se inicia a tarefa, sem inventar comportamentos.
+
+## Como usar este roadmap
+
+- Cada elemento `- [ ]` é uma tarefa selecionável. Antes de começar, abrir um **GitHub Issue** com o ID e título; indicar responsável e deixar um comentário `Em curso: @utilizador`. Não é preciso criar uma ferramenta externa de gestão.
+- `P0` = necessário para um MVP demonstrável; `P1` = completar fluxos previstos no relatório; `P2` = extensão/integração futura. São **prioridades de implementação propostas**, não uma transcrição das prioridades oficiais do relatório.
+- `Dep.:` refere tarefas cuja interface/dados devem existir antes da integração; **pode-se desenvolver UI com dados de demonstração em paralelo**, desde que o contrato de dados esteja acordado.
+- `Feita` significa **PR aprovado e merged na `main` + build + teste manual**. Código existente noutro branch não equivale a concluído.
+- Ao fechar cada tarefa: acrescentar ao Issue/PR uma captura do ecrã face ao Figma, ficheiros alterados, evidência de testes, riscos/decisões e referências aos requisitos.
+- **Responsáveis:** ficam por atribuir; o colega escolhe uma tarefa e combina primeiro alterações em componentes/contratos partilhados.
+
+## M0 — Tornar o projeto integrável (executar primeiro)
+
+- [ ] **M0.1 · P0 · Validar e integrar o trabalho inicial** — Rever [PR #1](https://github.com/wpaulosilva/ULSPLUS/pull/1) (`feature/login-navegacao`), atualizar a branch contra `main`, resolver conflitos com os relatórios atualizados e testar a compilação. **Não fechar sem executar o APK**, percorrer login/registo/logout/navegação, e verificar o Figma. Não substituir silenciosamente os DOCX/PDF recentes da `main`. **Dep.: nenhuma.** Responsável: ____
+- [ ] **M0.2 · P0 · Ambiente reproduzível** — Confirmar Android Studio, SDK, Gradle Wrapper, JDK/Gradle toolchain, dispositivo físico ou emulador; registar versões efetivamente testadas. Instruir como obter `src/app/google-services.json` de forma privada e abrir **`src/`**, não a raiz, no Android Studio. Documentar `cd src; .\gradlew.bat :app:assembleDebug` (Windows) / `./gradlew :app:assembleDebug` (Linux/macOS). **Dep.: M0.1.** Responsável: ____
+- [ ] **M0.3 · P0 · Rever Firebase e segurança de dados** — Verificar o projeto `ulsplus`, Authentication, Firestore, regras publicadas, permissões de teste e ambiente sem dados clínicos reais. As regras atuais protegem `role` em update, mas **não impedem alteração arbitrária de `pontos`**. Fechar essa falha antes de pontos/prémios; verificar outras coleções à medida que são adicionadas. Testar acesso a documentos de outros utilizadores. **Dep.: M0.1, M0.2.** Responsável: ____
+- [ ] **M0.4 · P0 · Contratos partilhados e base visual** — Confirmar nomes das quatro rotas (`inicio`, `seguranca`, `medicacao`, `aprender`), paleta/tipografia/componentes Compose, estados (`loading/erro/vazio/sucesso`) e interfaces mínimas dos repositórios. Capturar e guardar referências dos ecrãs Figma no `docs/` (sem publicar conteúdo privado sem permissão). **Dep.: M0.1.** Responsável: ____
+- [ ] **M0.5 · P0 · Alinhar documentação e âmbito V1** — Comparar a proposta PDF/DOCX de 12/12/2026, o README, os XMI/diagramas e o Figma; registar quaisquer divergências (incluindo RF e fluxos de consultas, cuidados e administração). Atualizar README (ano letivo, estrutura real, passos de configuração). **Dep.: nenhuma; executar antes de aceitar funcionalidades contraditórias.** Responsável: ____
+
+## M1 — Contas, sessão e acessibilidade transversal
+
+- [ ] **M1.1 · P0 · Registo/autenticação Firebase** — Aproveitar `LoginRepository`, `LoginViewModel`, `RegisterViewModel` e ecrãs já propostos no PR #1. Validar nomes, telefone, data de nascimento, erros, loading, desativação de duplo clique e sessão após reiniciar. **Dep.: M0.1–M0.3.** Responsável: ____
+- [ ] **M1.2 · P1 · Política de identidade e recuperação de conta** — Escolher e documentar autenticação demo por telefone convertido em email interno **ou** autenticação verificável (telefone/SMS ou email real); provar fluxo de recuperação/reset. A conversão atual **não prova a posse do número** e não suporta reset normal por email. Não usar contas de pacientes reais enquanto isto estiver por resolver. **Dep.: M1.1.** Responsável: ____
+- [ ] **M1.3 · P0 · Perfil e sessão partilhados** — Fonte única do utilizador autenticado, loading/erro, leitura de `users/{uid}`, logout, navegação protegida, tratamento de documento inexistente e testes. **Dep.: M1.1.** Responsável: ____
+- [ ] **M1.4 · P0 · Acessibilidade nas quatro áreas** — Texto legível e escalável, contraste, alvos de toque grandes, TalkBack, ícones com descrição quando necessária, leitura áudio opcional, erros em português claro; comparar ecrãs com Figma em telemóvel. **Dep.: M0.4; tarefa transversal.** Responsável: ____
+
+## M2 — Início, dúvidas, consultas e contactos
+
+- [ ] **M2.1 · P0 · Início com pesquisa de dúvidas** — Substituir `ComingSoonCard` por lista pesquisável de perguntas/respostas, categorias e detalhe; suportar pesquisa sem resultados. Começar com conteúdos demonstrativos **claramente assinalados** e depois migrar para conteúdos verificados. **Dep.: M0.4; integração com M2.4.** Responsável: ____
+- [ ] **M2.2 · P1 · Guia de consultas (sem integração hospitalar)** — Instruções para marcar/desmarcar consultas, contactos e passos. **Não afirmar que a app consulta ou cancela marcações reais** sem integração confirmada. Decisão do responsável: só guias ou registo privado de consultas inseridas manualmente, conforme o SRS atual. **Dep.: M2.4.** Responsável: ____
+- [ ] **M2.3 · P0 · “Preciso de ajuda” e contactos** — Confirmar telefones e horários em fonte oficial, abrir o marcador com `ACTION_DIAL`, escolher comportamento sem aplicação de telefone e tornar explícito quando contactar SNS 24 vs emergência. O número presente no código é provisório até validação. **Dep.: M0.4.** Responsável: ____
+- [ ] **M2.4 · P1 · Catálogo de conteúdo institucional** — Modelo de tópico/notícia/fonte/data de revisão, armazenamento local **ou** Firestore, conteúdos da ULSBE apenas com autorização/referência, pesquisa e estado desatualizado. Os documentos em `docs/ConteudoULS/` são referências e **não** prova de integração com sistemas ULSBE. **Dep.: M0.3.** Responsável: ____
+- [ ] **M2.5 · P1 · Notícias ULSBE** — Lista, detalhe, fonte/ligação e data; decidir entre notícias locais curadas ou feed oficial verificável. Evitar scraping não autorizado. **Dep.: M2.4.** Responsável: ____
+
+## M3 — Segurança, aprendizagem informativa e multimédia
+
+- [ ] **M3.1 · P0 · Temas de segurança** — Ecrãs com quedas, identificação inequívoca, medicação segura, exames e cirurgia, com conteúdo claro e fontes; estes títulos já são placeholders em `SegurancaView`. **Dep.: M0.4, M2.4.** Responsável: ____
+- [ ] **M3.2 · P1 · Formatos acessíveis** — Cartões/flashcards, ilustrações, vídeos se houver licença e opção “Ouvir” com TTS/áudio; testar sem rede e serviços de voz ausentes. **Dep.: M3.1, M1.4.** Responsável: ____
+- [ ] **M3.3 · P1 · Perguntas ao profissional / tópicos de ajuda** — Definir se são perguntas **para guardar e mostrar presencialmente** ou envio real (este último requer entidade responsável, canal e consentimento). Nunca apresentar uma mensagem como enviada a profissional se não houver backend real. **Dep.: M2.4.** Responsável: ____
+- [ ] **M3.4 · P2 · Entretenimento educativo adicional** — Só depois de conteúdos essenciais e quizzes; sem dados clínicos inventados. **Dep.: M3.1, M7.1.** Responsável: ____
+
+## M4 — Catálogo de medicamentos, DataMatrix e origem de dados
+
+- [ ] **M4.1 · P0 · Modelo e fonte de dados de medicamento** — Acordar campos: ID interno, nome, apresentação, dosagem, forma, substâncias ativas, identificadores (`NN`/número de registo, `GTIN` quando disponíveis), indicações, precauções, fonte, versão/data. Definir o que fica local, Firestore ou ficheiro exportado pelo ETL. **Dep.: M0.4; pode avançar em paralelo com UI.** Responsável: ____
+- [ ] **M4.2 · P0 · Dataset inicial reproduzível/ETL** — Implementar importação de dados públicos **com reutilização permitida** (p. ex., ficheiros EMA relevantes) e um conjunto reduzido de correspondências portuguesas `NN ↔ medicamento` verificadas manualmente. Guardar script, instruções, data, licença/origem e dados de teste; diferenciar medicamentos EMA vs apresentações portuguesas. **Não assumir API REST Infomed pública nem redistribuir scraping em massa sem verificar condições**. **Dep.: M4.1.** Responsável: ____
+- [ ] **M4.3 · P0 · Pesquisa manual e ficha de medicamento** — Pesquisar por nome e apresentar resultados, substância, dosagem e indicação com fonte/data; tratar homónimos e diferentes dosagens/apresentações, zero resultados, conteúdo incompleto e dados antigos. **Dep.: M4.1, M4.2 (pode usar repositório mock).** Responsável: ____
+- [ ] **M4.4 · P0 · Leitor DataMatrix e interpretação GS1** — Integrar câmara e leitura DataMatrix (p. ex., ML Kit). Interpretar campos GS1 aplicáveis como `(01)` GTIN, `(17)` validade, `(10)` lote, `(21)` série, e `(714)` identificador nacional **quando realmente presente**; podem existir códigos sem `(714)`. Testar com embalagens de demonstração e permissões negadas. **Dep.: M4.1.** Responsável: ____
+- [ ] **M4.5 · P0 · Resolução do código → ficha** — Procurar `NN` ou `GTIN` na base; confirmar apresentação exata no ecrã; se não houver correspondência, permitir pesquisa manual/OCR com confirmação do utilizador. Não confundir reconhecimento com autenticação oficial da embalagem. **Dep.: M4.2–M4.4.** Responsável: ____
+- [ ] **M4.6 · P1 · Fotografia/OCR da caixa** — Extrair nome/dosagem quando não há DataMatrix legível; devolver opções e pedir confirmação explícita, nunca assumir identificação única só pelo OCR. **Dep.: M4.3, M4.5.** Responsável: ____
+- [ ] **M4.7 · P1 · Atualização e qualidade dos dados** — Script repetível, registos sem correspondência, fontes que mudaram, duplicados, resultados em falta, revisão de textos de saúde, link para FI/RCM oficial quando permitido. **Dep.: M4.2.** Responsável: ____
+
+## M5 — Medicação pessoal, alertas e histórico
+
+- [ ] **M5.1 · P0 · Adicionar/editar/remover medicação** — Associar medicamento **confirmado** ao utente, registar dose, frequência, horários, início/fim; lista ativa com próxima toma. **Dep.: M1.3, M4.3, M0.3.** Responsável: ____
+- [ ] **M5.2 · P0 · Detetar possível duplicação de substância ativa** — Comparar substâncias normalizadas entre medicações ativas, apresentar aviso com os dois medicamentos e orientação para **confirmar com médico/farmacêutico**; não suspender nem modificar automaticamente um tratamento. **Dep.: M4.1, M5.1.** Responsável: ____
+- [ ] **M5.3 · P0 · Estado de toma e histórico** — Gerar instâncias de toma, marcar `tomada`, `adiada`, `não confirmada`, preservar histórico e impedir confirmações duplicadas. **Dep.: M5.1.** Responsável: ____
+- [ ] **M5.4 · P1 · Persistência, sincronização e offline** — Decidir armazenamento local vs Firestore e comportamento em falta de rede, troca de dispositivo, fusos horários e dados sensíveis; testar isolamento por utente. **Dep.: M0.3, M5.1–M5.3.** Responsável: ____
+
+## M6 — Notificações e lembretes
+
+- [ ] **M6.1 · P0 · Lembretes locais de toma** — Agendar lembretes Android nos horários definidos, gerir permissão de notificações (Android 13+), atualização/cancelamento ao editar medicação e abertura do ecrã correto. O responsável escolhe a API adequada aos requisitos de precisão (WorkManager não garante hora exata). **Dep.: M5.1, M5.3.** Responsável: ____
+- [ ] **M6.2 · P1 · Adiar toma e falta de confirmação** — Ação `Tomei` / `Adiar` e estado não confirmado; decidir política de repetições, após reinício, mudanças de hora e notificações perdidas. **Dep.: M6.1, M5.3.** Responsável: ____
+- [ ] **M6.3 · P1 · Testes de lembretes reais** — Ecrã bloqueado, app fechada, modo poupança, fuso/hora, reboot, autorização negada. Não anunciar lembretes fiáveis sem testes no dispositivo. **Dep.: M6.1, M6.2.** Responsável: ____
+
+## M7 — Quizzes, pontos e recompensas
+
+- [ ] **M7.1 · P1 · Quizzes e desafios educativos** — Perguntas/respostas, pontuação, feedback, repetição e conteúdos devidamente referenciados; teste com dados locais primeiro. **Dep.: M3.1, M0.4.** Responsável: ____
+- [ ] **M7.2 · P1 · Regras de pontos e histórico** — Especificar eventos e limites (quizzes, eventual confirmação de toma). **Não confiar em escrita direta de `users/{uid}.pontos` pelo cliente**: usar operação segura/validada, transações e testes de abuso antes de recompensas reais. **Dep.: M0.3, M5.3 e/ou M7.1.** Responsável: ____
+- [ ] **M7.3 · P1 · Catálogo e troca de prémios** — Recompensa, pontos necessários, disponibilidade, histórico de troca, operação atómica e confirmação; começar por prémios fictícios assinalados se não existirem parceiros. **Dep.: M7.2.** Responsável: ____
+
+## M8 — Cuidadores e comunicação (segunda fase)
+
+- [ ] **M8.1 · P2 · Contactos de cuidadores** — Permitir guardar/validar contactos e consentimento, definir o que pode ser partilhado; cuidador não tem login autónomo na V1 conforme versões anteriores. **Dep.: M1.3, M5.3.** Responsável: ____
+- [ ] **M8.2 · P2 · Avisos a cuidador** — A sequência documentada menciona WhatsApp após falta de confirmação. Antes de implementar, decidir **partilha iniciada pelo utente** versus envio automático com serviço autorizado, consentimento e limites; não prometer automação gratuita nem expor medicação no WhatsApp sem avaliação. **Dep.: M8.1, M6.2.** Responsável: ____
+
+## M9 — Administração e indicadores (segunda fase)
+
+- [ ] **M9.1 · P2 · Gestão de conteúdos/recompensas/quizzes** — Definir UI administrativa mínima (app ou Firebase Console), permissões reais baseadas em regras/claims, publicação e revisão. `role = admin` apenas no documento **não basta** como controlo de acesso. **Dep.: M0.3, M2.4, M7.1.** Responsável: ____
+- [ ] **M9.2 · P2 · Estatísticas agregadas e anónimas** — Métricas que não revelem dados clínicos nem individuais; validar âmbito, consentimento e retenção antes de recolher. **Dep.: M0.3, M9.1.** Responsável: ____
+
+## M10 — Qualidade, documentação e entrega
+
+- [ ] **M10.1 · P0 · Testes por fluxo crítico** — Criar teste de autenticação, navegação, pesquisa, DataMatrix reconhecido/desconhecido, duplicação, confirmação de toma e persistência; incluir casos offline/erro/permissões. **Dep.: features correspondentes.** Responsável: ____
+- [ ] **M10.2 · P0 · Privacidade e segurança** — Sem dados reais de utentes nas demos, logs, prints ou repositório; rever Firestore Rules, retenção/apagamento, informação clínica como orientação não prescritiva e segurança de textos de saúde. **Dep.: transversal.** Responsável: ____
+- [ ] **M10.3 · P0 · README e demonstração final** — Passos do zero, configuração Firebase sem segredos, arquitetura, origem/licenças dos dados, limitações, contas fictícias e script curto de apresentação. **Dep.: M0.2 e fluxos demonstrados.** Responsável: ____
+
+## Paralelização sugerida (sem bloquear a equipa)
+
+Depois de M0.1–M0.4, podem trabalhar simultaneamente em **M2/M3 (conteúdos e UI)**, **M4 (catálogo + DataMatrix)** e **M1 (auth/perfil)**. M5 depende do contrato de M4 e do perfil M1; M6 depende de M5; M7 pode começar com quizzes isolados, mas o **saldo persistente** depende da segurança M0.3/M7.2. M8/M9 podem ficar para a segunda fase. Se o prazo apertar, apresentar o percurso mínimo: **entrar → digitalizar/pesquisar → confirmar medicamento → agendar → receber lembrete → confirmar toma**.
+
+## Decisões em aberto: resolver na tarefa respetiva, não criar bloqueios globais
+
+| Assunto | Tarefa responsável | Decisão a documentar no PR |
+|---|---|---|
+| Login por telefone e recuperação | M1.2 | Identidade verificável vs protótipo apenas com contas de teste |
+| Origem das informações ULSBE | M2.4 | Conteúdo curado local ou sincronização permitida |
+| Consultas | M2.2 | Guia informativo vs agenda manual; não assumir integração ULSBE |
+| EMA/Infarmed e ligações NN/GTIN | M4.2 / M4.5 | Cobertura/condições de reutilização e fallback |
+| Persistência da medicação | M5.4 | Local/Firestore e política offline |
+| Precisão e persistência de alarmes | M6.1 / M6.2 | API de agendamento e política após reboot |
+| Pontos e fraude | M7.2 | Como calcular e proteger operações |
+| WhatsApp/cuidador | M8.2 | Consentimento e modo de envio viável |
+| Gestão administrativa | M9.1 | Apenas consola ou ecrã autenticado |
+
+## Referências técnicas e de produto
+
+- [Figma Make — protótipo visual](https://www.figma.com/make/WdL0lsEWqSfLzA0SZEwAVH/Literacia-ULSBE-para-Todos?t=OEdrla1YYnBYlYO2-1&preview-route=%2Flogin)
+- [`docs/Proposta_de_Sistema_G11.pdf`](docs/Proposta_de_Sistema_G11.pdf) e [`docs/Proposta_de_Sistema_G11.docx`](docs/Proposta_de_Sistema_G11.docx)
+- [`docs/visual-paradigm/importar-xmi/`](docs/visual-paradigm/importar-xmi/) e [`docs/diagramas/`](docs/diagramas/)
+- [`docs/ConteudoULS/`](docs/ConteudoULS/) — materiais institucionais; validar atualidade/direitos de utilização
+- [Infomed — consulta pública](https://extranet.infarmed.pt/INFOMED-fo/); [EMA — dados disponíveis](https://www.ema.europa.eu/en/about-us/about-website/download-website-data-json-data-format)
+- [PR #1 — base de login/navegação](https://github.com/wpaulosilva/ULSPLUS/pull/1)
+- [Guia obrigatório da equipa](CONTRIBUTING.md) · [Auditoria inicial](docs/AUDITORIA_INICIAL_2026-12-12.md)
