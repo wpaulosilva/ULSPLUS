@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.ULSPLUS" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.ULSPLUS" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Fundo menta do design, para não piscar branco ao abrir -->
+        <item name="android:windowBackground">@color/uls_background</item>
+    </style>
 </resources>

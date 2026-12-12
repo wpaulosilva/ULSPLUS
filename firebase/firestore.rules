@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Regras do Cloud Firestore da ULS+.
+// Copiar para Firebase Console > Firestore Database > Regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada utente só lê e escreve o seu próprio documento.
+    // Não pode tornar-se admin nem começar com pontos.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'utente'
+                    && request.resource.data.pontos == 0;
+
+      allow update: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.role == resource.data.role;
+    }
+  }
+}
