@@ -16,7 +16,7 @@ Aplicação Android para **idosos utentes da ULS** (Unidade Local de Saúde), pe
 
 **Institution:** Instituto Politécnico do Cávado e do Ave — Escola Superior de Tecnologia  
 **Degree:** Licenciatura em Engenharia de Sistemas Informáticos  
-**Academic Year:** 2025/2026
+**Academic Year:** 2026/2027
 
 ---
 
@@ -71,9 +71,10 @@ O utente entra com o **número de telemóvel** e a palavra-passe (Figura 14 do r
 ```
 ULSPLUS/
 ├── docs/                         # Documentação do projeto
-│   ├── Diagramas_G11/            # Diagramas (casos de uso, classes, sequência, estados, BPMN...)
-│   ├── Proposta_de_Sistema_G11.docx
-│   └── Prompts_Figma_G11.md      # Especificação dos ecrãs (design)
+│   ├── diagramas/                # Casos de uso, classes, sequência, estados e BPMN (PNG)
+│   ├── visual-paradigm/          # Projeto .vpp e ficheiros XMI/BPMN para importar
+│   ├── ConteudoULS/              # Enunciados e requisitos fornecidos pela ULSBE
+│   └── Proposta_de_Sistema_G11.docx / .pdf
 ├── firebase/
 │   └── firestore.rules           # Regras de segurança do Firestore
 ├── firebase.json / .firebaserc   # Configuração da Firebase CLI (projeto ulsplus)
@@ -107,12 +108,37 @@ ULSPLUS/
 
 ## Como executar
 
-1. Abrir a pasta **`src/`** no Android Studio.
-2. Aguardar a sincronização do Gradle.
-3. Executar a configuração `app` num emulador ou dispositivo.
+1. Colocar o `google-services.json` em `src/app/` (ver [Configurar o Firebase](#configurar-o-firebase)). Sem ele o build falha.
+2. Abrir a pasta **`src/`** no Android Studio (não a raiz do repositório).
+3. Aguardar a sincronização do Gradle. Na primeira vez o Gradle descarrega sozinho o JDK 25 que o projeto pede (`gradle/gradle-daemon-jvm.properties`).
+4. Executar a configuração `app` num emulador ou num telemóvel com a depuração USB ativa.
 
-Ou pela linha de comandos (dentro de `src/`):
+Pela linha de comandos (dentro de `src/`):
+
+```powershell
+.\gradlew.bat :app:assembleDebug   # Windows
+```
 
 ```bash
-./gradlew assembleDebug
+./gradlew :app:assembleDebug      # Linux / macOS
 ```
+
+O APK fica em `src/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Versões testadas
+
+Build e testes unitários (`:app:assembleDebug :app:testDebugUnitTest`) a passar em 13/12/2026 com:
+
+| Ferramenta | Versão |
+|---|---|
+| JDK | 25 (Temurin 25.0.5) |
+| Gradle (wrapper) | 9.6.0 |
+| Android Gradle Plugin | 9.4.1 |
+| Kotlin | 2.4.10 |
+| Android SDK Platform (compileSdk / targetSdk) | 37 |
+| Build-Tools | 37.0.0 |
+| minSdk | 24 |
+
+### Emulador no Windows
+
+Se o emulador não arrancar com um erro de aceleração (`hypervisor driver is not installed`), é preciso ativar a **Plataforma do Hipervisor do Windows** em *Ativar ou desativar funcionalidades do Windows* e reiniciar o PC. A virtualização (SVM / VT-x) também tem de estar ligada na BIOS. Em alternativa, usar um telemóvel Android por USB.
