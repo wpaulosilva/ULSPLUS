@@ -5,19 +5,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cada utente só lê e escreve o seu próprio documento.
-    // Não pode tornar-se admin nem começar com pontos.
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
 
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
+    // Cada utente só lê e escreve o seu próprio documento.
+    // Não pode tornar-se admin nem mexer nos pontos.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      // Na criação só são aceites os campos do modelo Utente,
+      // com role 'utente' e 0 pontos.
+      allow create: if isOwner(userId)
+                    && request.resource.data.keys().hasOnly(
+                         ['id', 'nome', 'dataNascimento', 'telemovel', 'pontos', 'role'])
                     && request.resource.data.role == 'utente'
                     && request.resource.data.pontos == 0;
 
-      allow update: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.role == resource.data.role;
+      // Depois de criada a conta, o utente só pode alterar os dados pessoais.
+      // role e pontos ficam bloqueados (os pontos passam a ser tratados na M7.2).
+      allow update: if isOwner(userId)
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['nome', 'dataNascimento', 'telemovel']);
+
+      allow delete: if false;
     }
   }
 }
