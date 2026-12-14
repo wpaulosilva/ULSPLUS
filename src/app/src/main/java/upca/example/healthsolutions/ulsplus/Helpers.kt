@@ -1,30 +1,13 @@
 package upca.example.healthsolutions.ulsplus
 
+import android.util.Patterns
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-// o login do firebase precisa de email, por isso usamos o telemovel
-const val AUTH_EMAIL_DOMAIN = "utente.ulsplus.app"
-
-fun String.onlyDigits() : String = filter { it.isDigit() }
-
-fun String.phoneToEmail() : String = "${onlyDigits()}@$AUTH_EMAIL_DOMAIN"
-
-fun String.isValidPhone() : Boolean {
-    val digits = onlyDigits()
-    return digits.length == 9 && digits.startsWith("9")
-}
-
-fun String.toDate() : Date? {
-    val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-    format.isLenient = false
-    return try {
-        if (length != 10) null else format.parse(this)
-    } catch (e: Exception) {
-        null
-    }
+fun String.isValidEmail() : Boolean {
+    return Patterns.EMAIL_ADDRESS.matcher(this).matches()
 }
 
 fun Date.toHour() : String {

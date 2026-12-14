@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Regras do Cloud Firestore da ULS+.
+// Copiar para Firebase Console > Firestore Database > Regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Cada utente só lê e escreve o seu próprio documento.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      // Só os campos da classe Utente, com 0 pontos e a data do consentimento.
+      allow create: if isOwner(userId)
+                    && request.resource.data.keys().hasOnly(
+                         ['id', 'nome', 'prazoConfirmacao', 'pontosAcumulados', 'consentimentoEm'])
+                    && request.resource.data.pontosAcumulados == 0
+                    && request.resource.data.consentimentoEm is timestamp;
+
+      // Os pontos e o consentimento não podem ser mudados pelo utente.
+      allow update: if isOwner(userId)
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['nome', 'prazoConfirmacao']);
+
+      // UC27 Apagar a minha conta
+      allow delete: if isOwner(userId);
+
+      // Medicação e tomas do utente
+      match /{subcolecao}/{docId} {
+        allow read, write: if isOwner(userId)
+                           && subcolecao in ['medicacoes', 'tomas'];
+      }
+    }
+
+    // Catálogo de medicamentos: só leitura na aplicação.
+    match /medicamentos/{codigo} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}

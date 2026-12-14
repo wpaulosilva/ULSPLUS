@@ -7,13 +7,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import upca.example.healthsolutions.ulsplus.isValidPhone
+import upca.example.healthsolutions.ulsplus.isValidEmail
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import javax.inject.Inject
 
 data class LoginViewState(
-    val phoneNumber: String = "",
+    val email: String = "",
     val password: String = "",
     val passwordVisible : Boolean = false,
     val isLoading : Boolean = false,
@@ -28,9 +28,9 @@ class LoginViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(LoginViewState())
     val uiState : StateFlow<LoginViewState> = _uiState
 
-    fun updatePhoneNumber(phoneNumber : String){
+    fun updateEmail(email : String){
         _uiState.value = _uiState.value.copy(
-            phoneNumber = phoneNumber
+            email = email
         )
     }
 
@@ -47,9 +47,9 @@ class LoginViewModel @Inject constructor(
     }
 
     fun login(onSuccess : ()-> Unit){
-        if (!_uiState.value.phoneNumber.isValidPhone()){
+        if (!_uiState.value.email.trim().isValidEmail()){
             _uiState.value = _uiState.value.copy(
-                error = "Escreva um número de telemóvel válido"
+                error = "Escreva um email válido"
             )
             return
         }
@@ -60,7 +60,7 @@ class LoginViewModel @Inject constructor(
             return
         }
 
-        loginRepository.login(_uiState.value.phoneNumber.trim(), _uiState.value.password.trim()).onEach { result ->
+        loginRepository.login(_uiState.value.email.trim(), _uiState.value.password.trim()).onEach { result ->
             when (result) {
                 is ResultWrapper.Loading -> {
                     _uiState.value = _uiState.value.copy(
@@ -78,7 +78,7 @@ class LoginViewModel @Inject constructor(
                 is ResultWrapper.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = "Número ou palavra-passe errados."
+                        error = "Email ou palavra-passe errados."
                     )
                 }
             }

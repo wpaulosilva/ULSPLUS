@@ -1,7 +1,9 @@
 package upca.example.healthsolutions.ulsplus.ui.register
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +33,16 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
@@ -69,37 +77,14 @@ fun RegisterView (
         horizontalAlignment = Alignment.CenterHorizontally
     ){
         MyTextField(
-            label = "Nome completo",
-            value = uiState.name,
-            placeholder = "Escreva o seu nome",
+            label = "Email",
+            value = uiState.email,
+            placeholder = "exemplo@email.pt",
             height = 58.dp,
             textStyle = fieldStyle,
+            keyboardType = KeyboardType.Email,
             onValueChange = {
-                viewModel.updateName(it)
-            }
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        MyTextField(
-            label = "Data de nascimento",
-            value = uiState.birthDate,
-            placeholder = "dd/mm/aaaa",
-            height = 58.dp,
-            textStyle = fieldStyle,
-            keyboardType = KeyboardType.Number,
-            onValueChange = {
-                viewModel.updateBirthDate(it)
-            }
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        MyTextField(
-            label = "Número de telemóvel",
-            value = uiState.phoneNumber,
-            placeholder = "900 000 000",
-            height = 58.dp,
-            textStyle = fieldStyle.copy(letterSpacing = 0.72.sp),
-            keyboardType = KeyboardType.Phone,
-            onValueChange = {
-                viewModel.updatePhoneNumber(it)
+                viewModel.updateEmail(it)
             }
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -119,6 +104,42 @@ fun RegisterView (
                 viewModel.updatePassword(it)
             }
         )
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    viewModel.updatePrivacyAccepted(!uiState.privacyAccepted)
+                },
+            verticalAlignment = Alignment.Top
+        ) {
+            Checkbox(
+                checked = uiState.privacyAccepted,
+                onCheckedChange = {
+                    viewModel.updatePrivacyAccepted(it)
+                },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = UlsGreen
+                )
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                buildAnnotatedString {
+                    append("Li e aceito a ")
+                    withStyle(SpanStyle(
+                        color = UlsGreen,
+                        fontWeight = FontWeight.Bold,
+                        textDecoration = TextDecoration.Underline
+                    )) {
+                        append("política de privacidade")
+                    }
+                    append(". O meu email fica oculto e só serve para entrar.")
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = UlsText,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(24.dp))
         Button(
             modifier = Modifier

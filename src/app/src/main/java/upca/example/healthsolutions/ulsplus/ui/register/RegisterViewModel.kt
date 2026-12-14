@@ -2,25 +2,23 @@ package upca.example.healthsolutions.ulsplus.ui.register
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.Timestamp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import upca.example.healthsolutions.ulsplus.isValidPhone
+import upca.example.healthsolutions.ulsplus.isValidEmail
 import upca.example.healthsolutions.ulsplus.models.Utente
-import upca.example.healthsolutions.ulsplus.onlyDigits
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
-import upca.example.healthsolutions.ulsplus.toDate
 import javax.inject.Inject
 
 data class RegisterViewState(
-    val name: String = "",
-    val birthDate: String = "",
-    val phoneNumber: String = "",
+    val email: String = "",
     val password: String = "",
     val passwordVisible : Boolean = false,
+    val privacyAccepted : Boolean = false,
     val isLoading : Boolean = false,
     val error : String? = null
 )
@@ -33,28 +31,9 @@ class RegisterViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RegisterViewState())
     val uiState : StateFlow<RegisterViewState> = _uiState
 
-    fun updateName(name : String){
+    fun updateEmail(email : String){
         _uiState.value = _uiState.value.copy(
-            name = name
-        )
-    }
-
-    // mete as barras na data
-    fun updateBirthDate(birthDate : String){
-        val digits = birthDate.onlyDigits().take(8)
-        var formatted = ""
-        digits.forEachIndexed { index, c ->
-            if (index == 2 || index == 4) formatted += "/"
-            formatted += c
-        }
-        _uiState.value = _uiState.value.copy(
-            birthDate = formatted
-        )
-    }
-
-    fun updatePhoneNumber(phoneNumber : String){
-        _uiState.value = _uiState.value.copy(
-            phoneNumber = phoneNumber
+            email = email
         )
     }
 
@@ -70,23 +49,16 @@ class RegisterViewModel @Inject constructor(
         )
     }
 
+    fun updatePrivacyAccepted(accepted : Boolean){
+        _uiState.value = _uiState.value.copy(
+            privacyAccepted = accepted
+        )
+    }
+
     fun register(onSuccess : ()-> Unit){
-        val birthDate = _uiState.value.birthDate.toDate()
-        if (_uiState.value.name.isBlank()){
+        if (!_uiState.value.email.trim().isValidEmail()){
             _uiState.value = _uiState.value.copy(
-                error = "Escreva o seu nome"
-            )
-            return
-        }
-        if (birthDate == null){
-            _uiState.value = _uiState.value.copy(
-                error = "Escreva a data de nascimento (dd/mm/aaaa)"
-            )
-            return
-        }
-        if (!_uiState.value.phoneNumber.isValidPhone()){
-            _uiState.value = _uiState.value.copy(
-                error = "Escreva um número de telemóvel válido"
+                error = "Escreva um email válido"
             )
             return
         }
@@ -96,14 +68,19 @@ class RegisterViewModel @Inject constructor(
             )
             return
         }
+        if (!_uiState.value.privacyAccepted){
+            _uiState.value = _uiState.value.copy(
+                error = "Aceite a política de privacidade para continuar"
+            )
+            return
+        }
 
+        // o nome só é pedido ao indicar o primeiro cuidador
         val utente = Utente(
-            nome = _uiState.value.name.trim(),
-            dataNascimento = birthDate,
-            telemovel = _uiState.value.phoneNumber.onlyDigits()
+            consentimentoEm = Timestamp.now()
         )
 
-        loginRepository.register(utente, _uiState.value.password).onEach { result ->
+        loginRepository.register(utente, _uiState.value.email.trim(), _uiState.value.password).onEach { result ->
             when (result) {
                 is ResultWrapper.Loading -> {
                     _uiState.value = _uiState.value.copy(

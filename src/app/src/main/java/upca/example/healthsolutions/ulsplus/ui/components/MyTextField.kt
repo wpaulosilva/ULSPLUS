@@ -44,9 +44,9 @@ import upca.example.healthsolutions.ulsplus.ui.theme.UlsText
 @Composable
 fun MyTextField(
     modifier: Modifier = Modifier,
-    label : String = "Número de telemóvel",
+    label : String = "Email",
     value : String = "",
-    placeholder : String = "900 000 000",
+    placeholder : String = "exemplo@email.pt",
     onValueChange : (String) -> Unit = {},
     height : Dp = 64.dp,
     textStyle : TextStyle = MaterialTheme.typography.bodyLarge,

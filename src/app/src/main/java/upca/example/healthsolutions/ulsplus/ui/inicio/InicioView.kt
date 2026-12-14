@@ -50,6 +50,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.Timestamp
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.models.Medicamento
 import upca.example.healthsolutions.ulsplus.models.Toma
 import upca.example.healthsolutions.ulsplus.toHour
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
@@ -89,7 +91,7 @@ fun InicioView (
         modifier = modifier,
         uiState = uiState,
         onTomei = {
-            viewModel.marcarTomada()
+            viewModel.confirmarToma()
         }
     )
 }
@@ -142,6 +144,8 @@ fun InicioContent(
         Spacer(modifier = Modifier.height(16.dp))
         ProximaTomaCard(
             toma = uiState.proximaToma,
+            medicacao = uiState.medicacao,
+            medicamento = uiState.medicamento,
             onTomei = onTomei
         )
 
@@ -208,6 +212,8 @@ fun InicioContent(
 @Composable
 fun ProximaTomaCard(
     toma : Toma? = null,
+    medicacao : Medicacao? = null,
+    medicamento : Medicamento? = null,
     onTomei : () -> Unit = {}
 ){
     Column(
@@ -269,11 +275,12 @@ fun ProximaTomaCard(
             color = Color.White
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Text(toma?.medicamento ?: "Sem tomas por agora",
+        val nome = listOfNotNull(medicamento?.nome, medicamento?.dosagem).joinToString(" ")
+        Text(if (toma == null) "Sem tomas por agora" else nome,
             style = MaterialTheme.typography.titleLarge,
             color = Color.White
         )
-        Text(toma?.indicacao ?: "Adicione os seus medicamentos na Medicação.",
+        Text(if (toma == null) "Adicione os seus medicamentos na Medicação." else medicacao?.dose ?: "",
             style = MaterialTheme.typography.bodyLarge,
             color = Color.White
         )
@@ -335,14 +342,21 @@ fun InicioViewPreview(){
             uiState = InicioViewState(
                 greeting = "Bom dia!",
                 proximaToma = Toma(
-                    medicamento = "Metformina 850 mg",
-                    indicacao = "1 comprimido, com a refeição",
+                    idMedicacao = "1",
                     dataHora = Timestamp(
                         Calendar.getInstance().apply {
                             set(Calendar.HOUR_OF_DAY, 13)
                             set(Calendar.MINUTE, 0)
                         }.time
                     )
+                ),
+                medicacao = Medicacao(
+                    id = "1",
+                    dose = "1 comprimido, com a refeição"
+                ),
+                medicamento = Medicamento(
+                    nome = "Metformina",
+                    dosagem = "850 mg"
                 )
             )
         )

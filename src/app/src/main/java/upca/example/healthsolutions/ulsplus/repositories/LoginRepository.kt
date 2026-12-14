@@ -9,17 +9,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.tasks.await
 import upca.example.healthsolutions.ulsplus.models.Utente
-import upca.example.healthsolutions.ulsplus.phoneToEmail
 import javax.inject.Inject
 
 class LoginRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val db: FirebaseFirestore
 ) {
-    fun login(phoneNumber: String, password: String): Flow<ResultWrapper<FirebaseUser>> = flow {
+    fun login(email: String, password: String): Flow<ResultWrapper<FirebaseUser>> = flow {
         try {
             emit(ResultWrapper.Loading())
-            val authResult = auth.signInWithEmailAndPassword(phoneNumber.phoneToEmail(), password).await()
+            val authResult = auth.signInWithEmailAndPassword(email, password).await()
             val user = authResult.user
             if (user != null) {
                 emit(ResultWrapper.Success(user))
@@ -31,10 +30,10 @@ class LoginRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-    fun register(utente: Utente, password: String): Flow<ResultWrapper<FirebaseUser>> = flow {
+    fun register(utente: Utente, email: String, password: String): Flow<ResultWrapper<FirebaseUser>> = flow {
         try {
             emit(ResultWrapper.Loading())
-            val authResult = auth.createUserWithEmailAndPassword(utente.telemovel!!.phoneToEmail(), password).await()
+            val authResult = auth.createUserWithEmailAndPassword(email, password).await()
             val user = authResult.user
             if (user != null) {
                 utente.id = user.uid

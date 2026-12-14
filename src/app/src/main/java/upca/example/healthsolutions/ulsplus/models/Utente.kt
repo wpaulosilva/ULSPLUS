@@ -1,12 +1,11 @@
 package upca.example.healthsolutions.ulsplus.models
 
-import java.util.Date
+import com.google.firebase.Timestamp
 
 data class Utente (
     var id : String? = null,
     var nome : String? = null,
-    var dataNascimento : Date? = null,
-    var telemovel : String? = null,
-    var pontos : Long = 0,
-    var role : String = "utente",
+    var prazoConfirmacao : Long = 30,
+    var pontosAcumulados : Long = 0,
+    var consentimentoEm : Timestamp? = null,
 )

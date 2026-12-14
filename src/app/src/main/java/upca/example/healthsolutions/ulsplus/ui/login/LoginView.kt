@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
@@ -65,13 +64,12 @@ fun LoginView (
         horizontalAlignment = Alignment.CenterHorizontally
     ){
         MyTextField(
-            label = "Número de telemóvel",
-            value = uiState.phoneNumber,
-            placeholder = "900 000 000",
-            textStyle = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.72.sp),
-            keyboardType = KeyboardType.Phone,
+            label = "Email",
+            value = uiState.email,
+            placeholder = "exemplo@email.pt",
+            keyboardType = KeyboardType.Email,
             onValueChange = {
-                viewModel.updatePhoneNumber(it)
+                viewModel.updateEmail(it)
             }
         )
         Spacer(modifier = Modifier.height(24.dp))
