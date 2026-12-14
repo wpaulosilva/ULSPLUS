@@ -2,10 +2,27 @@ package upca.example.healthsolutions.ulsplus.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val UlsGreen = Color(0xFF087B43)
+val UlsGreenDark = Color(0xFF075B34)
+val UlsGreenAvatar = Color(0xFF0E7C3A)
+val UlsYellow = Color(0xFFF7C62F)
+val UlsOnYellow = Color(0xFF143426)
+val UlsRed = Color(0xFFCF2C28)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val UlsText = Color(0xFF1F2A2E)
+val UlsTextSecondary = Color(0xFF344C43)
+val UlsPlaceholder = Color(0xFF536A60)
+val UlsInputBorder = Color(0xFFA9C6B4)
+val UlsCardBorder = Color(0xFFE4ECE2)
+val UlsShadow = Color(0xFF10303A)
+
+val UlsWelcomeTop = Color(0xFFDFF3F5)
+val UlsWelcomeBottom = Color(0xFFF4F9F8)
+val UlsLoginBackground = Color(0xFFF2F8F8)
+val UlsRegisterBackground = Color(0xFFF2F8F5)
+val UlsInicioBackground = Color(0xFFF3F8F7)
+val UlsBadge = Color(0xFFD9F1F2)
+
+val UlsNavBorder = Color(0xFFD6E5E6)
+val UlsNavSelected = Color(0xFFDFF2DF)
+val UlsNavUnselected = Color(0xFF6B8188)
