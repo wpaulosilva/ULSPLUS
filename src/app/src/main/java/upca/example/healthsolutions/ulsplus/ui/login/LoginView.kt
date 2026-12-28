@@ -134,11 +134,22 @@ fun LoginView (
                     .padding(top = 12.dp)
             )
         }
+        uiState.info?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = UlsGreen,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(top = 12.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(24.dp))
         TextButton(
             modifier = Modifier.height(56.dp),
+            enabled = !uiState.isLoading,
             onClick = {
-                // TODO
+                viewModel.recuperarPalavraPasse()
             }
         ) {
             Text("Esqueci-me da palavra-passe",

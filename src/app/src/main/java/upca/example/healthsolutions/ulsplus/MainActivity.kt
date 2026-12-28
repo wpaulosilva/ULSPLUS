@@ -17,10 +17,25 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import dagger.hilt.android.AndroidEntryPoint
+import upca.example.healthsolutions.ulsplus.ui.ajuda.AjudaView
 import upca.example.healthsolutions.ulsplus.ui.brevemente.BrevementeView
+import upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasView
+import upca.example.healthsolutions.ulsplus.ui.contactos.ContactosView
+import upca.example.healthsolutions.ulsplus.ui.perfil.PerfilView
+import upca.example.healthsolutions.ulsplus.ui.perguntas.PerguntasView
+import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
+import javax.inject.Inject
+import upca.example.healthsolutions.ulsplus.ui.literacia.LiteraciaView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.CartoesView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirTopo
+import upca.example.healthsolutions.ulsplus.ui.seguranca.QuedasView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.SegurancaView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.TEMA_QUEDAS
+import upca.example.healthsolutions.ulsplus.ui.seguranca.TemaView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.temaSeguranca
+import upca.example.healthsolutions.ulsplus.ui.seguranca.textoOuvirQuedas
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsSafetyBackground
 import upca.example.healthsolutions.ulsplus.ui.components.MyBottomBar
 import upca.example.healthsolutions.ulsplus.ui.components.MyTopBar
 import upca.example.healthsolutions.ulsplus.ui.inicio.InicioView
@@ -37,6 +52,8 @@ const val TAG = "ULSPLUS"
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject lateinit var loginRepository: LoginRepository
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -51,8 +68,7 @@ class MainActivity : ComponentActivity() {
             var topBarActions by remember {mutableStateOf<@Composable () -> Unit>({})}
 
             LaunchedEffect(Unit) {
-                val currentUser = Firebase.auth.currentUser
-                if (currentUser != null) {
+                if (loginRepository.uidAtual() != null) {
                     navController.navigate(Screen.Inicio.route) {
                         popUpTo(Screen.Welcome.route) { inclusive = true }
                     }
@@ -122,12 +138,107 @@ class MainActivity : ComponentActivity() {
                                 navController = navController
                             )
                         }
-                        composable(route = Screen.Seguranca.route) {
-                            showTopBar = false
+                        composable(route = Screen.Ajuda.route) {
+                            showTopBar = true
                             showBottomBar = true
+                            isBaseScreen = false
+                            title = "Ajuda"
+                            topBarActions = {}
                             backgroundColor = UlsInicioBackground
-                            BrevementeView(
-                                title = "Segurança"
+                            AjudaView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.Seguranca.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Segurança"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            SegurancaView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.Consultas.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Marcar e desmarcar consultas"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            ConsultasView()
+                        }
+                        composable(route = Screen.Literacia.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Literacia em Saúde"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            LiteraciaView()
+                        }
+                        composable(route = Screen.Contactos.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Contactos úteis"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            ContactosView()
+                        }
+                        composable(route = Screen.Perfil.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "O meu perfil"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            PerfilView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.Perguntas.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Perguntas ao profissional"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            PerguntasView()
+                        }
+                        composable(route = Screen.Tema.route) { backStateEntry ->
+                            val temaId = backStateEntry.arguments?.getString("temaId")!!
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = temaSeguranca(temaId).titulo
+                            backgroundColor = UlsSafetyBackground
+                            if (temaId == TEMA_QUEDAS) {
+                                topBarActions = { OuvirTopo(texto = textoOuvirQuedas) }
+                                QuedasView(
+                                    navController = navController
+                                )
+                            } else {
+                                topBarActions = {}
+                                TemaView(
+                                    navController = navController,
+                                    temaId = temaId
+                                )
+                            }
+                        }
+                        composable(route = Screen.Cartoes.route) { backStateEntry ->
+                            val temaId = backStateEntry.arguments?.getString("temaId")!!
+                            val cartao = backStateEntry.arguments?.getString("cartao")?.toIntOrNull() ?: 0
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Cartões"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            CartoesView(
+                                temaId = temaId,
+                                cartao = cartao
                             )
                         }
                         composable(route = Screen.Medicacao.route) {
@@ -161,4 +272,12 @@ sealed class Screen(val route: String) {
     object Seguranca : Screen("seguranca")
     object Medicacao : Screen("medicacao")
     object Aprender : Screen("aprender")
+    object Ajuda : Screen("ajuda")
+    object Consultas : Screen("consultas")
+    object Literacia : Screen("literacia")
+    object Contactos : Screen("contactos")
+    object Perfil : Screen("perfil")
+    object Perguntas : Screen("perguntas")
+    object Tema : Screen("tema/{temaId}")
+    object Cartoes : Screen("tema/{temaId}/cartoes/{cartao}")
 }

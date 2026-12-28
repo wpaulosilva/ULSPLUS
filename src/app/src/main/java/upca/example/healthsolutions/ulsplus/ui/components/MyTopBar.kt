@@ -1,5 +1,8 @@
 package upca.example.healthsolutions.ulsplus.ui.components
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,10 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
@@ -35,16 +40,19 @@ fun MyTopBar(
     isBaseScreen : Boolean = false,
     actions : @Composable () -> Unit = {}
 ){
+    // títulos compridos (ex.: «Marcar e desmarcar consultas») ficam em 2 linhas, como no Figma
+    val tituloLongo = title.length > 22
     CenterAlignedTopAppBar(
         modifier = Modifier.padding(top = 16.dp),
-        expandedHeight = 56.dp,
+        expandedHeight = if (tituloLongo) 76.dp else 56.dp,
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
             containerColor = Color.Transparent
         ),
         title = {
             Text(title,
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 1,
+                style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 30.sp),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         },
@@ -63,9 +71,11 @@ fun MyTopBar(
                             )
                         )
                         .background(Color.White, RoundedCornerShape(16.dp))
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             navController.popBackStack()
-                        },
+                        }
+                        // o TalkBack diz «Voltar» em vez de ler a seta
+                        .clearAndSetSemantics { contentDescription = "Voltar" },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

@@ -1,5 +1,8 @@
 package upca.example.healthsolutions.ulsplus.ui.inicio
 
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,7 +41,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,6 +57,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.Timestamp
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.Screen
+import upca.example.healthsolutions.ulsplus.ui.components.ligar
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.models.Medicamento
 import upca.example.healthsolutions.ulsplus.models.Toma
@@ -71,7 +80,8 @@ data class InfoItem(
     val icon : Int,
     val label : String,
     val iconColor : Color,
-    val circleColor : Color
+    val circleColor : Color,
+    val route : String? = null
 )
 
 @Composable
@@ -82,6 +92,7 @@ fun InicioView (
 
     val viewModel : InicioViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.fetchProximaToma()
@@ -92,6 +103,12 @@ fun InicioView (
         uiState = uiState,
         onTomei = {
             viewModel.confirmarToma()
+        },
+        onNavigate = { route ->
+            navController.navigate(route)
+        },
+        onEmergencia = {
+            ligar(context, "112")
         }
     )
 }
@@ -100,14 +117,16 @@ fun InicioView (
 fun InicioContent(
     modifier: Modifier = Modifier,
     uiState: InicioViewState = InicioViewState(),
-    onTomei: () -> Unit = {}
+    onTomei: () -> Unit = {},
+    onNavigate: (String) -> Unit = {},
+    onEmergencia: () -> Unit = {}
 ){
     val items = listOf(
-        InfoItem(R.drawable.ic_book, "Literacia em Saúde", UlsGreen, Color(0xFFDFF3E5)),
-        InfoItem(R.drawable.ic_question_message, "Perguntas ao profissional", Color(0xFFA66A00), Color(0xFFFFF0C8)),
-        InfoItem(R.drawable.ic_calendar, "Consultas", Color(0xFFE34A23), Color(0xFFFFE3D2)),
+        InfoItem(R.drawable.ic_book, "Literacia em Saúde", UlsGreen, Color(0xFFDFF3E5), Screen.Literacia.route),
+        InfoItem(R.drawable.ic_question_message, "Perguntas ao profissional", Color(0xFFA66A00), Color(0xFFFFF0C8), Screen.Perguntas.route),
+        InfoItem(R.drawable.ic_calendar, "Consultas", Color(0xFFE34A23), Color(0xFFFFE3D2), Screen.Consultas.route),
         InfoItem(R.drawable.ic_heart, "Cuidadores", UlsRed, Color(0xFFFCE0DA)),
-        InfoItem(R.drawable.ic_help, "Ajuda", Color(0xFFE34A23), Color(0xFFFFE9E2)),
+        InfoItem(R.drawable.ic_help, "Ajuda", Color(0xFFE34A23), Color(0xFFFFE9E2), Screen.Ajuda.route),
         InfoItem(R.drawable.ic_entertainment, "Área de entretenimento", UlsGreen, Color(0xFFDDF1F1))
     )
 
@@ -125,7 +144,10 @@ fun InicioContent(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(UlsGreenAvatar, CircleShape),
+                    .clip(CircleShape)
+                    .background(UlsGreenAvatar)
+                    .clickable(role = Role.Button) { onNavigate(Screen.Perfil.route) }
+                    .semantics { contentDescription = "Abrir o meu perfil" },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -168,7 +190,10 @@ fun InicioContent(
                         item = item,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .fillMaxHeight(),
+                        onClick = {
+                            item.route?.let { onNavigate(it) }
+                        }
                     )
                 }
             }
@@ -193,16 +218,17 @@ fun InicioContent(
                 contentColor = Color.White
             ),
             onClick = {
-                // TODO
+                // abre o telefone com o 112 já escrito (o utente confirma a chamada)
+                onEmergencia()
             }
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_help),
+                painter = painterResource(R.drawable.ic_phone),
                 contentDescription = null,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Text("Preciso de ajuda",
+            Text("Emergência 112",
                 style = MaterialTheme.typography.titleLarge
             )
         }
@@ -327,7 +353,11 @@ fun InfoCard(
         Text(item.label,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Black,
-                lineHeight = 20.7.sp
+                lineHeight = 20.7.sp,
+                // com letra grande, palavras compridas dividem-se com hífen (ROADMAP M1.4)
+                hyphens = Hyphens.Auto,
+                lineBreak = LineBreak.Paragraph,
+                localeList = LocaleList("pt-PT")
             ),
             textAlign = TextAlign.Center
         )

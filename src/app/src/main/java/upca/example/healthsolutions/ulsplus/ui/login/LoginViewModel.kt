@@ -17,7 +17,8 @@ data class LoginViewState(
     val password: String = "",
     val passwordVisible : Boolean = false,
     val isLoading : Boolean = false,
-    val error : String? = null
+    val error : String? = null,
+    val info : String? = null
 )
 
 @HiltViewModel
@@ -47,6 +48,7 @@ class LoginViewModel @Inject constructor(
     }
 
     fun login(onSuccess : ()-> Unit){
+        if (_uiState.value.isLoading) return
         if (!_uiState.value.email.trim().isValidEmail()){
             _uiState.value = _uiState.value.copy(
                 error = "Escreva um email válido"
@@ -65,7 +67,8 @@ class LoginViewModel @Inject constructor(
                 is ResultWrapper.Loading -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = true,
-                        error = null
+                        error = null,
+                        info = null
                     )
                 }
                 is ResultWrapper.Success -> {
@@ -79,6 +82,43 @@ class LoginViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         error = "Email ou palavra-passe errados."
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun recuperarPalavraPasse(){
+        if (_uiState.value.isLoading) return
+        val email = _uiState.value.email.trim()
+        if (!email.isValidEmail()){
+            _uiState.value = _uiState.value.copy(
+                error = "Escreva o seu email e carregue outra vez em «Esqueci-me da palavra-passe».",
+                info = null
+            )
+            return
+        }
+
+        loginRepository.recuperarPalavraPasse(email).onEach { result ->
+            when (result) {
+                is ResultWrapper.Loading -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = true,
+                        error = null,
+                        info = null
+                    )
+                }
+                is ResultWrapper.Success -> {
+                    // a mesma mensagem quer o email exista ou não (não revela que contas existem)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        info = "Se existir uma conta com $email, vai receber um email para criar uma nova palavra-passe. Veja também o spam."
+                    )
+                }
+                is ResultWrapper.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        error = "Não foi possível enviar o email. Confirme o endereço e a internet."
                     )
                 }
             }

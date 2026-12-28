@@ -21,9 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -87,7 +89,11 @@ fun MyBottomBar (
                 .padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 14.dp)
         ) {
             items.forEach { item ->
-                val selected = currentRoute == item.route
+                // o ecrã Ajuda abre a partir do Início (como no Figma)
+                val selected = currentRoute == item.route ||
+                        (item.route == Screen.Inicio.route && (currentRoute in listOf(Screen.Ajuda.route, Screen.Consultas.route, Screen.Literacia.route, Screen.Contactos.route, Screen.Perfil.route, Screen.Perguntas.route))) ||
+                        // os temas e os cartões ficam dentro de «Segurança» (como no Figma)
+                        (item.route == Screen.Seguranca.route && currentRoute?.startsWith("tema/") == true)
                 val color = if (selected) UlsGreenDark else UlsNavUnselected
                 Column(
                     modifier = Modifier
@@ -106,14 +112,21 @@ fun MyBottomBar (
                 ) {
                     Icon(
                         painter = painterResource(item.icon),
-                        contentDescription = item.label,
+                        // o texto por baixo já diz o nome (o TalkBack não o lê duas vezes)
+                        contentDescription = null,
                         tint = color,
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
+                    // com letra muito grande, «Segurança» e «Medicação» não cabem:
+                    // o texto da barra cresce só até 125% (os outros ecrãs crescem à vontade)
+                    val escala = LocalDensity.current.fontScale
                     Text(
                         item.label,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 14.sp * (minOf(escala, 1.25f) / escala)
+                        ),
+                        maxLines = 1,
                         color = color
                     )
                 }

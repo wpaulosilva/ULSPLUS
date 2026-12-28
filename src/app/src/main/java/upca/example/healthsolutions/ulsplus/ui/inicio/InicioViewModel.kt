@@ -2,8 +2,6 @@ package upca.example.healthsolutions.ulsplus.ui.inicio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +13,7 @@ import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.models.Medicamento
 import upca.example.healthsolutions.ulsplus.models.Toma
 import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
+import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.MedicamentoRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import upca.example.healthsolutions.ulsplus.repositories.TomaRepository
@@ -33,7 +32,8 @@ data class InicioViewState(
 class InicioViewModel @Inject constructor(
     private val tomaRepository: TomaRepository,
     private val medicacaoRepository: MedicacaoRepository,
-    private val medicamentoRepository: MedicamentoRepository
+    private val medicamentoRepository: MedicamentoRepository,
+    private val loginRepository: LoginRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InicioViewState())
@@ -43,8 +43,7 @@ class InicioViewModel @Inject constructor(
     private var medicamentoJob : Job? = null
 
     fun fetchProximaToma(){
-        val currentUser = Firebase.auth.currentUser
-        val uid = currentUser?.uid ?: return
+        val uid = loginRepository.uidAtual() ?: return
         tomaRepository.fetchProximaToma(uid).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Error -> {
@@ -103,8 +102,7 @@ class InicioViewModel @Inject constructor(
     }
 
     fun confirmarToma(){
-        val currentUser = Firebase.auth.currentUser
-        val uid = currentUser?.uid ?: return
+        val uid = loginRepository.uidAtual() ?: return
         val tomaId = _uiState.value.proximaToma?.id ?: return
         tomaRepository.confirmar(uid, tomaId).onEach { resultWrapper ->
             if (resultWrapper is ResultWrapper.Error) {

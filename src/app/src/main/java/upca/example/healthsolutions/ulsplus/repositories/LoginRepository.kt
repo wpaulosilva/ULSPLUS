@@ -49,4 +49,41 @@ class LoginRepository @Inject constructor(
             emit(ResultWrapper.Error(e.localizedMessage ?: "Registration failed"))
         }
     }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M1.3: dados do utente em users/{uid}; se o documento não existir, devolve um utente vazio
+    fun fetchUtente(): Flow<ResultWrapper<Utente>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            val uid = auth.currentUser?.uid
+            if (uid == null) {
+                emit(ResultWrapper.Error("Sem sessão iniciada"))
+            } else {
+                val documento = db.collection("users").document(uid).get().await()
+                val utente = documento.toObject(Utente::class.java) ?: Utente(id = uid)
+                emit(ResultWrapper.Success(utente))
+            }
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Profile failed"))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M1.3: fonte única do utilizador com sessão iniciada
+    fun uidAtual(): String? = auth.currentUser?.uid
+
+    fun emailAtual(): String? = auth.currentUser?.email
+
+    fun logout() {
+        auth.signOut()
+    }
+
+    // RF02 / ROADMAP M1.2: o Firebase envia o email para repor a palavra-passe
+    fun recuperarPalavraPasse(email: String): Flow<ResultWrapper<Unit>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            auth.sendPasswordResetEmail(email).await()
+            emit(ResultWrapper.Success(Unit))
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Password reset failed"))
+        }
+    }.flowOn(Dispatchers.IO)
 }
