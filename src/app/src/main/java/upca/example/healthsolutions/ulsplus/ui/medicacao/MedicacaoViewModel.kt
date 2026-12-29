@@ -1,0 +1,78 @@
+package upca.example.healthsolutions.ulsplus.ui.medicacao
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
+import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
+import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
+import upca.example.healthsolutions.ulsplus.repositories.TomaRepository
+import javax.inject.Inject
+
+data class MedicacaoViewState(
+    val medicacoes : List<Medicacao> = emptyList(),
+    val isLoading : Boolean = false,
+    val error : String? = null,
+    val podeNotificar : Boolean = true
+)
+
+// ROADMAP M5.1: lista «A minha medicação»
+@HiltViewModel
+class MedicacaoViewModel @Inject constructor(
+    private val loginRepository: LoginRepository,
+    private val medicacaoRepository: MedicacaoRepository,
+    private val tomaRepository: TomaRepository,
+    private val lembretes: Lembretes
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(MedicacaoViewState())
+    val uiState : StateFlow<MedicacaoViewState> = _uiState
+
+    private var aCarregar = false
+    private var tomasEmDia = false
+
+    fun fetchMedicacoes(){
+        atualizarPermissao()
+        if (aCarregar) return
+        val uid = loginRepository.uidAtual()
+        if (uid == null) {
+            _uiState.value = _uiState.value.copy(error = ERRO_SEM_SESSAO)
+            return
+        }
+        aCarregar = true
+        medicacaoRepository.fetchMedicacoes(uid).onEach { resultWrapper ->
+            when(resultWrapper){
+                is ResultWrapper.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        error = "Não foi possível abrir a sua medicação. Verifique a ligação à internet."
+                    )
+                }
+                is ResultWrapper.Loading -> {
+                    _uiState.value = _uiState.value.copy(isLoading = true)
+                }
+                is ResultWrapper.Success -> {
+                    val medicacoes = resultWrapper.data ?: emptyList()
+                    _uiState.value = _uiState.value.copy(isLoading = false, error = null, medicacoes = medicacoes)
+                    // uma vez por visita: põe em dia as tomas dos próximos 7 dias e os alarmes
+                    if (!tomasEmDia) {
+                        tomasEmDia = true
+                        lembretes.agendarTodas(medicacoes)
+                        medicacoes.forEach { m ->
+                            m.id?.let { tomaRepository.agendarTomas(uid, it, datasDasTomas(m)).launchIn(viewModelScope) }
+                        }
+                    }
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun atualizarPermissao(){
+        _uiState.value = _uiState.value.copy(podeNotificar = lembretes.podeNotificar())
+    }
+}

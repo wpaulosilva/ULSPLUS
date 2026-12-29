@@ -73,6 +73,7 @@ fun PerfilView(
         modifier = modifier,
         uiState = uiState,
         onContactos = { navController.navigate(Screen.Contactos.route) },
+        onCuidadores = { navController.navigate(Screen.Cuidadores.route) },
         onSair = { viewModel.pedirSair() },
         onConfirmarSair = { viewModel.sair() },
         onCancelarSair = { viewModel.cancelarSair() }
@@ -84,6 +85,7 @@ fun PerfilContent(
     modifier: Modifier = Modifier,
     uiState : PerfilViewState = PerfilViewState(),
     onContactos: () -> Unit = {},
+    onCuidadores: () -> Unit = {},
     onSair: () -> Unit = {},
     onConfirmarSair: () -> Unit = {},
     onCancelarSair: () -> Unit = {}
@@ -153,6 +155,13 @@ fun PerfilContent(
             subtitulo = "112, SNS 24 e ULSBE",
             icon = R.drawable.ic_phone,
             onClick = onContactos
+        )
+        MyLinkRow(
+            modifier = Modifier.padding(top = 12.dp),
+            titulo = "Os meus cuidadores",
+            subtitulo = "Pessoas que o ajudam",
+            icon = R.drawable.ic_heart,
+            onClick = onCuidadores
         )
 
         OutlinedButton(

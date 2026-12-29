@@ -301,7 +301,8 @@ fun ProximaTomaCard(
             color = Color.White
         )
         Spacer(modifier = Modifier.height(6.dp))
-        val nome = listOfNotNull(medicamento?.nome, medicamento?.dosagem).joinToString(" ")
+        val nome = if (medicamento?.nome != null) listOfNotNull(medicamento.nome, medicamento.dosagem).joinToString(" ")
+                   else medicacao?.nome ?: ""
         Text(if (toma == null) "Sem tomas por agora" else nome,
             style = MaterialTheme.typography.titleLarge,
             color = Color.White

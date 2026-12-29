@@ -20,6 +20,12 @@ import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
 import upca.example.healthsolutions.ulsplus.ui.ajuda.AjudaView
 import upca.example.healthsolutions.ulsplus.ui.brevemente.BrevementeView
+import upca.example.healthsolutions.ulsplus.ui.aprender.AprenderView
+import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicacaoView
+import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormView
+import upca.example.healthsolutions.ulsplus.ui.medicacao.NOVA_MEDICACAO
+import upca.example.healthsolutions.ulsplus.ui.aprender.QuizView
+import upca.example.healthsolutions.ulsplus.ui.aprender.quiz
 import upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasView
 import upca.example.healthsolutions.ulsplus.ui.contactos.ContactosView
 import upca.example.healthsolutions.ulsplus.ui.perfil.PerfilView
@@ -28,6 +34,8 @@ import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import javax.inject.Inject
 import upca.example.healthsolutions.ulsplus.ui.literacia.LiteraciaView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.CartoesView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.ChecklistView
+import upca.example.healthsolutions.ulsplus.ui.cuidadores.CuidadoresView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirTopo
 import upca.example.healthsolutions.ulsplus.ui.seguranca.QuedasView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.SegurancaView
@@ -187,6 +195,24 @@ class MainActivity : ComponentActivity() {
                             backgroundColor = UlsInicioBackground
                             ContactosView()
                         }
+                        composable(route = Screen.Cuidadores.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Os meus cuidadores"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            CuidadoresView()
+                        }
+                        composable(route = Screen.Checklist.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "A minha casa é segura?"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            ChecklistView()
+                        }
                         composable(route = Screen.Perfil.route) {
                             showTopBar = true
                             showBottomBar = true
@@ -242,19 +268,51 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable(route = Screen.Medicacao.route) {
-                            showTopBar = false
+                            showTopBar = true
                             showBottomBar = true
-                            backgroundColor = UlsInicioBackground
-                            BrevementeView(
-                                title = "Medicação"
+                            isBaseScreen = false
+                            title = "A minha medicação"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            MedicacaoView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.MedicacaoEditar.route) { backStateEntry ->
+                            val id = backStateEntry.arguments?.getString("id")!!
+                            showTopBar = true
+                            showBottomBar = false
+                            isBaseScreen = false
+                            title = if (id == NOVA_MEDICACAO) "Adicionar medicamento" else "Editar medicamento"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            MedicamentoFormView(
+                                navController = navController,
+                                medicacaoId = id
                             )
                         }
                         composable(route = Screen.Aprender.route) {
-                            showTopBar = false
+                            showTopBar = true
                             showBottomBar = true
-                            backgroundColor = UlsInicioBackground
-                            BrevementeView(
-                                title = "Aprender"
+                            isBaseScreen = false
+                            title = "Aprender"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            AprenderView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.Quiz.route) { backStateEntry ->
+                            val quizId = backStateEntry.arguments?.getString("quizId")!!
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = quiz(quizId).titulo
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            QuizView(
+                                navController = navController,
+                                quizId = quizId
                             )
                         }
                     }
@@ -271,7 +329,9 @@ sealed class Screen(val route: String) {
     object Inicio : Screen("inicio")
     object Seguranca : Screen("seguranca")
     object Medicacao : Screen("medicacao")
+    object MedicacaoEditar : Screen("medicacao/editar/{id}")
     object Aprender : Screen("aprender")
+    object Quiz : Screen("aprender/quiz/{quizId}")
     object Ajuda : Screen("ajuda")
     object Consultas : Screen("consultas")
     object Literacia : Screen("literacia")
@@ -280,4 +340,6 @@ sealed class Screen(val route: String) {
     object Perguntas : Screen("perguntas")
     object Tema : Screen("tema/{temaId}")
     object Cartoes : Screen("tema/{temaId}/cartoes/{cartao}")
+    object Checklist : Screen("tema/quedas/checklist")
+    object Cuidadores : Screen("cuidadores")
 }

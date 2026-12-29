@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.flowOn
 import upca.example.healthsolutions.ulsplus.models.EstadoToma
 import upca.example.healthsolutions.ulsplus.models.Toma
 import java.util.Date
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.firestore.FieldValue
 import javax.inject.Inject
 
 class TomaRepository @Inject constructor(
@@ -39,6 +41,38 @@ class TomaRepository @Inject constructor(
                     val proximaToma = tomas.minByOrNull { it.dataHora?.toDate()?.time ?: Long.MAX_VALUE }
                     emit(ResultWrapper.Success(proximaToma))
                 }
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M5.3: deixa em users/{uid}/tomas só as tomas futuras que estão no horário.
+    // Junta as que faltam e apaga as agendadas que já não existem (horário mudado ou medicação apagada).
+    // Não mexe nas tomas passadas nem nas já confirmadas (histórico).
+    fun agendarTomas(userId: String, medicacaoId: String, datas: List<Date>): Flow<ResultWrapper<Unit>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            val colecao = db.collection("users").document(userId).collection("tomas")
+            val existentes = colecao.whereEqualTo("idMedicacao", medicacaoId).get().await()
+            val agora = Date()
+            val queridas = datas.filter { it.after(agora) }.map { it.time }.toSet()
+            val jaHa = HashSet<Long>()
+            val batch = db.batch()
+            for (doc in existentes.documents) {
+                val toma = doc.toObject(Toma::class.java) ?: continue
+                val quando = toma.dataHora?.toDate() ?: continue
+                if (toma.estado == EstadoToma.agendada && quando.after(agora) && quando.time !in queridas) {
+                    batch.delete(doc.reference)
+                } else {
+                    jaHa.add(quando.time)
+                }
+            }
+            for (millis in queridas - jaHa) {
+                val doc = colecao.document()
+                batch.set(doc, Toma(id = doc.id, idMedicacao = medicacaoId, dataHora = Timestamp(Date(millis))))
+            }
+            batch.commit()
+            emit(ResultWrapper.Success(Unit))
         } catch (e: Exception) {
             emit(ResultWrapper.Error(e.localizedMessage ?: ""))
         }

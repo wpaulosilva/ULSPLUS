@@ -60,6 +60,7 @@ fun QuedasView(
     QuedasContent(
         modifier = modifier,
         onGuia = { abrirLink(context, it) },
+        onChecklist = { navController.navigate(Screen.Checklist.route) },
         onQuadrado = { indice ->
             navController.navigate(
                 Screen.Cartoes.route
@@ -77,6 +78,7 @@ val textoOuvirQuedas = "Evitar quedas. " + quadradosQuedas.joinToString(". ") { 
 fun QuedasContent(
     modifier: Modifier = Modifier,
     onQuadrado: (Int) -> Unit = {},
+    onChecklist: () -> Unit = {},
     onGuia: (String) -> Unit = {}
 ){
     Column(
@@ -140,6 +142,26 @@ fun QuedasContent(
                     }
                 }
             }
+        }
+        androidx.compose.material3.Button(
+            modifier = Modifier
+                .padding(top = 6.dp)
+                .fillMaxWidth()
+                .heightIn(min = 62.dp),
+            shape = RoundedCornerShape(19.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen,
+                contentColor = Color.White
+            ),
+            onClick = onChecklist
+        ) {
+            androidx.compose.material3.Icon(
+                painter = androidx.compose.ui.res.painterResource(upca.example.healthsolutions.ulsplus.R.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text("A minha casa é segura?", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
         MyLinkRow(
             modifier = Modifier.padding(top = 6.dp),

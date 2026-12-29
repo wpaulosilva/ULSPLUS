@@ -1,0 +1,410 @@
+package upca.example.healthsolutions.ulsplus.ui.medicacao
+
+import android.app.TimePickerDialog
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsInputBorder
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsPlaceholder
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsRed
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsSafetyBackground
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsText
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsTextSecondary
+
+private val Linha = Color(0xFFD7E7DF)
+private val VerdeClaro = Color(0xFFDFF3E6)
+private val BordaChip = Color(0xFFC7DDD1)
+
+@Composable
+fun MedicamentoFormView(
+    modifier: Modifier = Modifier,
+    navController: NavController = rememberNavController(),
+    medicacaoId : String
+){
+    val viewModel : MedicamentoFormViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(medicacaoId) {
+        viewModel.abrir(medicacaoId)
+    }
+    LaunchedEffect(uiState.terminado) {
+        if (uiState.terminado) navController.popBackStack()
+    }
+
+    // relógio do Android, em formato de 24 horas
+    fun escolherHora(atual : String, depois : (String) -> Unit){
+        val (h, m) = atual.split(":").map { it.toInt() }
+        TimePickerDialog(context, { _, hh, mm -> depois(hora(hh, mm)) }, h, m, true).show()
+    }
+
+    MedicamentoFormContent(
+        modifier = modifier,
+        uiState = uiState,
+        onNome = { viewModel.updateNome(it) },
+        onDose = { viewModel.updateDose(it) },
+        onFrequencia = { viewModel.escolherFrequencia(it) },
+        onMudarHora = { i -> escolherHora(uiState.horarios[i]) { viewModel.mudarHora(i, it) } },
+        onJuntarHora = { escolherHora("22:00") { viewModel.juntarHora(it) } },
+        onTirarHora = { viewModel.tirarHora(it) },
+        onDia = { viewModel.trocarDia(it) },
+        onGuardar = { viewModel.guardar() },
+        onPedirApagar = { viewModel.pedirApagar(it) },
+        onApagar = { viewModel.apagar() }
+    )
+}
+
+@Composable
+fun MedicamentoFormContent(
+    modifier: Modifier = Modifier,
+    uiState : MedicamentoFormViewState = MedicamentoFormViewState(),
+    onNome: (String) -> Unit = {},
+    onDose: (String) -> Unit = {},
+    onFrequencia: (Int) -> Unit = {},
+    onMudarHora: (Int) -> Unit = {},
+    onJuntarHora: () -> Unit = {},
+    onTirarHora: (Int) -> Unit = {},
+    onDia: (Int) -> Unit = {},
+    onGuardar: () -> Unit = {},
+    onPedirApagar: (Boolean) -> Unit = {},
+    onApagar: () -> Unit = {}
+){
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(UlsSafetyBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp, bottom = 28.dp)
+    ) {
+        Campo(
+            rotulo = "Nome do medicamento",
+            valor = uiState.nome,
+            exemplo = "Ex.: Ben-u-ron 1 g",
+            erro = uiState.error == ERRO_SEM_NOME,
+            onValor = onNome
+        )
+        Spacer(modifier = Modifier.size(14.dp))
+        Campo(
+            rotulo = "Dose",
+            valor = uiState.dose,
+            exemplo = "Ex.: 1 comprimido com a refeição",
+            erro = false,
+            onValor = onDose
+        )
+
+        // «Quando toma?» (no Figma: med-schedule-card)
+        Column(
+            modifier = Modifier
+                .padding(top = 18.dp)
+                .fillMaxWidth()
+                .background(Color.White, RoundedCornerShape(23.dp))
+                .padding(18.dp)
+        ) {
+            Text("Quando toma?", style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp))
+            Spacer(modifier = Modifier.size(14.dp))
+
+            val escolhida = if (uiState.seNecessario) 0 else uiState.horarios.size
+            listOf(listOf(1 to "1 vez", 2 to "2 vezes"), listOf(3 to "3 vezes", 0 to "Só se precisar")).forEach { linha ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    linha.forEach { (vezes, texto) ->
+                        Chip(texto = texto, ativo = escolhida == vezes, modifier = Modifier.weight(1f)) { onFrequencia(vezes) }
+                    }
+                }
+            }
+
+            if (!uiState.seNecessario) {
+                uiState.horarios.forEachIndexed { i, h ->
+                    HorizontalDivider(color = Linha)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.size(40.dp).background(VerdeClaro, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(painter = painterResource(R.drawable.ic_clock), contentDescription = null,
+                                tint = UlsGreen, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(h,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                            color = UlsGreenDark,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(13.dp),
+                            border = BorderStroke(2.dp, UlsGreen),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = UlsGreenDark),
+                            onClick = { onMudarHora(i) }
+                        ) {
+                            Text("Mudar hora", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark,
+                                modifier = Modifier.semantics { contentDescription = "Mudar a hora das $h" })
+                        }
+                        if (uiState.horarios.size > 1) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 4.dp)
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { onTirarHora(i) }
+                                    .semantics { contentDescription = "Tirar a hora das $h" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(painter = painterResource(R.drawable.ic_close), contentDescription = null,
+                                    tint = UlsTextSecondary, modifier = Modifier.size(22.dp))
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = Linha)
+                TextButton(
+                    modifier = Modifier.heightIn(min = 52.dp),
+                    onClick = onJuntarHora
+                ) {
+                    Icon(painter = painterResource(R.drawable.ic_plus), contentDescription = null,
+                        tint = UlsGreenDark, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Adicionar hora", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+                }
+
+                HorizontalDivider(color = Linha)
+                Text("Em que dias?",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    LETRAS_DIAS.forEachIndexed { i, letra ->
+                        val ativo = uiState.dias[i]
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clip(CircleShape)
+                                .background(if (ativo) VerdeClaro else Color.White)
+                                .border(2.dp, if (ativo) UlsGreen else BordaChip, CircleShape)
+                                .clickable(role = Role.Checkbox) { onDia(i) }
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = NOMES_DIAS[i]
+                                    stateDescription = if (ativo) "selecionado" else "não selecionado"
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(letra,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                color = if (ativo) UlsGreenDark else UlsTextSecondary
+                            )
+                        }
+                    }
+                }
+                Text(textoDias(uiState.dias),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = UlsTextSecondary,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            } else {
+                Text("Não marcamos lembretes. Tome só quando precisar e respeite o intervalo indicado pelo médico ou farmacêutico.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = UlsTextSecondary,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+        }
+
+        if (uiState.error != null) {
+            Text(uiState.error,
+                style = MaterialTheme.typography.titleMedium,
+                color = UlsRed,
+                modifier = Modifier
+                    .padding(top = 14.dp)
+                    .fillMaxWidth()
+                    .background(Color(0xFFFBE5E1), RoundedCornerShape(15.dp))
+                    .padding(14.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+
+        Button(
+            modifier = Modifier
+                .padding(top = 18.dp)
+                .fillMaxWidth()
+                .heightIn(min = 62.dp),
+            enabled = !uiState.isLoading,
+            shape = RoundedCornerShape(19.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = UlsGreen, contentColor = Color.White),
+            onClick = onGuardar
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text("Guardar", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        }
+
+        if (uiState.editar) {
+            OutlinedButton(
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 60.dp),
+                shape = RoundedCornerShape(19.dp),
+                border = BorderStroke(2.dp, UlsRed),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = UlsRed),
+                onClick = { onPedirApagar(true) }
+            ) {
+                Text("Apagar medicamento", style = MaterialTheme.typography.titleLarge, color = UlsRed)
+            }
+        }
+
+        Text("Siga sempre as indicações do seu médico ou farmacêutico.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = UlsTextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp).fillMaxWidth()
+        )
+    }
+
+    if (uiState.confirmarApagar) {
+        AlertDialog(
+            onDismissRequest = { onPedirApagar(false) },
+            title = { Text("Apagar este medicamento?", style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Deixa de receber lembretes de ${uiState.nome.ifBlank { "este medicamento" }}. As tomas já registadas ficam no histórico.",
+                style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(onClick = onApagar) {
+                    Text("Apagar", style = MaterialTheme.typography.titleMedium, color = UlsRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onPedirApagar(false) }) {
+                    Text("Cancelar", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun Campo(
+    rotulo : String,
+    valor : String,
+    exemplo : String,
+    erro : Boolean,
+    teclado : KeyboardType = KeyboardType.Text,
+    onValor : (String) -> Unit
+){
+    Text(rotulo, style = MaterialTheme.typography.titleMedium)
+    BasicTextField(
+        value = valor,
+        onValueChange = onValor,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = UlsText, fontSize = 19.sp),
+        cursorBrush = SolidColor(UlsGreen),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, keyboardType = teclado),
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .background(Color.White, RoundedCornerShape(18.dp))
+            .border(3.dp, if (erro) UlsRed else UlsInputBorder, RoundedCornerShape(18.dp))
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .semantics { contentDescription = rotulo },
+        decorationBox = { inner ->
+            if (valor.isEmpty()) {
+                Text(exemplo, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp), color = UlsPlaceholder)
+            }
+            inner()
+        }
+    )
+}
+
+@Composable
+fun Chip(
+    texto : String,
+    ativo : Boolean,
+    modifier : Modifier = Modifier,
+    onClick : () -> Unit
+){
+    Box(
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (ativo) UlsGreen else Color.White)
+            .border(2.dp, if (ativo) UlsGreen else BordaChip, RoundedCornerShape(999.dp))
+            .clickable(role = Role.RadioButton) { onClick() }
+            .semantics { selected = ativo }
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(texto,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+            color = if (ativo) Color.White else Color(0xFF304B43),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 393, heightDp = 852)
+@Composable
+fun MedicamentoFormViewPreview(){
+    ULSPLUSTheme {
+        MedicamentoFormContent(uiState = MedicamentoFormViewState(id = "1", nome = "Medicamento A"))
+    }
+}

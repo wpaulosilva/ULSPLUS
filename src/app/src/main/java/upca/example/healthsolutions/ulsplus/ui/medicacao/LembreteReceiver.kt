@@ -1,0 +1,85 @@
+package upca.example.healthsolutions.ulsplus.ui.medicacao
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import upca.example.healthsolutions.ulsplus.models.EstadoToma
+import upca.example.healthsolutions.ulsplus.models.Medicacao
+import java.util.Date
+
+// ROADMAP M6.1 / M6.2: recebe o alarme, mostra a notificação e trata «Tomei» e «Adiar».
+// Também volta a marcar os alarmes quando o telemóvel reinicia.
+class LembreteReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return   // sem sessão não há lembretes
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED -> reagendarTudo(uid, context)
+            Lembretes.ACAO_TOCAR -> {
+                Lembretes.mostrarNotificacao(context, intent)
+                if (!intent.getBooleanExtra("adiado", false)) {
+                    Lembretes.agendar(context, Lembretes.medicacaoDoIntent(intent))
+                }
+            }
+            Lembretes.ACAO_TOMEI -> {
+                fecharNotificacao(context, intent)
+                atualizarToma(uid, intent, mapOf(
+                    "estado" to EstadoToma.tomada.name,
+                    "confirmadaEm" to Timestamp(Date())
+                ))
+            }
+            Lembretes.ACAO_ADIAR -> {
+                fecharNotificacao(context, intent)
+                Lembretes.adiar(context, intent)
+                atualizarToma(uid, intent, mapOf(
+                    "estado" to EstadoToma.adiada.name,
+                    "adiamentos" to FieldValue.increment(1)
+                ))
+            }
+        }
+    }
+
+    private fun fecharNotificacao(context: Context, intent: Intent) {
+        val id = intent.getStringExtra(Lembretes.EXTRA_ID) ?: return
+        NotificationManagerCompat.from(context).cancel(Lembretes.codigo(id))
+    }
+
+    // procura a toma desta medicação a esta hora em users/{uid}/tomas
+    private fun atualizarToma(uid: String, intent: Intent, campos: Map<String, Any>) {
+        val id = intent.getStringExtra(Lembretes.EXTRA_ID) ?: return
+        val quando = intent.getLongExtra(Lembretes.EXTRA_QUANDO, 0L)
+        val pendente = goAsync()
+        FirebaseFirestore.getInstance()
+            .collection("users").document(uid).collection("tomas")
+            .whereEqualTo("idMedicacao", id)
+            .get()
+            .addOnSuccessListener { result ->
+                result.documents
+                    .firstOrNull { (it.getTimestamp("dataHora")?.toDate()?.time ?: -1L) == quando }
+                    ?.reference?.update(campos)
+                pendente.finish()
+            }
+            .addOnFailureListener { pendente.finish() }
+    }
+
+    private fun reagendarTudo(uid: String, context: Context) {
+        val pendente = goAsync()
+        FirebaseFirestore.getInstance()
+            .collection("users").document(uid).collection("medicacoes")
+            .get()
+            .addOnSuccessListener { result ->
+                for (doc in result.documents) {
+                    val m = doc.toObject(Medicacao::class.java) ?: continue
+                    m.id = doc.id
+                    Lembretes.agendar(context, m)
+                }
+                pendente.finish()
+            }
+            .addOnFailureListener { pendente.finish() }
+    }
+}
