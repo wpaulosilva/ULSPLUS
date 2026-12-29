@@ -46,6 +46,11 @@ fun formatarTelefone(telefone : String) : String {
     return if (d.length == 9) "${d.take(3)} ${d.substring(3, 6)} ${d.drop(6)}" else telefone.trim()
 }
 
+// ROADMAP M8.1: guardar um cuidador novo ou trocar o que se está a editar (mantém o id e a ordem)
+fun juntarOuTrocar(lista : List<Cuidador>, cuidador : Cuidador) : List<Cuidador> =
+    if (lista.any { it.id == cuidador.id }) lista.map { if (it.id == cuidador.id) cuidador else it }
+    else lista + cuidador
+
 data class CuidadoresViewState(
     val cuidadores : List<Cuidador> = emptyList(),
     val aAdicionar : Boolean = false,
@@ -53,6 +58,8 @@ data class CuidadoresViewState(
     val telefone : String = "",
     val erros : ErrosCuidador = ErrosCuidador(),
     val aApagar : Cuidador? = null,
+    // cuidador que se está a editar (null = novo)
+    val aEditar : Cuidador? = null,
     val isLoading : Boolean = false,
     val error : String? = null
 )
@@ -72,7 +79,12 @@ class CuidadoresViewModel @Inject constructor(
 
     fun abrirFormulario(abrir : Boolean){
         _uiState.value = _uiState.value.copy(aAdicionar = abrir, nome = "", telefone = "",
-            erros = ErrosCuidador())
+            erros = ErrosCuidador(), aEditar = null)
+    }
+
+    fun abrirEditar(cuidador : Cuidador){
+        _uiState.value = _uiState.value.copy(aAdicionar = true, nome = cuidador.nome,
+            telefone = cuidador.telefone, erros = ErrosCuidador(), aEditar = cuidador)
     }
 
     fun updateNome(nome : String){
@@ -91,13 +103,13 @@ class CuidadoresViewModel @Inject constructor(
             return
         }
         val novo = Cuidador(
-            id = System.currentTimeMillis().toString(),
+            id = estado.aEditar?.id ?: System.currentTimeMillis().toString(),
             nome = estado.nome.trim(),
             telefone = formatarTelefone(estado.telefone),
             concordou = true
         )
-        _uiState.value = estado.copy(aAdicionar = false)
-        cuidadoresRepository.guardarCuidadores(estado.cuidadores + novo).onEach { tratar(it) }.launchIn(viewModelScope)
+        _uiState.value = estado.copy(aAdicionar = false, aEditar = null)
+        cuidadoresRepository.guardarCuidadores(juntarOuTrocar(estado.cuidadores, novo)).onEach { tratar(it) }.launchIn(viewModelScope)
     }
 
     fun pedirApagar(cuidador : Cuidador?){

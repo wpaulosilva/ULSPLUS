@@ -19,6 +19,33 @@ fun expirou(t : Toma, agora : Date, prazoMinutos : Long) : Boolean {
     return t.estado in porTomar && quando.time + prazoMinutos * 60_000L < agora.time
 }
 
+// ROADMAP M5.3: a próxima toma por confirmar que ainda está dentro do prazo (as antigas não contam)
+fun proximaPorConfirmar(tomas : List<Toma>, agora : Date, prazoMinutos : Long) : Toma? =
+    tomas.filter { it.estado in porTomar && it.dataHora != null && !expirou(it, agora, prazoMinutos) }
+        .minByOrNull { it.dataHora!!.toDate().time }
+
+// ROADMAP M5.3: medicamentos «Só se precisar» — a última vez que o utente registou que tomou
+fun ultimasTomadas(tomas : List<Toma>) : Map<String, Date> =
+    tomas.filter { it.estado == EstadoToma.tomada && it.idMedicacao != null }
+        .groupBy { it.idMedicacao!! }
+        .mapValues { (_, lista) -> lista.mapNotNull { (it.confirmadaEm ?: it.dataHora)?.toDate() }.maxOrNull() }
+        .filterValues { it != null }
+        .mapValues { it.value!! }
+
+fun textoUltimaVez(quando : Date, agora : Date) : String {
+    val c = Calendar.getInstance().apply { time = quando }
+    val hoje = Calendar.getInstance().apply { time = agora }
+    val ontem = (hoje.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    fun mesmoDia(a : Calendar, b : Calendar) =
+        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    val h = hora(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+    return when {
+        mesmoDia(c, hoje) -> "Última vez: hoje às $h"
+        mesmoDia(c, ontem) -> "Última vez: ontem às $h"
+        else -> "Última vez: %02d/%02d às %s".format(c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1, h)
+    }
+}
+
 fun tomasExpiradas(tomas : List<Toma>, agora : Date, prazoMinutos : Long) : List<Toma> =
     tomas.filter { expirou(it, agora, prazoMinutos) }
 
@@ -69,6 +96,26 @@ fun agruparPorDia(tomas : List<Toma>, agora : Date) : List<Pair<String, List<Tom
 fun resumoSemana(tomas : List<Toma>, agora : Date) : Pair<Int, Int> {
     val passadas = tomas.filter { val q = it.dataHora?.toDate(); q != null && !q.after(agora) }
     return passadas.count { it.estado == EstadoToma.tomada } to passadas.size
+}
+
+// ROADMAP M5.3: texto do histórico para o utente partilhar (ex.: mostrar ao médico).
+// Só as tomas cuja hora já passou; é o utente que escolhe a aplicação e a pessoa.
+fun textoPartilhaHistorico(tomas : List<Toma>, nomeDe : (Toma) -> String, agora : Date, prazoMinutos : Long) : String {
+    val passadas = tomas.filter { val q = it.dataHora?.toDate(); q != null && !q.after(agora) }
+    val (feitas, total) = resumoSemana(passadas, agora)
+    val dias = agruparPorDia(passadas, agora).joinToString("\n\n") { (dia, doDia) ->
+        dia + "\n" + doDia.joinToString("\n") { t ->
+            val c = Calendar.getInstance().apply { time = t.dataHora!!.toDate() }
+            val estado = when (estadoVisivel(t, agora, prazoMinutos)) {
+                EstadoVisivel.TOMADA -> "tomada"
+                EstadoVisivel.NAO_CONFIRMADA -> "não confirmada"
+                else -> "por confirmar"
+            }
+            "• ${hora(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))} ${nomeDe(t)} — $estado"
+        }
+    }
+    return "Histórico das tomas (últimos $DIAS_HISTORICO dias)\n$feitas de $total tomas confirmadas\n\n$dias\n\n" +
+        "Registado pelo utente na aplicação ULS+."
 }
 
 // ROADMAP M8.2 (partilha iniciada pelo utente): tomas de hoje que ficaram por confirmar

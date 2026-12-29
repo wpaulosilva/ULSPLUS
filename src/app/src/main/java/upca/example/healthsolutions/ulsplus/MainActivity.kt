@@ -26,6 +26,7 @@ import upca.example.healthsolutions.ulsplus.ui.ajuda.AjudaView
 import upca.example.healthsolutions.ulsplus.ui.brevemente.BrevementeView
 import upca.example.healthsolutions.ulsplus.ui.aprender.AprenderView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.HistoricoView
+import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicacaoView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.NOVA_MEDICACAO
@@ -84,6 +85,11 @@ class MainActivity : ComponentActivity() {
                 if (loginRepository.uidAtual() != null) {
                     navController.navigate(Screen.Inicio.route) {
                         popUpTo(Screen.Welcome.route) { inclusive = true }
+                    }
+                    // ROADMAP M6.1: veio da notificação do lembrete -> histórico das tomas (Voltar leva ao Início)
+                    if (intent?.getStringExtra(Lembretes.EXTRA_ABRIR) == Lembretes.ABRIR_HISTORICO) {
+                        intent.removeExtra(Lembretes.EXTRA_ABRIR)
+                        navController.navigate(Screen.MedicacaoHistorico.route)
                     }
                 }
             }

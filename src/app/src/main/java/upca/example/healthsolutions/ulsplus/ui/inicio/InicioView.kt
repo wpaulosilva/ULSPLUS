@@ -271,8 +271,13 @@ fun ProximaTomaCard(
                 modifier = Modifier.weight(1f)
             )
             if (toma != null) {
+                // TalkBack: diz de que medicamento e a que hora (ROADMAP M1.4)
+                val nomeToma = medicamento?.nome ?: medicacao?.nome ?: "o medicamento"
+                val horaToma = toma.dataHora?.toDate()?.toHour().orEmpty()
                 Button(
-                    modifier = Modifier.height(56.dp),
+                    modifier = Modifier
+                        .height(56.dp)
+                        .semantics { contentDescription = "Tomei $nomeToma das $horaToma" },
                     shape = RoundedCornerShape(22.dp),
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp),
                     colors = ButtonDefaults.buttonColors(

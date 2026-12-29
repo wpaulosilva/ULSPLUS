@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.currentGreeting
+import upca.example.healthsolutions.ulsplus.saudacaoComNome
+import upca.example.healthsolutions.ulsplus.ui.medicacao.proximaPorConfirmar
+import java.util.Date
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.models.Medicamento
 import upca.example.healthsolutions.ulsplus.models.Toma
@@ -42,9 +45,21 @@ class InicioViewModel @Inject constructor(
     private var medicacaoJob : Job? = null
     private var medicamentoJob : Job? = null
 
+    private var prazoMinutos : Long = 30
+    private var tomas : List<Toma> = emptyList()
+
     fun fetchProximaToma(){
         val uid = loginRepository.uidAtual() ?: return
-        tomaRepository.fetchProximaToma(uid).onEach { resultWrapper ->
+        // nome para a saudação e prazo para confirmar (ROADMAP M1.3 / M6.2)
+        loginRepository.fetchUtente().onEach { resultWrapper ->
+            if (resultWrapper is ResultWrapper.Success) {
+                prazoMinutos = resultWrapper.data?.prazoConfirmacao ?: 30
+                _uiState.value = _uiState.value.copy(
+                    greeting = saudacaoComNome(currentGreeting(), resultWrapper.data?.nome))
+                escolherProximaToma(uid)
+            }
+        }.launchIn(viewModelScope)
+        tomaRepository.fetchTomasPorTomar(uid).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Error -> {
                     _uiState.value = _uiState.value.copy(
@@ -58,19 +73,22 @@ class InicioViewModel @Inject constructor(
                     )
                 }
                 is ResultWrapper.Success -> {
-                    val toma = resultWrapper.data
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = null,
-                        proximaToma = toma
-                    )
-                    // a toma só guarda o id da medicação
-                    if (toma?.idMedicacao != _uiState.value.medicacao?.id) {
-                        fetchMedicacao(uid, toma?.idMedicacao)
-                    }
+                    tomas = resultWrapper.data ?: emptyList()
+                    _uiState.value = _uiState.value.copy(isLoading = false, error = null)
+                    escolherProximaToma(uid)
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    // ROADMAP M5.3: tomas antigas por confirmar não aparecem como «próxima toma»
+    private fun escolherProximaToma(uid : String){
+        val toma = proximaPorConfirmar(tomas, Date(), prazoMinutos)
+        _uiState.value = _uiState.value.copy(proximaToma = toma)
+        // a toma só guarda o id da medicação
+        if (toma?.idMedicacao != _uiState.value.medicacao?.id) {
+            fetchMedicacao(uid, toma?.idMedicacao)
+        }
     }
 
     private fun fetchMedicacao(uid : String, medicacaoId : String?){

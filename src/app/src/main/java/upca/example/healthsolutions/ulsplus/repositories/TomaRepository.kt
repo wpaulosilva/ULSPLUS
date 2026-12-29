@@ -46,6 +46,43 @@ class TomaRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    // ROADMAP M5.3: «Tomei agora» de um medicamento «Só se precisar» (sem await: funciona sem rede)
+    fun registarTomaAgora(userId: String, medicacaoId: String): Flow<ResultWrapper<Unit>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            val doc = db.collection("users").document(userId).collection("tomas").document()
+            val agora = Timestamp(Date())
+            doc.set(Toma(id = doc.id, idMedicacao = medicacaoId, dataHora = agora,
+                estado = EstadoToma.tomada, confirmadaEm = agora))
+            emit(ResultWrapper.Success(Unit))
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M5.3: todas as tomas por confirmar (o Início escolhe a que ainda está no prazo)
+    fun fetchTomasPorTomar(userId: String): Flow<ResultWrapper<List<Toma>>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            db.collection("users")
+                .document(userId)
+                .collection("tomas")
+                .whereIn("estado", estadosPorTomar)
+                .snapshotFlow()
+                .collect { result ->
+                    val tomas = ArrayList<Toma>()
+                    for (doc in result.documents) {
+                        val toma = doc.toObject(Toma::class.java)
+                        toma?.id = doc.id
+                        toma?.let { tomas.add(it) }
+                    }
+                    emit(ResultWrapper.Success(tomas.toList()))
+                }
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
     // ROADMAP M5.3: deixa em users/{uid}/tomas só as tomas futuras que estão no horário.
     // Junta as que faltam e apaga as agendadas que já não existem (horário mudado ou medicação apagada).
     // Não mexe nas tomas passadas nem nas já confirmadas (histórico).

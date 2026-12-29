@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
@@ -99,6 +100,7 @@ fun PerguntasView(
         },
         onGuardar = { viewModel.guardar() },
         onApagar = { viewModel.apagar(it) },
+        onPerguntei = { viewModel.trocarPerguntei(it) },
         onMostrar = { viewModel.mostrar(it) }
     )
 }
@@ -111,12 +113,13 @@ fun PerguntasContent(
     onDitar: () -> Unit = {},
     onGuardar: () -> Unit = {},
     onApagar: (String) -> Unit = {},
+    onPerguntei: (String) -> Unit = {},
     onMostrar: (Boolean) -> Unit = {}
 ){
     if (uiState.aMostrar) {
         MostrarAoProfissional(
             modifier = modifier,
-            perguntas = uiState.perguntas,
+            perguntas = porPerguntar(uiState.perguntas),
             onFechar = { onMostrar(false) }
         )
         return
@@ -240,10 +243,11 @@ fun PerguntasContent(
                         .padding(horizontal = 16.dp, vertical = 22.dp)
                 )
             } else {
-                uiState.perguntas.forEach { pergunta ->
+                ordenarPerguntas(uiState.perguntas).forEach { pergunta ->
                     PerguntaCard(
                         pergunta = pergunta,
-                        onApagar = { onApagar(pergunta.id) }
+                        onApagar = { onApagar(pergunta.id) },
+                        onPerguntei = { onPerguntei(pergunta.id) }
                     )
                 }
             }
@@ -254,9 +258,9 @@ fun PerguntasContent(
                 .padding(top = 20.dp)
                 .fillMaxWidth()
                 .heightIn(min = 66.dp),
-            enabled = uiState.perguntas.isNotEmpty(),
+            enabled = porPerguntar(uiState.perguntas).isNotEmpty(),
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(2.dp, if (uiState.perguntas.isNotEmpty()) UlsGreen else Color(0xFFC9DDD3)),
+            border = BorderStroke(2.dp, if (porPerguntar(uiState.perguntas).isNotEmpty()) UlsGreen else Color(0xFFC9DDD3)),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.White,
                 contentColor = UlsGreenDark
@@ -265,7 +269,7 @@ fun PerguntasContent(
         ) {
             Text("Mostrar ao profissional",
                 style = MaterialTheme.typography.titleLarge,
-                color = if (uiState.perguntas.isNotEmpty()) UlsGreenDark else UlsPlaceholder
+                color = if (porPerguntar(uiState.perguntas).isNotEmpty()) UlsGreenDark else UlsPlaceholder
             )
         }
     }
@@ -274,12 +278,14 @@ fun PerguntasContent(
 @Composable
 fun PerguntaCard(
     pergunta : Pergunta,
-    onApagar : () -> Unit = {}
+    onApagar : () -> Unit = {},
+    onPerguntei : () -> Unit = {}
 ){
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(20.dp))
+            .alpha(if (pergunta.jaPerguntei) 0.7f else 1f)
+            .background(if (pergunta.jaPerguntei) Color(0xFFF2F6F4) else Color.White, RoundedCornerShape(20.dp))
             .border(2.dp, Color(0xFFC9DDD3), RoundedCornerShape(20.dp))
             .padding(16.dp)
     ) {
@@ -296,10 +302,34 @@ fun PerguntaCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Text(pergunta.data,
+            Text(if (pergunta.jaPerguntei) "${pergunta.data} · Já perguntada" else pergunta.data,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFF526B60)
+                color = Color(0xFF526B60),
+                modifier = Modifier.weight(1f)
             )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // ROADMAP M3.3: marcar a pergunta como feita na consulta
+            OutlinedButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 54.dp)
+                    .semantics {
+                        contentDescription = (if (pergunta.jaPerguntei) "Voltar a perguntar: " else "Já perguntei: ") + pergunta.texto
+                    },
+                shape = RoundedCornerShape(15.dp),
+                border = BorderStroke(2.dp, UlsGreen),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = UlsGreenDark),
+                onClick = onPerguntei
+            ) {
+                Text(if (pergunta.jaPerguntei) "Voltar a perguntar" else "Já perguntei",
+                    style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+            }
             OutlinedButton(
                 modifier = Modifier
                     .heightIn(min = 54.dp)

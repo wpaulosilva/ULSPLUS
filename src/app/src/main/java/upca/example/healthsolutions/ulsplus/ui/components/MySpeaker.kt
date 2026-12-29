@@ -23,7 +23,12 @@ class MySpeaker(private val context: Context) {
             Toast.makeText(context, "A leitura em voz alta não está disponível neste telemóvel.", Toast.LENGTH_LONG).show()
             return
         }
-        tts.language = Locale.forLanguageTag("pt-PT")
+        // sem voz portuguesa instalada, avisa em vez de ler noutra língua (ROADMAP M3.2)
+        val lingua = tts.setLanguage(Locale.forLanguageTag("pt-PT"))
+        if (lingua == TextToSpeech.LANG_MISSING_DATA || lingua == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Toast.makeText(context, "Falta instalar a voz em português nas definições do telemóvel.", Toast.LENGTH_LONG).show()
+            return
+        }
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ulsplus")
     }
 

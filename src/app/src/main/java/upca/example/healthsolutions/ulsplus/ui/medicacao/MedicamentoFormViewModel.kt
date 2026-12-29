@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import com.google.firebase.Timestamp
 import upca.example.healthsolutions.ulsplus.models.Medicacao
+import java.util.Calendar
+import java.util.Date
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
 import upca.example.healthsolutions.ulsplus.repositories.MedicamentoRepository
@@ -28,6 +31,9 @@ data class MedicamentoFormViewState(
     // como no Figma, começa com «2 vezes» por dia
     val horarios : List<String> = horasDaFrequencia(2),
     val dias : List<Boolean> = List(7) { true },
+    // ROADMAP M5.1: último dia do tratamento (null = sempre) e pausa sem apagar
+    val fim : Date? = null,
+    val suspensa : Boolean = false,
     val isLoading : Boolean = false,
     val error : String? = null,
     val confirmarApagar : Boolean = false,
@@ -37,6 +43,8 @@ data class MedicamentoFormViewState(
     val caixa : CodigoCaixa? = null,
     val noCatalogo : Boolean? = null,
     val avisoLeitura : String? = null,
+    // ROADMAP M5.2: o medicamento da lista que parece ser o mesmo (pede confirmação antes de guardar)
+    val avisoRepetido : String? = null,
     // campos do modelo que este ecrã não mostra (para não se perderem ao editar)
     val original : Medicacao? = null
 ) {
@@ -50,7 +58,10 @@ data class MedicamentoFormViewState(
         dose = dose.trim(),
         horarios = if (seNecessario) emptyList() else ordenarHoras(horarios),
         diasSemana = diasParaTexto(dias),
-        seNecessario = seNecessario
+        seNecessario = seNecessario,
+        dataInicio = original?.dataInicio ?: Timestamp(Date()),
+        dataFim = fim?.let { Timestamp(it) },
+        suspensa = suspensa
     )
 }
 
@@ -69,10 +80,17 @@ class MedicamentoFormViewModel @Inject constructor(
 
     private var aberto = false
     private var leitura : Job? = null
+    // a lista do utente, para ver se o medicamento já lá está (ROADMAP M5.2)
+    private var lista : List<Medicacao> = emptyList()
 
     fun abrir(medicacaoId : String){
         if (aberto) return
         aberto = true
+        loginRepository.uidAtual()?.let { uid ->
+            medicacaoRepository.fetchMedicacoes(uid).onEach { resultWrapper ->
+                if (resultWrapper is ResultWrapper.Success) lista = resultWrapper.data ?: emptyList()
+            }.launchIn(viewModelScope)
+        }
         if (medicacaoId == NOVA_MEDICACAO) return
         val uid = loginRepository.uidAtual() ?: return
         leitura = medicacaoRepository.fetchMedicacao(uid, medicacaoId).onEach { resultWrapper ->
@@ -93,6 +111,8 @@ class MedicamentoFormViewModel @Inject constructor(
                         seNecessario = m.seNecessario,
                         horarios = if (m.seNecessario) horasDaFrequencia(1) else m.horarios,
                         dias = textoParaDias(m.diasSemana),
+                        fim = m.dataFim?.toDate(),
+                        suspensa = m.suspensa,
                         codigo = m.codigoMedicamento,
                         original = m
                     )
@@ -184,18 +204,26 @@ class MedicamentoFormViewModel @Inject constructor(
         )
     }
 
-    fun guardar(){
+    fun guardar(mesmoRepetido : Boolean = false){
         val uid = loginRepository.uidAtual()
         if (uid == null) {
             _uiState.value = _uiState.value.copy(error = ERRO_SEM_SESSAO)
             return
         }
         val medicacao = _uiState.value.paraMedicacao()
-        val erro = validarMedicacao(medicacao)
+        // só se queixa da data se o utente a mudou (um tratamento antigo pode já ter terminado)
+        val fimMudou = _uiState.value.fim != _uiState.value.original?.dataFim?.toDate()
+        val erro = validarMedicacao(medicacao) ?: if (fimMudou) validarFim(_uiState.value.fim, Calendar.getInstance()) else null
         if (erro != null) {
             _uiState.value = _uiState.value.copy(error = erro)
             return
         }
+        val repetido = medicamentoRepetido(medicacao, lista)
+        if (repetido != null && !mesmoRepetido) {
+            _uiState.value = _uiState.value.copy(avisoRepetido = textoAvisoRepetido(repetido))
+            return
+        }
+        _uiState.value = _uiState.value.copy(avisoRepetido = null)
         medicacaoRepository.guardarMedicacao(uid, medicacao).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Error -> {
@@ -212,6 +240,18 @@ class MedicamentoFormViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun escolherFim(fim : Date?){
+        _uiState.value = _uiState.value.copy(fim = fim, error = null)
+    }
+
+    fun escolherPausa(pausa : Boolean){
+        _uiState.value = _uiState.value.copy(suspensa = pausa, error = null)
+    }
+
+    fun fecharAvisoRepetido(){
+        _uiState.value = _uiState.value.copy(avisoRepetido = null)
     }
 
     fun pedirApagar(confirmar : Boolean){

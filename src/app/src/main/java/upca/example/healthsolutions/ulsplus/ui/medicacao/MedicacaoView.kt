@@ -27,6 +27,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
@@ -118,7 +121,10 @@ fun MedicacaoView(
                 .putExtra(Intent.EXTRA_TEXT, textoPartilha(uiState.medicacoes))
             context.startActivity(Intent.createChooser(envio, "Partilhar a minha medicação"))
         },
-        onOuvir = { m -> speaker.speak(listOfNotNull(m.nome, m.dose, textoHorario(m)).joinToString(". ")) },
+        onTomeiAgora = { viewModel.pedirTomei(it) },
+        onConfirmarTomei = { viewModel.tomeiAgora() },
+        onCancelarTomei = { viewModel.pedirTomei(null) },
+        onOuvir = { m -> speaker.speak(listOfNotNull(m.nome, m.dose, textoProximaToma(m, Calendar.getInstance()), textoHorario(m)).joinToString(". ")) },
         onLigarLembretes = {
             if (Build.VERSION.SDK_INT >= 33 && !jaPediu) {
                 pedirPermissao.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -140,8 +146,31 @@ fun MedicacaoContent(
     onOuvir: (Medicacao) -> Unit = {},
     onHistorico: () -> Unit = {},
     onPartilhar: () -> Unit = {},
+    onTomeiAgora: (Medicacao) -> Unit = {},
+    onConfirmarTomei: () -> Unit = {},
+    onCancelarTomei: () -> Unit = {},
     onLigarLembretes: () -> Unit = {}
 ){
+    uiState.confirmarTomei?.let { m ->
+        AlertDialog(
+            onDismissRequest = onCancelarTomei,
+            title = { Text("Tomou agora?", style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Fica registado no histórico que tomou ${m.nome ?: "este medicamento"} agora. " +
+                    "Respeite o intervalo indicado pelo médico ou farmacêutico.",
+                style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(onClick = onConfirmarTomei) {
+                    Text("Sim, tomei", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelarTomei) {
+                    Text("Cancelar", style = MaterialTheme.typography.titleMedium, color = UlsTextSecondary)
+                }
+            }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -176,11 +205,14 @@ fun MedicacaoContent(
                     }
                 }
                 uiState.medicacoes.isEmpty() -> SemMedicacao()
-                else -> uiState.medicacoes.forEachIndexed { i, m ->
+                else -> ordenarParaLista(uiState.medicacoes, agora).forEachIndexed { i, m ->
                     MedicacaoCard(
+                        modifier = if (estaInativa(m, agora)) Modifier.alpha(0.6f) else Modifier,
                         medicacao = m,
                         agora = agora,
                         cores = coresIcone[minOf(i, coresIcone.lastIndex)],
+                        ultimaVez = m.id?.let { uiState.ultimas[it] }?.let { textoUltimaVez(it, agora.time) },
+                        onTomeiAgora = { onTomeiAgora(m) },
                         onClick = { onAbrir(m) },
                         onOuvir = { onOuvir(m) }
                     )
@@ -298,15 +330,18 @@ fun SemMedicacao(){
 
 @Composable
 fun MedicacaoCard(
+    modifier : Modifier = Modifier,
     medicacao : Medicacao,
     agora : Calendar,
     cores : Pair<Color, Color>,
+    ultimaVez : String? = null,
+    onTomeiAgora : () -> Unit = {},
     onClick : () -> Unit,
     onOuvir : () -> Unit
 ){
     val titulo = listOfNotNull(medicacao.nome, medicacao.dose?.takeIf { it.isNotBlank() }).joinToString(" · ")
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 102.dp)
             .dropShadow(
@@ -343,7 +378,25 @@ fun MedicacaoCard(
                         Text(textoHorario(medicacao),
                             style = MaterialTheme.typography.bodyMedium,
                             color = UlsTextSecondary)
+                    } else {
+                        Text(ultimaVez ?: "Ainda sem tomas registadas",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = UlsTextSecondary)
                     }
+                }
+            }
+            // ROADMAP M5.3: registar a toma de um medicamento «Só se precisar»
+            if (medicacao.seNecessario && !medicacao.suspensa) {
+                OutlinedButton(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Tomei agora ${medicacao.nome ?: ""}" },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(2.dp, UlsGreen),
+                    onClick = onTomeiAgora
+                ) {
+                    Text("Tomei agora", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
                 }
             }
         }

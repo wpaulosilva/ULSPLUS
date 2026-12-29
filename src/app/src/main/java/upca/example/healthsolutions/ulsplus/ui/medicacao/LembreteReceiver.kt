@@ -13,13 +13,22 @@ import upca.example.healthsolutions.ulsplus.models.Medicacao
 import java.util.Date
 
 // ROADMAP M6.1 / M6.2: recebe o alarme, mostra a notificação e trata «Tomei» e «Adiar».
-// Também volta a marcar os alarmes quando o telemóvel reinicia.
+// Também volta a marcar os alarmes quando o telemóvel reinicia, muda a hora ou a app é atualizada.
 class LembreteReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return   // sem sessão não há lembretes
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> reagendarTudo(uid, context)
+            // ROADMAP M6.2/M6.3: reinício, mudança de hora/fuso e app atualizada
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> reagendarTudo(uid, context)
+            else -> if (!Lembretes.eDaConta(intent, uid)) {
+                // lembrete de outra conta que usou este telemóvel: não mostra e não volta a marcar
+                intent.getStringExtra(Lembretes.EXTRA_ID)?.let { Lembretes.cancelar(context, it) }
+                return
+            }
+        }
+        when (intent.action) {
             Lembretes.ACAO_TOCAR -> {
                 Lembretes.mostrarNotificacao(context, intent)
                 if (!intent.getBooleanExtra("adiado", false)) {

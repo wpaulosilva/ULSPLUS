@@ -35,6 +35,11 @@ fun juntarPergunta(perguntas: List<Pergunta>, texto: String, agora: Date = Date(
     return listOf(Pergunta(id = agora.time.toString(), texto = limpo, data = data)) + perguntas
 }
 
+// as que faltam perguntar primeiro; dentro de cada grupo fica a ordem que já tinham
+fun ordenarPerguntas(perguntas : List<Pergunta>) : List<Pergunta> = perguntas.sortedBy { it.jaPerguntei }
+
+fun porPerguntar(perguntas : List<Pergunta>) : List<Pergunta> = perguntas.filter { !it.jaPerguntei }
+
 @HiltViewModel
 class PerguntasViewModel @Inject constructor(
     private val perguntasRepository: PerguntasRepository
@@ -73,6 +78,11 @@ class PerguntasViewModel @Inject constructor(
 
     fun apagar(id : String){
         val nova = _uiState.value.perguntas.filter { it.id != id }
+        perguntasRepository.guardarPerguntas(nova).onEach { tratar(it) }.launchIn(viewModelScope)
+    }
+
+    fun trocarPerguntei(id : String){
+        val nova = _uiState.value.perguntas.map { if (it.id == id) it.copy(jaPerguntei = !it.jaPerguntei) else it }
         perguntasRepository.guardarPerguntas(nova).onEach { tratar(it) }.launchIn(viewModelScope)
     }
 

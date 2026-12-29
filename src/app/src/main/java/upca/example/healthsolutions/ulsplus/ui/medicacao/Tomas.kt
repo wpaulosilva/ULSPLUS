@@ -10,10 +10,13 @@ import java.util.Date
 const val ERRO_SEM_NOME = "Escreva o nome do medicamento."
 const val ERRO_SEM_HORAS = "Escolha pelo menos uma hora."
 const val ERRO_SEM_DIAS = "Escolha pelo menos um dia da semana."
+const val ERRO_FIM_PASSOU = "A data do fim já passou. Escolha outra ou «Sempre»."
 const val ERRO_SEM_SESSAO = "Entre na sua conta para ver a sua medicação."
 
 val NOMES_DIAS = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 val LETRAS_DIAS = listOf("S", "T", "Q", "Q", "S", "S", "D")
+val NOMES_MESES = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+    "agosto", "setembro", "outubro", "novembro", "dezembro")
 
 // horas sugeridas para cada frequência (as mesmas do protótipo do Figma); o utente pode mudar
 fun horasDaFrequencia(vezes : Int) : List<String> = when (vezes) {
@@ -40,13 +43,39 @@ fun validarMedicacao(m : Medicacao) : String? = when {
     else -> null
 }
 
+// ROADMAP M5.1: a data do fim conta o dia todo (toma-se ainda nesse dia)
+fun ultimoMomento(fim : Date) : Calendar = Calendar.getInstance().apply {
+    time = fim
+    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
+}
+
+fun tratamentoTerminou(m : Medicacao, agora : Calendar) : Boolean =
+    m.dataFim?.let { ultimoMomento(it.toDate()).before(agora) } ?: false
+
+// em pausa ou com o tratamento terminado: vai para o fim da lista, mais apagado
+fun estaInativa(m : Medicacao, agora : Calendar) : Boolean = m.suspensa || tratamentoTerminou(m, agora)
+
+fun ordenarParaLista(medicacoes : List<Medicacao>, agora : Calendar) : List<Medicacao> =
+    medicacoes.sortedBy { estaInativa(it, agora) }
+
+// novo medicamento: o fim não pode ser antes de hoje
+fun validarFim(fim : Date?, agora : Calendar) : String? =
+    if (fim != null && ultimoMomento(fim).before(agora)) ERRO_FIM_PASSOU else null
+
+fun textoData(d : Date) : String {
+    val c = Calendar.getInstance().apply { time = d }
+    return "${c.get(Calendar.DAY_OF_MONTH)} de ${NOMES_MESES[c.get(Calendar.MONTH)]} de ${c.get(Calendar.YEAR)}"
+}
+
 // segunda = 0 ... domingo = 6
 fun diaDaSemana(c : Calendar) : Int = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7
 
 // todas as tomas entre «agora» (exclusive) e daqui a «dias» dias, por ordem
 fun proximasTomas(m : Medicacao, agora : Calendar, dias : Int = 7) : List<Calendar> {
     val semana = textoParaDias(m.diasSemana)
-    if (m.seNecessario || m.horarios.isEmpty() || semana.none { it }) return emptyList()
+    if (m.suspensa || m.seNecessario || m.horarios.isEmpty() || semana.none { it }) return emptyList()
+    val inicio = m.dataInicio?.toDate()
+    val fim = m.dataFim?.let { ultimoMomento(it.toDate()) }
     val tomas = ArrayList<Calendar>()
     for (d in 0..dias) {
         val dia = (agora.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, d) }
@@ -57,7 +86,7 @@ fun proximasTomas(m : Medicacao, agora : Calendar, dias : Int = 7) : List<Calend
                 set(Calendar.HOUR_OF_DAY, hh); set(Calendar.MINUTE, mm)
                 set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }
-            if (c.after(agora)) tomas.add(c)
+            if (c.after(agora) && (inicio == null || !c.time.before(inicio)) && (fim == null || !c.after(fim))) tomas.add(c)
         }
     }
     return tomas
@@ -69,6 +98,8 @@ fun datasDasTomas(m : Medicacao, agora : Calendar = Calendar.getInstance()) : Li
     proximasTomas(m, agora).map { it.time }
 
 fun textoProximaToma(m : Medicacao, agora : Calendar) : String {
+    if (m.suspensa) return "Em pausa · sem lembretes"
+    if (tratamentoTerminou(m, agora)) return "Tratamento terminado"
     if (m.seNecessario) return "Só se precisar"
     val c = proximaToma(m, agora) ?: return "Sem hora marcada"
     val h = hora(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
@@ -86,9 +117,11 @@ fun textoDias(dias : List<Boolean>) : String = when {
     else -> dias.withIndex().filter { it.value }.joinToString(", ") { NOMES_DIAS[it.index] }
 }
 
-fun textoHorario(m : Medicacao) : String =
-    if (m.seNecessario) "Só se precisar"
-    else "${textoDias(textoParaDias(m.diasSemana))} · ${ordenarHoras(m.horarios).joinToString(", ")}"
+fun textoHorario(m : Medicacao) : String {
+    val horario = if (m.seNecessario) "Só se precisar"
+        else "${textoDias(textoParaDias(m.diasSemana))} · ${ordenarHoras(m.horarios).joinToString(", ")}"
+    return m.dataFim?.let { "$horario · até ${textoData(it.toDate())}" } ?: horario
+}
 
 private fun mesmoDia(a : Calendar, b : Calendar) =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
@@ -99,7 +132,7 @@ fun textoPartilha(medicacoes : List<Medicacao>, nome : String? = null) : String 
     val titulo = if (nome.isNullOrBlank()) "A minha medicação" else "Medicação de $nome"
     val linhas = medicacoes.joinToString("\n") { m ->
         val nomeDose = listOfNotNull(m.nome, m.dose?.takeIf { it.isNotBlank() }).joinToString(" · ")
-        "• $nomeDose — ${textoHorario(m)}"
+        "• $nomeDose — ${textoHorario(m)}${if (m.suspensa) " (em pausa)" else ""}"
     }
     return "$titulo\n\n$linhas\n\nLista escrita pelo utente na aplicação ULS+. Confirme sempre com o médico ou farmacêutico."
 }

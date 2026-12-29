@@ -4,5 +4,7 @@ package upca.example.healthsolutions.ulsplus.models
 data class Pergunta (
     var id : String = "",
     var texto : String = "",
-    var data : String = ""
+    var data : String = "",
+    // ROADMAP M3.3: o utente já fez esta pergunta na consulta (fica guardada, mais abaixo)
+    var jaPerguntei : Boolean = false
 )

@@ -74,3 +74,32 @@ Ou pela linha de comandos (dentro de `src/`):
 ```bash
 ./gradlew assembleDebug
 ```
+
+## Configurar o Firebase e testar (ROADMAP M10.3)
+
+> Secção juntada no branch `feature/inicio-login`. O resto do README fica como estava.
+
+**1. Ficheiro do Firebase (não está no repositório)**
+- Na [consola do Firebase](https://console.firebase.google.com/), projeto `ulsplus` › Definições do projeto › A sua app Android › descarregar `google-services.json`.
+- Pôr o ficheiro em `src/app/google-services.json`. Está no `.gitignore`: **não enviar para o Git**.
+
+**2. Regras do Firestore**
+- As regras estão em `firebase/firestore.rules`. Para as mudar, copiar o texto todo para Firestore Database › Regras e carregar em «Publicar» (combinar com a equipa antes).
+- Cada utente só lê e escreve os seus dados, em `users/{uid}/...`: `medicacoes`, `tomas`, `perguntas`, `cuidadores` e `checklist`. O catálogo `medicamentos/{código}` é só de leitura.
+
+**3. Correr os testes** (dentro de `src/`, com um emulador ligado para os do emulador)
+
+```bash
+./gradlew :app:testDebugUnitTest            # testes unitários (sem emulador)
+./gradlew :app:connectedDebugAndroidTest    # testes no emulador
+```
+
+Os testes no emulador que usam a base de dados criam um Firestore à parte, **sem internet**, com contas de teste novas: não mexem nos dados de ninguém.
+
+**4. Contas para demonstração**
+- Criar a conta na própria app («Criar conta») com um email de teste. Não usar dados de utentes reais.
+
+**Limitações conhecidas (a ver no ROADMAP)**
+- O catálogo de medicamentos ainda está vazio (M4.1–M4.3): ler a caixa reconhece o código, mas não encontra a ficha.
+- Os lembretes ainda não foram testados num telemóvel real (M6.3).
+- Os textos de quizzes, checklist e cartões vêm do Figma e estão marcados no código como demonstração, a validar pela ULSBE.

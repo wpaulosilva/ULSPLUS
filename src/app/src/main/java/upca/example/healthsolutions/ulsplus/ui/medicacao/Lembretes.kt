@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.qualifiers.ApplicationContext
 import upca.example.healthsolutions.ulsplus.MainActivity
 import upca.example.healthsolutions.ulsplus.R
@@ -40,6 +41,10 @@ class Lembretes @Inject constructor(
         const val EXTRA_HORARIOS = "horarios"
         const val EXTRA_DIAS = "dias"
         const val EXTRA_QUANDO = "quando"
+        const val EXTRA_UID = "uid"
+        // ROADMAP M6.1: a notificação abre o ecrã onde se confirma a toma
+        const val EXTRA_ABRIR = "abrir"
+        const val ABRIR_HISTORICO = "historico"
         const val MINUTOS_ADIAR = 10
 
         fun podeNotificar(context: Context) : Boolean =
@@ -71,6 +76,10 @@ class Lembretes @Inject constructor(
             NotificationManagerCompat.from(context).cancel(codigo(id))
         }
 
+        // o lembrete é desta conta? (lembretes antigos, sem uid, contam como sendo)
+        fun eDaConta(intent : Intent, uid : String) : Boolean =
+            intent.getStringExtra(EXTRA_UID).let { it == null || it == uid }
+
         fun codigo(id : String) : Int = (id.hashCode() and 0x0FFFFFFF) * 2
 
         fun intentDaMedicacao(context: Context, m : Medicacao, quando : Long) : Intent =
@@ -81,6 +90,8 @@ class Lembretes @Inject constructor(
                 .putExtra(EXTRA_HORARIOS, m.horarios.toTypedArray())
                 .putExtra(EXTRA_DIAS, m.diasSemana)
                 .putExtra(EXTRA_QUANDO, quando)
+                // de quem é o lembrete: se outra pessoa entrar neste telemóvel, não vê a medicação
+                .putExtra(EXTRA_UID, FirebaseAuth.getInstance().currentUser?.uid)
 
         fun medicacaoDoIntent(intent : Intent) : Medicacao = Medicacao(
             id = intent.getStringExtra(EXTRA_ID),
@@ -121,7 +132,8 @@ class Lembretes @Inject constructor(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
             val abrir = PendingIntent.getActivity(context, codigo(id),
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(EXTRA_ABRIR, ABRIR_HISTORICO),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
             val notificacao = NotificationCompat.Builder(context, CANAL)

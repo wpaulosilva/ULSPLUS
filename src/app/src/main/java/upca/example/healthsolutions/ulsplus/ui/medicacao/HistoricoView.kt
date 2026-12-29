@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,7 +94,14 @@ fun HistoricoView(
                 context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + c.telefone.filter { it.isDigit() || it == '+' })))
             }
         },
-        onGuardarCuidador = { navController.navigate(Screen.Cuidadores.route) }
+        onGuardarCuidador = { navController.navigate(Screen.Cuidadores.route) },
+        onPartilhar = {
+            val envio = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Histórico das tomas")
+                .putExtra(Intent.EXTRA_TEXT, textoPartilhaHistorico(uiState.tomas, { uiState.nomeDe(it) }, Date(), uiState.prazoMinutos))
+            context.startActivity(Intent.createChooser(envio, "Partilhar o histórico"))
+        }
     )
 }
 
@@ -104,7 +112,8 @@ fun HistoricoContent(
     agora : Date = Date(),
     onTomei: (Toma) -> Unit = {},
     onAvisar: (Cuidador) -> Unit = {},
-    onGuardarCuidador: () -> Unit = {}
+    onGuardarCuidador: () -> Unit = {},
+    onPartilhar: () -> Unit = {}
 ){
     var escolher by remember { mutableStateOf(false) }
     if (escolher) {
@@ -184,6 +193,20 @@ fun HistoricoContent(
                                     .background(UlsGreen, RoundedCornerShape(6.dp))
                             )
                         }
+                    }
+                }
+
+                if (total > 0) {
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(2.dp, UlsGreen),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = UlsGreenDark),
+                        onClick = onPartilhar
+                    ) {
+                        Icon(painter = painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(22.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Partilhar o histórico", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
                     }
                 }
 
@@ -268,7 +291,9 @@ fun LinhaToma(
         }
         if (estado == EstadoVisivel.A_CONFIRMAR) {
             Button(
-                modifier = Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 54.dp),
+                modifier = Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 54.dp)
+                    // TalkBack: cada «Tomei» diz de que toma é (ROADMAP M1.4)
+                    .semantics { contentDescription = "Tomei $nome das $h" },
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = UlsGreen, contentColor = Color.White),
                 onClick = onTomei

@@ -15,6 +15,12 @@ fun Date.toHour() : String {
     return format.format(this)
 }
 
+// «Boa tarde, Maria!» quando o utente tem nome (só o primeiro nome)
+fun saudacaoComNome(saudacao : String, nome : String?) : String {
+    val primeiro = nome?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotBlank() } ?: return saudacao
+    return "${saudacao.removeSuffix("!")}, $primeiro!"
+}
+
 fun currentGreeting() : String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     return when (hour) {

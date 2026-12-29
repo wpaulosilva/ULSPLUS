@@ -12,13 +12,18 @@ import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import upca.example.healthsolutions.ulsplus.repositories.TomaRepository
+import java.util.Calendar
+import java.util.Date
 import javax.inject.Inject
 
 data class MedicacaoViewState(
     val medicacoes : List<Medicacao> = emptyList(),
     val isLoading : Boolean = false,
     val error : String? = null,
-    val podeNotificar : Boolean = true
+    val podeNotificar : Boolean = true,
+    // ROADMAP M5.3: «Só se precisar» — última toma registada e confirmação de «Tomei agora»
+    val ultimas : Map<String, Date> = emptyMap(),
+    val confirmarTomei : Medicacao? = null
 )
 
 // ROADMAP M5.1: lista «A minha medicação»
@@ -45,6 +50,12 @@ class MedicacaoViewModel @Inject constructor(
             return
         }
         aCarregar = true
+        val desde = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -DIAS_HISTORICO) }.time
+        tomaRepository.fetchTomasDesde(uid, desde).onEach { resultWrapper ->
+            if (resultWrapper is ResultWrapper.Success) {
+                _uiState.value = _uiState.value.copy(ultimas = ultimasTomadas(resultWrapper.data ?: emptyList()))
+            }
+        }.launchIn(viewModelScope)
         medicacaoRepository.fetchMedicacoes(uid).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Error -> {
@@ -70,6 +81,17 @@ class MedicacaoViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun pedirTomei(m : Medicacao?){
+        _uiState.value = _uiState.value.copy(confirmarTomei = m)
+    }
+
+    fun tomeiAgora(){
+        val uid = loginRepository.uidAtual() ?: return
+        val id = _uiState.value.confirmarTomei?.id ?: return
+        _uiState.value = _uiState.value.copy(confirmarTomei = null)
+        tomaRepository.registarTomaAgora(uid, id).launchIn(viewModelScope)
     }
 
     fun atualizarPermissao(){

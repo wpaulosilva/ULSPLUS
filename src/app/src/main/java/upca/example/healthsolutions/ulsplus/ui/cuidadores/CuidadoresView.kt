@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,6 +86,7 @@ fun CuidadoresView(
         onGuardar = { viewModel.guardar() },
         onLigar = { ligar(context, it.telefone) },
         onPedirApagar = { viewModel.pedirApagar(it) },
+        onEditar = { viewModel.abrirEditar(it) },
         onApagar = { viewModel.apagar() }
     )
 }
@@ -100,6 +102,7 @@ fun CuidadoresContent(
     onGuardar: () -> Unit = {},
     onLigar: (Cuidador) -> Unit = {},
     onPedirApagar: (Cuidador?) -> Unit = {},
+    onEditar: (Cuidador) -> Unit = {},
     onApagar: () -> Unit = {}
 ){
     Column(
@@ -131,7 +134,7 @@ fun CuidadoresContent(
             )
         }
         uiState.cuidadores.forEach { c ->
-            CuidadorCard(cuidador = c, onLigar = { onLigar(c) }, onApagar = { onPedirApagar(c) })
+            CuidadorCard(cuidador = c, onLigar = { onLigar(c) }, onEditar = { onEditar(c) }, onApagar = { onPedirApagar(c) })
         }
         if (uiState.error != null) {
             Text(uiState.error, style = MaterialTheme.typography.bodyLarge, color = UlsRed)
@@ -182,6 +185,7 @@ fun CuidadoresContent(
 fun CuidadorCard(
     cuidador : Cuidador,
     onLigar : () -> Unit,
+    onEditar : () -> Unit = {},
     onApagar : () -> Unit
 ){
     Column(
@@ -221,6 +225,17 @@ fun CuidadorCard(
             OutlinedButton(
                 modifier = Modifier.heightIn(min = 54.dp),
                 shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(2.dp, UlsGreen),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                onClick = onEditar
+            ) {
+                Text("Editar", style = MaterialTheme.typography.titleMedium, color = UlsGreen,
+                    modifier = Modifier.semantics { contentDescription = "Editar ${cuidador.nome}" })
+            }
+            OutlinedButton(
+                modifier = Modifier.heightIn(min = 54.dp),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp),
                 border = BorderStroke(2.dp, UlsRed),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = UlsRed),
                 onClick = onApagar
@@ -240,7 +255,8 @@ fun Formulario(
     onGuardar : () -> Unit,
     onCancelar : () -> Unit
 ){
-    Text("Adicionar cuidador", style = MaterialTheme.typography.headlineMedium)
+    Text(if (uiState.aEditar != null) "Editar cuidador" else "Adicionar cuidador",
+        style = MaterialTheme.typography.headlineMedium)
 
     Column {
         Campo(rotulo = "Nome", valor = uiState.nome, exemplo = "Ex.: Maria (filha)",

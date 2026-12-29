@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
 import com.google.mlkit.common.MlKitException
@@ -102,6 +103,16 @@ fun MedicamentoFormView(
         TimePickerDialog(context, { _, hh, mm -> depois(hora(hh, mm)) }, h, m, true).show()
     }
 
+    // ROADMAP M5.1: calendário do Android para o último dia do tratamento (a partir de hoje)
+    fun escolherFim(){
+        val c = java.util.Calendar.getInstance().apply { uiState.fim?.let { time = it } }
+        DatePickerDialog(context, { _, a, m, d ->
+            viewModel.escolherFim(java.util.Calendar.getInstance().apply { set(a, m, d, 12, 0, 0) }.time)
+        }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+            datePicker.minDate = System.currentTimeMillis() - 1000
+        }.show()
+    }
+
     // ROADMAP M4.4: o leitor da Google abre a câmara e devolve o texto do código DataMatrix
     fun lerCaixa(){
         val opcoes = GmsBarcodeScannerOptions.Builder()
@@ -128,7 +139,12 @@ fun MedicamentoFormView(
         onJuntarHora = { escolherHora("22:00") { viewModel.juntarHora(it) } },
         onTirarHora = { viewModel.tirarHora(it) },
         onDia = { viewModel.trocarDia(it) },
+        onSempre = { viewModel.escolherFim(null) },
+        onEscolherFim = { escolherFim() },
+        onPausa = { viewModel.escolherPausa(it) },
         onGuardar = { viewModel.guardar() },
+        onGuardarRepetido = { viewModel.guardar(mesmoRepetido = true) },
+        onFecharRepetido = { viewModel.fecharAvisoRepetido() },
         onPedirApagar = { viewModel.pedirApagar(it) },
         onApagar = { viewModel.apagar() }
     )
@@ -147,7 +163,12 @@ fun MedicamentoFormContent(
     onJuntarHora: () -> Unit = {},
     onTirarHora: (Int) -> Unit = {},
     onDia: (Int) -> Unit = {},
+    onSempre: () -> Unit = {},
+    onEscolherFim: () -> Unit = {},
+    onPausa: (Boolean) -> Unit = {},
     onGuardar: () -> Unit = {},
+    onGuardarRepetido: () -> Unit = {},
+    onFecharRepetido: () -> Unit = {},
     onPedirApagar: (Boolean) -> Unit = {},
     onApagar: () -> Unit = {}
 ){
@@ -294,6 +315,49 @@ fun MedicamentoFormContent(
             }
         }
 
+        // ROADMAP M5.1: «Durante quanto tempo?» (início/fim do tratamento) e pausa
+        Column(
+            modifier = Modifier
+                .padding(top = 18.dp)
+                .fillMaxWidth()
+                .background(Color.White, RoundedCornerShape(23.dp))
+                .padding(18.dp)
+        ) {
+            Text("Durante quanto tempo?", style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp))
+            Spacer(modifier = Modifier.size(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(texto = "Sempre", ativo = uiState.fim == null, modifier = Modifier.weight(1f), onClick = onSempre)
+                Chip(texto = "Até um dia", ativo = uiState.fim != null, modifier = Modifier.weight(1f), onClick = onEscolherFim)
+            }
+            Text(uiState.fim?.let { "Último dia: ${textoData(it)}" } ?: "Sem data para acabar",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (uiState.error == ERRO_FIM_PASSOU) UlsRed else UlsTextSecondary,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            if (uiState.fim != null) {
+                TextButton(onClick = onEscolherFim) {
+                    Text("Mudar a data", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+                }
+            }
+
+            if (uiState.editar) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = BordaChip)
+                Text("Está a tomar?", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(bottom = 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(texto = "Sim", ativo = !uiState.suspensa, modifier = Modifier.weight(1f)) { onPausa(false) }
+                    Chip(texto = "Em pausa", ativo = uiState.suspensa, modifier = Modifier.weight(1f)) { onPausa(true) }
+                }
+                if (uiState.suspensa) {
+                    Text("Fica na lista, mas sem lembretes. Só pare um medicamento se o médico ou o farmacêutico disser.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = UlsTextSecondary,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
+
         if (uiState.error != null) {
             Text(uiState.error,
                 style = MaterialTheme.typography.titleMedium,
@@ -342,6 +406,24 @@ fun MedicamentoFormContent(
             color = UlsTextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp).fillMaxWidth()
+        )
+    }
+
+    uiState.avisoRepetido?.let { aviso ->
+        AlertDialog(
+            onDismissRequest = onFecharRepetido,
+            title = { Text("Este medicamento já está na lista", style = MaterialTheme.typography.titleLarge) },
+            text = { Text(aviso, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(onClick = onFecharRepetido) {
+                    Text("Voltar", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onGuardarRepetido) {
+                    Text("Guardar mesmo assim", style = MaterialTheme.typography.titleMedium, color = UlsRed)
+                }
+            }
         )
     }
 
