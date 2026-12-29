@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -266,10 +267,12 @@ fun LinhaToma(
             .semantics(mergeDescendants = true) { contentDescription = "$h, $nome, $texto" }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // a hora nunca parte em duas linhas (letra grande)
             Text(h,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
                 color = UlsGreenDark,
-                modifier = Modifier.width(72.dp)
+                softWrap = false,
+                modifier = Modifier.widthIn(min = 72.dp).padding(end = 8.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(nome, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black))

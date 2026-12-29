@@ -25,7 +25,8 @@ val UlsBadge = Color(0xFFD9F1F2)
 
 val UlsNavBorder = Color(0xFFD6E5E6)
 val UlsNavSelected = Color(0xFFDFF2DF)
-val UlsNavUnselected = Color(0xFF6B8188)
+// ROADMAP M1.4: era 0xFF6B8188 (contraste 4,1:1 em branco); mais escuro para chegar a 4,5:1
+val UlsNavUnselected = Color(0xFF5A6F76)
 
 // Segurança (protótipo Figma)
 val UlsSafetyBackground = Color(0xFFF4F8F2)

@@ -1,6 +1,9 @@
 package upca.example.healthsolutions.ulsplus
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -64,11 +67,27 @@ class TalkBackTomasTest {
         composeTestRule.setContent {
             ULSPLUSTheme {
                 ProximaTomaCard(
-                    toma = Toma(id = "1", idMedicacao = "a", dataHora = em(20)),
-                    medicacao = Medicacao(id = "a", nome = "Medicamento A")
+                    toma = Toma(id = "1", idMedicacao = "a", dataHora = em(14)),
+                    medicacao = Medicacao(id = "a", nome = "Medicamento A"),
+                    agora = agora
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Tomei Medicamento A das 20:00").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Tomei Medicamento A das 14:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun inicio_tomaDaquiAMuitasHoras_semTomei() {
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                ProximaTomaCard(
+                    toma = Toma(id = "1", idMedicacao = "a", dataHora = em(20)),
+                    medicacao = Medicacao(id = "a", nome = "Medicamento A"),
+                    agora = agora
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("20:00").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Tomei").assertCountEquals(0)
     }
 }

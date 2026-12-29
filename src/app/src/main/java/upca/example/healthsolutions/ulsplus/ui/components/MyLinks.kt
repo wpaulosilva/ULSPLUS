@@ -45,6 +45,11 @@ fun ligar(context: Context, numero: String) {
 
 // abre um site ou um PDF no navegador do telemóvel
 fun abrirLink(context: Context, url: String) {
+    // ROADMAP M3.2/M5.4: os guias e sites precisam de internet; avisa em vez de abrir uma página de erro
+    if (!temInternet(context)) {
+        Toast.makeText(context, "Sem internet não é possível abrir. Tente quando tiver rede.", Toast.LENGTH_LONG).show()
+        return
+    }
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (e: ActivityNotFoundException) {

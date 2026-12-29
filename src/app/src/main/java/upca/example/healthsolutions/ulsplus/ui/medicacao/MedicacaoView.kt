@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -43,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
@@ -125,6 +125,12 @@ fun MedicacaoView(
         onConfirmarTomei = { viewModel.tomeiAgora() },
         onCancelarTomei = { viewModel.pedirTomei(null) },
         onOuvir = { m -> speaker.speak(listOfNotNull(m.nome, m.dose, textoProximaToma(m, Calendar.getInstance()), textoHorario(m)).joinToString(". ")) },
+        onHoraCerta = {
+            if (Build.VERSION.SDK_INT >= 31) {
+                context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    android.net.Uri.parse("package:" + context.packageName)))
+            }
+        },
         onLigarLembretes = {
             if (Build.VERSION.SDK_INT >= 33 && !jaPediu) {
                 pedirPermissao.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -149,7 +155,8 @@ fun MedicacaoContent(
     onTomeiAgora: (Medicacao) -> Unit = {},
     onConfirmarTomei: () -> Unit = {},
     onCancelarTomei: () -> Unit = {},
-    onLigarLembretes: () -> Unit = {}
+    onLigarLembretes: () -> Unit = {},
+    onHoraCerta: () -> Unit = {}
 ){
     uiState.confirmarTomei?.let { m ->
         AlertDialog(
@@ -186,6 +193,13 @@ fun MedicacaoContent(
         ) {
             if (!uiState.podeNotificar && uiState.medicacoes.isNotEmpty()) {
                 AvisoLembretes(onLigar = onLigarLembretes)
+            } else if (!uiState.horaExata && uiState.medicacoes.any { !it.seNecessario && !it.suspensa }) {
+                AvisoLembretes(
+                    titulo = "Os lembretes podem atrasar",
+                    texto = "Sem autorização, o telemóvel pode avisar até 10 minutos depois da hora. Autorize a ULS+ a usar «Alarmes e lembretes».",
+                    botao = "Permitir hora certa",
+                    onLigar = onHoraCerta
+                )
             }
 
             when {
@@ -207,7 +221,7 @@ fun MedicacaoContent(
                 uiState.medicacoes.isEmpty() -> SemMedicacao()
                 else -> ordenarParaLista(uiState.medicacoes, agora).forEachIndexed { i, m ->
                     MedicacaoCard(
-                        modifier = if (estaInativa(m, agora)) Modifier.alpha(0.6f) else Modifier,
+                        // ROADMAP M1.4: sem transparência (baixava o contraste); o texto «Em pausa» e o fim da lista chegam
                         medicacao = m,
                         agora = agora,
                         cores = coresIcone[minOf(i, coresIcone.lastIndex)],
@@ -268,7 +282,12 @@ fun MedicacaoContent(
 }
 
 @Composable
-fun AvisoLembretes(onLigar : () -> Unit){
+fun AvisoLembretes(
+    titulo : String = "Os lembretes estão desligados",
+    texto : String = "Para o telemóvel avisar à hora de cada toma, autorize as notificações da ULS+.",
+    botao : String = "Ligar lembretes",
+    onLigar : () -> Unit
+){
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -280,11 +299,11 @@ fun AvisoLembretes(onLigar : () -> Unit){
             Icon(painter = painterResource(R.drawable.ic_bell), contentDescription = null,
                 tint = Color(0xFF6B4A00), modifier = Modifier.size(26.dp))
             Spacer(modifier = Modifier.width(10.dp))
-            Text("Os lembretes estão desligados",
+            Text(titulo,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
                 color = Color(0xFF4A3300))
         }
-        Text("Para o telemóvel avisar à hora de cada toma, autorize as notificações da ULS+.",
+        Text(texto,
             style = MaterialTheme.typography.bodyLarge,
             color = Color(0xFF4A3300),
             modifier = Modifier.padding(top = 6.dp)
@@ -295,7 +314,7 @@ fun AvisoLembretes(onLigar : () -> Unit){
             colors = ButtonDefaults.buttonColors(containerColor = UlsGreenDark, contentColor = Color.White),
             onClick = onLigar
         ) {
-            Text("Ligar lembretes", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Text(botao, style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
     }
 }
@@ -354,14 +373,17 @@ fun MedicacaoCard(
             .padding(horizontal = 15.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(56.dp).background(cores.first, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(painter = painterResource(R.drawable.ic_pill), contentDescription = null,
-                tint = cores.second, modifier = Modifier.size(30.dp))
+        // com letra grande o ícone sai, para o nome caber sem partir as palavras
+        if (!letraGrande()) {
+            Box(
+                modifier = Modifier.size(56.dp).background(cores.first, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painter = painterResource(R.drawable.ic_pill), contentDescription = null,
+                    tint = cores.second, modifier = Modifier.size(30.dp))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
         }
-        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(titulo,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Black)

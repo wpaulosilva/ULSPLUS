@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.seguranca
 
+import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -165,7 +166,8 @@ fun ChecklistContent(
                     color = UlsSafetyInk,
                     modifier = Modifier.weight(1f)
                 )
-                Text(if (feito) "Feito" else "Verificar",
+                // com letra grande o círculo já mostra se está feito; o texto sai para o ponto caber
+                if (!letraGrande()) Text(if (feito) "Feito" else "Verificar",
                     style = MaterialTheme.typography.titleMedium,
                     color = if (feito) UlsGreenDark else UlsTextSecondary
                 )

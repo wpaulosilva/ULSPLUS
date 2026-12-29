@@ -15,6 +15,8 @@ const val ERRO_SEM_SESSAO = "Entre na sua conta para ver a sua medicação."
 
 val NOMES_DIAS = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 val LETRAS_DIAS = listOf("S", "T", "Q", "Q", "S", "S", "D")
+// ROADMAP M1.4: nos botões dos dias, «S»/«Q» repetidos confundiam; usa-se a abreviatura
+val ABREV_DIAS = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 val NOMES_MESES = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
     "agosto", "setembro", "outubro", "novembro", "dezembro")
 

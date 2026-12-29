@@ -46,6 +46,30 @@ fun textoUltimaVez(quando : Date, agora : Date) : String {
     }
 }
 
+// ROADMAP M6.2 (proposta, a equipa confirma): «Tomei» só a partir de 1 hora antes da toma,
+// para não se confirmar sem querer uma toma de amanhã
+const val MINUTOS_ANTES_TOMEI = 60L
+
+fun podeConfirmarJa(t : Toma, agora : Date) : Boolean {
+    val quando = t.dataHora?.toDate() ?: return false
+    return quando.time - MINUTOS_ANTES_TOMEI * 60_000L <= agora.time
+}
+
+// ROADMAP M6.2 (proposta, a equipa confirma): até 3 adiamentos de 10 minutos (= 30 minutos,
+// o prazo do modelo). Depois a notificação só deixa «Tomei»; passado o prazo fica «Não confirmada».
+const val MAX_ADIAMENTOS = 3
+
+fun podeAdiar(adiamentos : Int) : Boolean = adiamentos < MAX_ADIAMENTOS
+
+fun textoLembrete(nome : String, dose : String, adiamentos : Int) : String {
+    val base = listOf(nome, dose).filter { it.isNotBlank() }.joinToString(" · ")
+    return when {
+        adiamentos <= 0 -> base
+        podeAdiar(adiamentos) -> "$base · adiado ${if (adiamentos == 1) "1 vez" else "$adiamentos vezes"}"
+        else -> "$base · último aviso: carregue em «Tomei» quando tomar"
+    }
+}
+
 fun tomasExpiradas(tomas : List<Toma>, agora : Date, prazoMinutos : Long) : List<Toma> =
     tomas.filter { expirou(it, agora, prazoMinutos) }
 

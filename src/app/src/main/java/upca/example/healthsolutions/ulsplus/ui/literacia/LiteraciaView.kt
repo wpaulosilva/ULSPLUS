@@ -1,5 +1,7 @@
 package upca.example.healthsolutions.ulsplus.ui.literacia
 
+import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -128,7 +130,11 @@ fun GuiaLiteraciaCard(
             modifier = Modifier.padding(top = 4.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(
+            maxItemsInEachRow = if (letraGrande()) 1 else Int.MAX_VALUE,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Button(
                 modifier = Modifier
                     .weight(1f)

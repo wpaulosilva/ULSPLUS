@@ -57,6 +57,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.Timestamp
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.ui.medicacao.podeConfirmarJa
+import java.util.Date
 import upca.example.healthsolutions.ulsplus.Screen
 import upca.example.healthsolutions.ulsplus.ui.components.ligar
 import upca.example.healthsolutions.ulsplus.models.Medicacao
@@ -241,6 +243,7 @@ fun ProximaTomaCard(
     toma : Toma? = null,
     medicacao : Medicacao? = null,
     medicamento : Medicamento? = null,
+    agora : Date = Date(),
     onTomei : () -> Unit = {}
 ){
     Column(
@@ -270,7 +273,7 @@ fun ProximaTomaCard(
                 color = Color.White,
                 modifier = Modifier.weight(1f)
             )
-            if (toma != null) {
+            if (toma != null && podeConfirmarJa(toma, agora)) {
                 // TalkBack: diz de que medicamento e a que hora (ROADMAP M1.4)
                 val nomeToma = medicamento?.nome ?: medicacao?.nome ?: "o medicamento"
                 val horaToma = toma.dataHora?.toDate()?.toHour().orEmpty()

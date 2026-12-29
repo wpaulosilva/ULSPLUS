@@ -1,5 +1,10 @@
 package upca.example.healthsolutions.ulsplus
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -64,6 +69,9 @@ import upca.example.healthsolutions.ulsplus.ui.welcome.WelcomeView
 
 const val TAG = "ULSPLUS"
 
+// ROADMAP M1.4: largura máxima do conteúdo (tablets)
+val LARGURA_MAXIMA = 640.dp
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -124,9 +132,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 ) { innerPadding ->
+                    // ROADMAP M1.4: num tablet o conteúdo fica com 640 dp no máximo, ao centro
+                    // (botões e linhas de texto de ponta a ponta eram difíceis de seguir)
+                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.TopCenter) {
                     NavHost(navController = navController,
                         startDestination = Screen.Welcome.route,
-                        modifier = Modifier.padding(innerPadding)) {
+                        modifier = Modifier.widthIn(max = LARGURA_MAXIMA).fillMaxHeight()) {
                         composable(route = Screen.Welcome.route) {
                             showTopBar = false
                             showBottomBar = false
@@ -357,6 +368,7 @@ class MainActivity : ComponentActivity() {
                                 quizId = quizId
                             )
                         }
+                    }
                     }
                 }
             }

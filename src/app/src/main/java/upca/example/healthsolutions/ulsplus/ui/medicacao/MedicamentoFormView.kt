@@ -1,5 +1,7 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
@@ -277,16 +279,20 @@ fun MedicamentoFormContent(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    LETRAS_DIAS.forEachIndexed { i, letra ->
+                // botões de pelo menos 72x52 dp: 4 numa linha e 3 na seguinte
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ABREV_DIAS.forEachIndexed { i, letra ->
                         val ativo = uiState.dias[i]
                         Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(CircleShape)
+                                .widthIn(min = 72.dp)
+                                .heightIn(min = 52.dp)
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(if (ativo) VerdeClaro else Color.White)
-                                .border(2.dp, if (ativo) UlsGreen else BordaChip, CircleShape)
+                                .border(2.dp, if (ativo) UlsGreen else BordaChip, RoundedCornerShape(16.dp))
                                 .clickable(role = Role.Checkbox) { onDia(i) }
                                 .semantics(mergeDescendants = true) {
                                     contentDescription = NOMES_DIAS[i]

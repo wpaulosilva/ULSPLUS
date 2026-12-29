@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.seguranca
 
+import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -126,16 +127,18 @@ fun TemaCard(
             .padding(start = 8.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // com letra grande a ilustração fica mais pequena, para o título não partir a meio
+        val grande = letraGrande()
         Box(
             modifier = Modifier
-                .size(112.dp)
-                .background(tema.fundo, RoundedCornerShape(22.dp)),
+                .size(if (grande) 64.dp else 112.dp)
+                .background(tema.fundo, RoundedCornerShape(if (grande) 16.dp else 22.dp)),
             contentAlignment = Alignment.Center
         ) {
             MyIlustracao(
                 ilustracao = tema.ilustracao,
                 cor = tema.cor,
-                modifier = Modifier.width(106.dp)
+                modifier = Modifier.width(if (grande) 60.dp else 106.dp)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))

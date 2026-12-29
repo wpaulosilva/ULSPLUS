@@ -21,6 +21,8 @@ data class MedicacaoViewState(
     val isLoading : Boolean = false,
     val error : String? = null,
     val podeNotificar : Boolean = true,
+    // ROADMAP M6.1: o Android deixa tocar à hora certa?
+    val horaExata : Boolean = true,
     // ROADMAP M5.3: «Só se precisar» — última toma registada e confirmação de «Tomei agora»
     val ultimas : Map<String, Date> = emptyMap(),
     val confirmarTomei : Medicacao? = null
@@ -95,6 +97,10 @@ class MedicacaoViewModel @Inject constructor(
     }
 
     fun atualizarPermissao(){
-        _uiState.value = _uiState.value.copy(podeNotificar = lembretes.podeNotificar())
+        val antes = _uiState.value.horaExata
+        val agora = lembretes.horaExata()
+        _uiState.value = _uiState.value.copy(podeNotificar = lembretes.podeNotificar(), horaExata = agora)
+        // acabou de dar autorização: volta a marcar os alarmes à hora certa
+        if (!antes && agora) lembretes.agendarTodas(_uiState.value.medicacoes)
     }
 }

@@ -2,12 +2,15 @@ package upca.example.healthsolutions.ulsplus
 
 import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import upca.example.healthsolutions.ulsplus.models.EstadoToma
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.models.Toma
 import upca.example.healthsolutions.ulsplus.ui.medicacao.ordenarParaLista
+import upca.example.healthsolutions.ulsplus.ui.medicacao.podeConfirmarJa
 import upca.example.healthsolutions.ulsplus.ui.medicacao.proximaPorConfirmar
 import java.util.Calendar
 import java.util.Date
@@ -35,6 +38,13 @@ class InicioListaTest {
         assertEquals("ha10min", proximaPorConfirmar(tomas, agora.time, 30)?.id)
         // com 5 minutos de prazo, a de há 10 minutos também já passou
         assertEquals("logo", proximaPorConfirmar(tomas, agora.time, 5)?.id)
+    }
+
+    @Test
+    fun tomeiSoAPartirDeUmaHoraAntes() {
+        assertTrue(podeConfirmarJa(toma("ja", -10), agora.time))
+        assertTrue(podeConfirmarJa(toma("daqui50", 50), agora.time))
+        assertFalse(podeConfirmarJa(toma("daqui2h", 120), agora.time))
     }
 
     @Test

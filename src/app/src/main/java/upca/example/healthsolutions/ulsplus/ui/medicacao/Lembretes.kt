@@ -29,12 +29,14 @@ class Lembretes @Inject constructor(
     fun cancelar(medicacaoId : String) = cancelar(context, medicacaoId)
     fun agendarTodas(medicacoes : List<Medicacao>) = medicacoes.forEach { agendar(context, it) }
     fun podeNotificar() : Boolean = podeNotificar(context)
+    fun horaExata() : Boolean = horaExata(context)
 
     companion object {
         const val CANAL = "lembretes"
         const val ACAO_TOCAR = "upca.ulsplus.lembrete.TOCAR"
         const val ACAO_TOMEI = "upca.ulsplus.lembrete.TOMEI"
         const val ACAO_ADIAR = "upca.ulsplus.lembrete.ADIAR"
+        const val EXTRA_ADIAMENTOS = "adiamentos"
         const val EXTRA_ID = "id"
         const val EXTRA_NOME = "nome"
         const val EXTRA_DOSE = "dose"
@@ -51,6 +53,11 @@ class Lembretes @Inject constructor(
             Build.VERSION.SDK_INT < 33 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+        // ROADMAP M6.1/M6.3: no Android 12+ a hora exata precisa de autorização; sem ela o
+        // Android pode atrasar o alarme (no emulador, até ~10 minutos)
+        fun horaExata(context: Context) : Boolean =
+            Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
         fun agendar(context: Context, m : Medicacao) {
             val id = m.id ?: return
             cancelar(context, id)
@@ -64,6 +71,7 @@ class Lembretes @Inject constructor(
             val intent = Intent(base).setClass(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR)
                 .putExtra(EXTRA_QUANDO, base.getLongExtra(EXTRA_QUANDO, daqui))
                 .putExtra("adiado", true)
+                .putExtra(EXTRA_ADIAMENTOS, base.getIntExtra(EXTRA_ADIAMENTOS, 0) + 1)
             marcarAlarme(context, intent, daqui, codigo(base.getStringExtra(EXTRA_ID) ?: "") + 1)
         }
 
@@ -136,17 +144,19 @@ class Lembretes @Inject constructor(
                     .putExtra(EXTRA_ABRIR, ABRIR_HISTORICO),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-            val notificacao = NotificationCompat.Builder(context, CANAL)
+            val adiamentos = intent.getIntExtra(EXTRA_ADIAMENTOS, 0)
+            val builder = NotificationCompat.Builder(context, CANAL)
                 .setSmallIcon(R.drawable.ic_pill)
                 .setContentTitle("Hora da medicação · $h")
-                .setContentText(listOf(nome, dose).filter { it.isNotBlank() }.joinToString(" · "))
+                .setContentText(textoLembrete(nome, dose, adiamentos))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
                 .addAction(R.drawable.ic_check, "Tomei", acao(ACAO_TOMEI, 3))
-                .addAction(R.drawable.ic_clock, "Adiar $MINUTOS_ADIAR minutos", acao(ACAO_ADIAR, 5))
-                .build()
+            // ROADMAP M6.2: depois de MAX_ADIAMENTOS já não se pode adiar
+            if (podeAdiar(adiamentos)) builder.addAction(R.drawable.ic_clock, "Adiar $MINUTOS_ADIAR minutos", acao(ACAO_ADIAR, 5))
+            val notificacao = builder.build()
             try {
                 NotificationManagerCompat.from(context).notify(codigo(id), notificacao)
             } catch (e: SecurityException) {

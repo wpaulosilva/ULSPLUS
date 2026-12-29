@@ -1,5 +1,7 @@
 package upca.example.healthsolutions.ulsplus.ui.cuidadores
 
+import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
+import androidx.compose.foundation.layout.FlowRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -210,7 +212,13 @@ fun CuidadorCard(
                 Text(cuidador.telefone, style = MaterialTheme.typography.bodyLarge, color = UlsTextSecondary)
             }
         }
-        Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // com letra grande: «Ligar» numa linha e «Editar»/«Apagar» na seguinte
+        FlowRow(
+            modifier = Modifier.padding(top = 12.dp),
+            maxItemsInEachRow = if (letraGrande()) 1 else Int.MAX_VALUE,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Button(
                 modifier = Modifier.weight(1f).heightIn(min = 54.dp),
                 shape = RoundedCornerShape(16.dp),
@@ -223,7 +231,9 @@ fun CuidadorCard(
                     modifier = Modifier.semantics { contentDescription = "Ligar a ${cuidador.nome}, ${cuidador.telefone}" })
             }
             OutlinedButton(
-                modifier = Modifier.heightIn(min = 54.dp),
+                modifier = Modifier
+                    .then(if (letraGrande()) Modifier.fillMaxWidth() else Modifier)
+                    .heightIn(min = 54.dp),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(2.dp, UlsGreen),
                 contentPadding = PaddingValues(horizontal = 14.dp),
@@ -233,7 +243,9 @@ fun CuidadorCard(
                     modifier = Modifier.semantics { contentDescription = "Editar ${cuidador.nome}" })
             }
             OutlinedButton(
-                modifier = Modifier.heightIn(min = 54.dp),
+                modifier = Modifier
+                    .then(if (letraGrande()) Modifier.fillMaxWidth() else Modifier)
+                    .heightIn(min = 54.dp),
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 border = BorderStroke(2.dp, UlsRed),

@@ -1,5 +1,7 @@
 package upca.example.healthsolutions.ulsplus.ui.perguntas
 
+import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
+import androidx.compose.foundation.layout.FlowRow
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -171,9 +173,11 @@ fun PerguntasContent(
             )
         }
 
-        Row(
+        FlowRow(
             modifier = Modifier.padding(top = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            maxItemsInEachRow = if (letraGrande()) 1 else Int.MAX_VALUE,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
                 modifier = Modifier
@@ -308,11 +312,13 @@ fun PerguntaCard(
                 modifier = Modifier.weight(1f)
             )
         }
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            maxItemsInEachRow = if (letraGrande()) 1 else Int.MAX_VALUE,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // ROADMAP M3.3: marcar a pergunta como feita na consulta
             OutlinedButton(
@@ -332,6 +338,7 @@ fun PerguntaCard(
             }
             OutlinedButton(
                 modifier = Modifier
+                    .then(if (letraGrande()) Modifier.fillMaxWidth() else Modifier)
                     .heightIn(min = 54.dp)
                     .semantics { contentDescription = "Apagar pergunta: ${pergunta.texto}" },
                 shape = RoundedCornerShape(15.dp),

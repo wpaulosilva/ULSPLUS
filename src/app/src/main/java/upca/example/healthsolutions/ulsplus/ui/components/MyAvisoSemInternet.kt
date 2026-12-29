@@ -28,6 +28,12 @@ import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 
 // ROADMAP M5.4: avisa quando o telemóvel não tem internet.
 // O Firestore guarda no telemóvel e envia quando a ligação voltar, por isso o utente pode continuar.
+// o mesmo, fora do Compose (ex.: antes de abrir uma ligação)
+fun temInternet(context : Context) : Boolean {
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    return cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+}
+
 @Composable
 fun rememberTemInternet() : Boolean {
     val context = LocalContext.current

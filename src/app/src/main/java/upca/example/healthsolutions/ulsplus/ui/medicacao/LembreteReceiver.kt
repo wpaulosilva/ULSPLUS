@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,7 +22,8 @@ class LembreteReceiver : BroadcastReceiver() {
         when (intent.action) {
             // ROADMAP M6.2/M6.3: reinício, mudança de hora/fuso e app atualizada
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> reagendarTudo(uid, context)
+            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> reagendarTudo(uid, context)
             else -> if (!Lembretes.eDaConta(intent, uid)) {
                 // lembrete de outra conta que usou este telemóvel: não mostra e não volta a marcar
                 intent.getStringExtra(Lembretes.EXTRA_ID)?.let { Lembretes.cancelar(context, it) }
