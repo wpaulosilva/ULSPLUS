@@ -1,0 +1,47 @@
+package upca.example.healthsolutions.ulsplus
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormContent
+import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
+import upca.example.healthsolutions.ulsplus.ui.medicacao.lerCodigoCaixa
+import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
+
+// ROADMAP M4.4/M4.5: «Ler o código da caixa» no formulário do medicamento
+@RunWith(AndroidJUnit4::class)
+class LerCaixaViewTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    fun botao_abreOLeitor() {
+        var leu = false
+        composeTestRule.setContent {
+            ULSPLUSTheme { MedicamentoFormContent(uiState = MedicamentoFormViewState(), onLerCaixa = { leu = true }) }
+        }
+        composeTestRule.onNodeWithText("Ler o código da caixa").performClick()
+        assertEquals(true, leu)
+    }
+
+    @Test
+    fun codigoLido_semCatalogo_eValidadePassada() {
+        val caixa = lerCodigoCaixa("(01)05601234567890(17)240100(10)AB12")!!
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                MedicamentoFormContent(uiState = MedicamentoFormViewState(caixa = caixa, codigo = caixa.gtin, noCatalogo = false))
+            }
+        }
+        composeTestRule.onNodeWithText("Ainda não está na lista de medicamentos da ULS+. Escreva o nome que vem na caixa.", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Lote: AB12", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Validade: 01/2024", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Atenção: a validade desta caixa já passou. Fale com o seu farmacêutico antes de a tomar.", useUnmergedTree = true).assertIsDisplayed()
+    }
+}

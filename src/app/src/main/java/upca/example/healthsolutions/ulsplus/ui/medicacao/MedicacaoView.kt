@@ -24,7 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -61,6 +63,7 @@ import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.Screen
 import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
 import upca.example.healthsolutions.ulsplus.ui.consultas.UlsCoral
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
@@ -107,6 +110,14 @@ fun MedicacaoView(
         uiState = uiState,
         onAdicionar = { navController.navigate(Screen.MedicacaoEditar.route.replace("{id}", NOVA_MEDICACAO)) },
         onAbrir = { navController.navigate(Screen.MedicacaoEditar.route.replace("{id}", it.id ?: NOVA_MEDICACAO)) },
+        onHistorico = { navController.navigate(Screen.MedicacaoHistorico.route) },
+        onPartilhar = {
+            val envio = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "A minha medicação")
+                .putExtra(Intent.EXTRA_TEXT, textoPartilha(uiState.medicacoes))
+            context.startActivity(Intent.createChooser(envio, "Partilhar a minha medicação"))
+        },
         onOuvir = { m -> speaker.speak(listOfNotNull(m.nome, m.dose, textoHorario(m)).joinToString(". ")) },
         onLigarLembretes = {
             if (Build.VERSION.SDK_INT >= 33 && !jaPediu) {
@@ -127,6 +138,8 @@ fun MedicacaoContent(
     onAdicionar: () -> Unit = {},
     onAbrir: (Medicacao) -> Unit = {},
     onOuvir: (Medicacao) -> Unit = {},
+    onHistorico: () -> Unit = {},
+    onPartilhar: () -> Unit = {},
     onLigarLembretes: () -> Unit = {}
 ){
     Column(
@@ -172,6 +185,30 @@ fun MedicacaoContent(
                         onOuvir = { onOuvir(m) }
                     )
                 }
+            }
+
+            if (uiState.medicacoes.isNotEmpty()) {
+                OutlinedButton(
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 58.dp),
+                    shape = RoundedCornerShape(17.dp),
+                    border = BorderStroke(2.dp, UlsGreen),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = UlsGreenDark),
+                    onClick = onPartilhar
+                ) {
+                    Icon(painter = painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Partilhar a lista", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
+                }
+                MyLinkRow(
+                    modifier = Modifier.padding(top = 4.dp),
+                    titulo = "Histórico das tomas",
+                    subtitulo = "O que tomou nos últimos 7 dias",
+                    icon = R.drawable.ic_clock,
+                    onClick = onHistorico
+                )
             }
 
             Text("Siga sempre as indicações do seu médico ou farmacêutico.",

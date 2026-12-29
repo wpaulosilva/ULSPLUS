@@ -125,9 +125,10 @@ fun InicioContent(
         InfoItem(R.drawable.ic_book, "Literacia em Saúde", UlsGreen, Color(0xFFDFF3E5), Screen.Literacia.route),
         InfoItem(R.drawable.ic_question_message, "Perguntas ao profissional", Color(0xFFA66A00), Color(0xFFFFF0C8), Screen.Perguntas.route),
         InfoItem(R.drawable.ic_calendar, "Consultas", Color(0xFFE34A23), Color(0xFFFFE3D2), Screen.Consultas.route),
-        InfoItem(R.drawable.ic_heart, "Cuidadores", UlsRed, Color(0xFFFCE0DA)),
+        InfoItem(R.drawable.ic_heart, "Cuidadores", UlsRed, Color(0xFFFCE0DA), Screen.Cuidadores.route),
         InfoItem(R.drawable.ic_help, "Ajuda", Color(0xFFE34A23), Color(0xFFFFE9E2), Screen.Ajuda.route),
-        InfoItem(R.drawable.ic_entertainment, "Área de entretenimento", UlsGreen, Color(0xFFDDF1F1))
+        // ROADMAP M3.4 ainda por fazer: abre o ecrã «Brevemente»
+        InfoItem(R.drawable.ic_entertainment, "Área de entretenimento", UlsGreen, Color(0xFFDDF1F1), Screen.Entretenimento.route)
     )
 
     Column(

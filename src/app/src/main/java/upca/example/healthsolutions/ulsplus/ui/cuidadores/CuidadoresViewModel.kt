@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.models.Cuidador
+import upca.example.healthsolutions.ulsplus.repositories.textoDoErro
 import upca.example.healthsolutions.ulsplus.repositories.CuidadoresRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import javax.inject.Inject
@@ -15,15 +16,13 @@ import javax.inject.Inject
 // mensagens de erro do formulário (as mesmas do Figma)
 const val ERRO_CUIDADOR_NOME = "Escreva o nome do cuidador."
 const val ERRO_CUIDADOR_TELEFONE = "Escreva um número de telemóvel válido."
-const val ERRO_CUIDADOR_ACORDO = "Escolha uma das opções."
 
 data class ErrosCuidador(
     val nome : String? = null,
-    val telefone : String? = null,
-    val acordo : String? = null
+    val telefone : String? = null
 ) {
     val algum : Boolean
-        get() = nome != null || telefone != null || acordo != null
+        get() = nome != null || telefone != null
 }
 
 // número português: 9 algarismos (pode ter +351 ou 00351 e espaços)
@@ -36,10 +35,9 @@ fun limparTelefone(telefone : String) : String {
     }
 }
 
-fun validarCuidador(nome : String, telefone : String, concordou : Boolean?) : ErrosCuidador = ErrosCuidador(
+fun validarCuidador(nome : String, telefone : String) : ErrosCuidador = ErrosCuidador(
     nome = if (nome.isBlank()) ERRO_CUIDADOR_NOME else null,
     telefone = if (limparTelefone(telefone).length != 9) ERRO_CUIDADOR_TELEFONE else null,
-    acordo = if (concordou == null) ERRO_CUIDADOR_ACORDO else null
 )
 
 // 912 345 678
@@ -53,7 +51,6 @@ data class CuidadoresViewState(
     val aAdicionar : Boolean = false,
     val nome : String = "",
     val telefone : String = "",
-    val concordou : Boolean? = null,
     val erros : ErrosCuidador = ErrosCuidador(),
     val aApagar : Cuidador? = null,
     val isLoading : Boolean = false,
@@ -75,7 +72,7 @@ class CuidadoresViewModel @Inject constructor(
 
     fun abrirFormulario(abrir : Boolean){
         _uiState.value = _uiState.value.copy(aAdicionar = abrir, nome = "", telefone = "",
-            concordou = null, erros = ErrosCuidador())
+            erros = ErrosCuidador())
     }
 
     fun updateNome(nome : String){
@@ -86,13 +83,9 @@ class CuidadoresViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(telefone = telefone, erros = _uiState.value.erros.copy(telefone = null))
     }
 
-    fun updateConcordou(concordou : Boolean){
-        _uiState.value = _uiState.value.copy(concordou = concordou, erros = _uiState.value.erros.copy(acordo = null))
-    }
-
     fun guardar(){
         val estado = _uiState.value
-        val erros = validarCuidador(estado.nome, estado.telefone, estado.concordou)
+        val erros = validarCuidador(estado.nome, estado.telefone)
         if (erros.algum) {
             _uiState.value = estado.copy(erros = erros)
             return
@@ -101,7 +94,7 @@ class CuidadoresViewModel @Inject constructor(
             id = System.currentTimeMillis().toString(),
             nome = estado.nome.trim(),
             telefone = formatarTelefone(estado.telefone),
-            concordou = estado.concordou == true
+            concordou = true
         )
         _uiState.value = estado.copy(aAdicionar = false)
         cuidadoresRepository.guardarCuidadores(estado.cuidadores + novo).onEach { tratar(it) }.launchIn(viewModelScope)
@@ -122,7 +115,7 @@ class CuidadoresViewModel @Inject constructor(
         when(resultWrapper){
             is ResultWrapper.Error -> {
                 _uiState.value = _uiState.value.copy(isLoading = false,
-                    error = "Não foi possível guardar os cuidadores neste telemóvel.")
+                    error = textoDoErro(resultWrapper.message, "os cuidadores"))
             }
             is ResultWrapper.Loading -> {
                 _uiState.value = _uiState.value.copy(isLoading = true)

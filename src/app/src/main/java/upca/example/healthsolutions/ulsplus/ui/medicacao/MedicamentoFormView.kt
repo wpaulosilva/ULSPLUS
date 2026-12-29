@@ -2,6 +2,10 @@ package upca.example.healthsolutions.ulsplus.ui.medicacao
 
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
+import com.google.mlkit.common.MlKitException
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -98,9 +102,25 @@ fun MedicamentoFormView(
         TimePickerDialog(context, { _, hh, mm -> depois(hora(hh, mm)) }, h, m, true).show()
     }
 
+    // ROADMAP M4.4: o leitor da Google abre a câmara e devolve o texto do código DataMatrix
+    fun lerCaixa(){
+        val opcoes = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX)
+            .build()
+        GmsBarcodeScanning.getClient(context, opcoes).startScan()
+            .addOnSuccessListener { viewModel.codigoLido(it.rawValue) }
+            // fechar o leitor sem ler nada não é erro (no X dá «cancelado»; com o botão Voltar dá INTERNAL)
+            .addOnFailureListener { e ->
+                val codigo = (e as? MlKitException)?.errorCode
+                if (codigo != MlKitException.CANCELLED && codigo != MlKitException.INTERNAL) viewModel.erroLeitura()
+            }
+    }
+
     MedicamentoFormContent(
         modifier = modifier,
         uiState = uiState,
+        onLerCaixa = { lerCaixa() },
+        onTirarCodigo = { viewModel.esquecerCodigo() },
         onNome = { viewModel.updateNome(it) },
         onDose = { viewModel.updateDose(it) },
         onFrequencia = { viewModel.escolherFrequencia(it) },
@@ -118,6 +138,8 @@ fun MedicamentoFormView(
 fun MedicamentoFormContent(
     modifier: Modifier = Modifier,
     uiState : MedicamentoFormViewState = MedicamentoFormViewState(),
+    onLerCaixa: () -> Unit = {},
+    onTirarCodigo: () -> Unit = {},
     onNome: (String) -> Unit = {},
     onDose: (String) -> Unit = {},
     onFrequencia: (Int) -> Unit = {},
@@ -137,6 +159,8 @@ fun MedicamentoFormContent(
             .padding(horizontal = 20.dp)
             .padding(top = 8.dp, bottom = 28.dp)
     ) {
+        LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo)
+        Spacer(modifier = Modifier.size(18.dp))
         Campo(
             rotulo = "Nome do medicamento",
             valor = uiState.nome,
@@ -398,6 +422,90 @@ fun Chip(
             color = if (ativo) Color.White else Color(0xFF304B43),
             textAlign = TextAlign.Center
         )
+    }
+}
+
+// ROADMAP M4.4/M4.5: «Ler o código da caixa» e o resultado da leitura
+@Composable
+fun LerCaixa(
+    uiState : MedicamentoFormViewState,
+    onLer : () -> Unit,
+    onTirar : () -> Unit
+){
+    val caixa = uiState.caixa
+    if (caixa == null && uiState.codigo == null) {
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(2.dp, UlsGreen),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = UlsGreenDark),
+            onClick = onLer
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_scan), contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text("Ler o código da caixa", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
+        }
+        Text("Aponte a câmara ao quadrado pequeno impresso na caixa. Também pode escrever o nome.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = UlsTextSecondary,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        uiState.avisoLeitura?.let {
+            Text(it,
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color(0xFFB83932),
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .fillMaxWidth()
+                    .background(Color(0xFFFBE5E1), RoundedCornerShape(14.dp))
+                    .padding(12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+        return
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(20.dp))
+            .padding(16.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painter = painterResource(R.drawable.ic_scan), contentDescription = null,
+                tint = UlsGreenDark, modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Código da caixa", style = MaterialTheme.typography.titleLarge)
+        }
+        val estado = when (uiState.noCatalogo) {
+            null -> if (caixa == null) "Guardado com este medicamento." else "A procurar na lista de medicamentos…"
+            true -> "Encontrado na lista de medicamentos. Confirme o nome em baixo."
+            false -> "Ainda não está na lista de medicamentos da ULS+. Escreva o nome que vem na caixa."
+        }
+        Text(estado, style = MaterialTheme.typography.bodyLarge)
+        caixa?.lote?.let { Text("Lote: $it", style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary) }
+        textoValidade(caixa?.validade)?.let {
+            Text("Validade: $it", style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary)
+        }
+        if (validadePassou(caixa?.validade)) {
+            Text("Atenção: a validade desta caixa já passou. Fale com o seu farmacêutico antes de a tomar.",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFFB83932),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFFBE5E1), RoundedCornerShape(12.dp))
+                    .padding(10.dp)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onLer) {
+                Text("Ler outra vez", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+            }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onTirar) {
+                Text("Tirar o código", style = MaterialTheme.typography.titleMedium, color = UlsTextSecondary)
+            }
+        }
     }
 }
 

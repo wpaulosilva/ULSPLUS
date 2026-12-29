@@ -1,7 +1,15 @@
 package upca.example.healthsolutions.ulsplus.ui.register
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,6 +73,8 @@ fun RegisterView (
     val uiState by viewModel.uiState.collectAsState()
 
     val fieldStyle = MaterialTheme.typography.titleMedium
+    val focusManager = LocalFocusManager.current
+    val speaker = rememberSpeaker()
 
     Column(
         modifier = modifier
@@ -83,6 +93,8 @@ fun RegisterView (
             height = 58.dp,
             textStyle = fieldStyle,
             keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
             onValueChange = {
                 viewModel.updateEmail(it)
             }
@@ -97,6 +109,8 @@ fun RegisterView (
             isPassword = true,
             passwordVisible = uiState.passwordVisible,
             eyeSize = 28.dp,
+            imeAction = ImeAction.Done,
+            onImeAction = { focusManager.clearFocus() },
             onTogglePassword = {
                 viewModel.togglePasswordVisible()
             },
@@ -108,16 +122,17 @@ fun RegisterView (
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    viewModel.updatePrivacyAccepted(!uiState.privacyAccepted)
-                },
+                // ROADMAP M1.4: linha toda é uma caixa de seleção (um só toque, uma só leitura)
+                .toggleable(
+                    value = uiState.privacyAccepted,
+                    role = Role.Checkbox,
+                    onValueChange = { viewModel.updatePrivacyAccepted(it) }
+                ),
             verticalAlignment = Alignment.Top
         ) {
             Checkbox(
                 checked = uiState.privacyAccepted,
-                onCheckedChange = {
-                    viewModel.updatePrivacyAccepted(it)
-                },
+                onCheckedChange = null,
                 colors = CheckboxDefaults.colors(
                     checkedColor = UlsGreen
                 )
@@ -186,6 +201,8 @@ fun RegisterView (
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .padding(top = 12.dp)
+                    // ROADMAP M1.4: o TalkBack lê o erro logo que aparece
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         Spacer(modifier = Modifier.height(20.dp))
@@ -198,7 +215,9 @@ fun RegisterView (
             modifier = Modifier.height(56.dp),
             shape = RoundedCornerShape(16.dp),
             onClick = {
-                // TODO
+                speaker.speak("Criar conta. Escreva o seu email e crie uma palavra-passe. " +
+                    "Depois leia e aceite a política de privacidade e carregue em Criar conta. " +
+                    "O seu email fica oculto e só serve para entrar. Os seus dados são só seus.")
             }
         ) {
             Icon(

@@ -28,10 +28,10 @@ service cloud.firestore {
       // UC27 Apagar a minha conta
       allow delete: if isOwner(userId);
 
-      // Medicação e tomas do utente
+      // Medicação, tomas, perguntas ao profissional, cuidadores e checklist do utente
       match /{subcolecao}/{docId} {
         allow read, write: if isOwner(userId)
-                           && subcolecao in ['medicacoes', 'tomas'];
+                           && subcolecao in ['medicacoes', 'tomas', 'perguntas', 'cuidadores', 'checklist'];
       }
     }
 

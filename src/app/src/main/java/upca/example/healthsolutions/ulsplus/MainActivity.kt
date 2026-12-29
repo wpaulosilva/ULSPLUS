@@ -7,6 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import upca.example.healthsolutions.ulsplus.ui.components.MyAvisoSemInternet
+import upca.example.healthsolutions.ulsplus.ui.components.rememberTemInternet
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +25,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import upca.example.healthsolutions.ulsplus.ui.ajuda.AjudaView
 import upca.example.healthsolutions.ulsplus.ui.brevemente.BrevementeView
 import upca.example.healthsolutions.ulsplus.ui.aprender.AprenderView
+import upca.example.healthsolutions.ulsplus.ui.medicacao.HistoricoView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicacaoView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.NOVA_MEDICACAO
@@ -88,13 +93,21 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     containerColor = backgroundColor,
                     topBar = {
-                        if (showTopBar) {
-                            MyTopBar(
-                                navController = navController,
-                                title = title,
-                                isBaseScreen = isBaseScreen,
-                                actions = topBarActions
-                            )
+                        Column {
+                            if (showTopBar) {
+                                MyTopBar(
+                                    navController = navController,
+                                    title = title,
+                                    isBaseScreen = isBaseScreen,
+                                    actions = topBarActions
+                                )
+                            }
+                            // ROADMAP M5.4: aviso de sem internet em toda a app
+                            if (!rememberTemInternet()) {
+                                MyAvisoSemInternet(
+                                    modifier = if (showTopBar) Modifier else Modifier.statusBarsPadding()
+                                )
+                            }
                         }
                     },
                     bottomBar = {
@@ -278,6 +291,29 @@ class MainActivity : ComponentActivity() {
                                 navController = navController
                             )
                         }
+                        composable(route = Screen.Entretenimento.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Entretenimento"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            BrevementeView(
+                                title = "Área de entretenimento",
+                                texto = "Estamos a preparar jogos e desafios sobre saúde. Enquanto isso, pode experimentar os quizzes.",
+                                botao = "Experimentar os quizzes",
+                                onBotao = { navController.navigate(Screen.Aprender.route) }
+                            )
+                        }
+                        composable(route = Screen.MedicacaoHistorico.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Histórico das tomas"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            HistoricoView(navController = navController)
+                        }
                         composable(route = Screen.MedicacaoEditar.route) { backStateEntry ->
                             val id = backStateEntry.arguments?.getString("id")!!
                             showTopBar = true
@@ -330,7 +366,9 @@ sealed class Screen(val route: String) {
     object Seguranca : Screen("seguranca")
     object Medicacao : Screen("medicacao")
     object MedicacaoEditar : Screen("medicacao/editar/{id}")
+    object MedicacaoHistorico : Screen("medicacao/historico")
     object Aprender : Screen("aprender")
+    object Entretenimento : Screen("entretenimento")
     object Quiz : Screen("aprender/quiz/{quizId}")
     object Ajuda : Screen("ajuda")
     object Consultas : Screen("consultas")

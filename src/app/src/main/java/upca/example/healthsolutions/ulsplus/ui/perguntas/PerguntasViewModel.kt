@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.models.Pergunta
+import upca.example.healthsolutions.ulsplus.repositories.textoDoErro
 import upca.example.healthsolutions.ulsplus.repositories.PerguntasRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import java.text.SimpleDateFormat
@@ -84,7 +85,7 @@ class PerguntasViewModel @Inject constructor(
             is ResultWrapper.Error -> {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    error = "Não foi possível guardar as perguntas neste telemóvel."
+                    error = textoDoErro(resultWrapper.message, "as perguntas")
                 )
             }
             is ResultWrapper.Loading -> {

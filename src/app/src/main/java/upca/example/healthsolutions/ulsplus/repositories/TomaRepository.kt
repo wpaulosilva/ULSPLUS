@@ -78,6 +78,45 @@ class TomaRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    // ROADMAP M5.3: tomas a partir de uma data (para o histórico)
+    fun fetchTomasDesde(userId: String, desde: Date): Flow<ResultWrapper<List<Toma>>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            db.collection("users")
+                .document(userId)
+                .collection("tomas")
+                .whereGreaterThanOrEqualTo("dataHora", Timestamp(desde))
+                .snapshotFlow()
+                .collect { result ->
+                    val tomas = ArrayList<Toma>()
+                    for (doc in result.documents) {
+                        val toma = doc.toObject(Toma::class.java)
+                        toma?.id = doc.id
+                        toma?.let { tomas.add(it) }
+                    }
+                    emit(ResultWrapper.Success(tomas.sortedBy { it.dataHora?.toDate()?.time ?: 0L }))
+                }
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    // passou o prazo sem confirmação: fica «não confirmada» (e deixa de aparecer como próxima toma)
+    fun marcarNaoConfirmadas(userId: String, tomaIds: List<String>): Flow<ResultWrapper<Unit>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            if (tomaIds.isNotEmpty()) {
+                val batch = db.batch()
+                val colecao = db.collection("users").document(userId).collection("tomas")
+                tomaIds.forEach { batch.update(colecao.document(it), "estado", EstadoToma.naoConfirmada.name) }
+                batch.commit()
+            }
+            emit(ResultWrapper.Success(Unit))
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
     fun confirmar(userId: String, tomaId: String): Flow<ResultWrapper<Unit>> = flow {
         try {
             emit(ResultWrapper.Loading())

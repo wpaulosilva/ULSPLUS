@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import upca.example.healthsolutions.ulsplus.repositories.textoDoErro
 import upca.example.healthsolutions.ulsplus.repositories.ChecklistRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import javax.inject.Inject
@@ -60,7 +61,7 @@ class ChecklistViewModel @Inject constructor(
     private fun tratar(resultWrapper : ResultWrapper<Set<Int>>){
         when(resultWrapper){
             is ResultWrapper.Error -> {
-                _uiState.value = _uiState.value.copy(isLoading = false, error = "Não foi possível guardar neste telemóvel.")
+                _uiState.value = _uiState.value.copy(isLoading = false, error = textoDoErro(resultWrapper.message, "a verificação da casa"))
             }
             is ResultWrapper.Loading -> {
                 _uiState.value = _uiState.value.copy(isLoading = true)

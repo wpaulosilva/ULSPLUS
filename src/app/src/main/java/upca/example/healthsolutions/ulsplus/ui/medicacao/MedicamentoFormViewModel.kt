@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
+import upca.example.healthsolutions.ulsplus.repositories.MedicamentoRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import upca.example.healthsolutions.ulsplus.repositories.TomaRepository
 import javax.inject.Inject
 
 const val NOVA_MEDICACAO = "nova"
+const val AVISO_CODIGO_INVALIDO = "Este código não parece ser o de um medicamento. Procure o quadrado pequeno na caixa ou escreva o nome."
+const val AVISO_SEM_LEITOR = "Não foi possível abrir a câmara. Pode escrever o nome do medicamento."
 
 data class MedicamentoFormViewState(
     val id : String? = null,
@@ -28,13 +31,21 @@ data class MedicamentoFormViewState(
     val isLoading : Boolean = false,
     val error : String? = null,
     val confirmarApagar : Boolean = false,
-    val terminado : Boolean = false
+    val terminado : Boolean = false,
+    // ROADMAP M4.4/M4.5: código lido na caixa e o que se encontrou no catálogo
+    val codigo : String? = null,
+    val caixa : CodigoCaixa? = null,
+    val noCatalogo : Boolean? = null,
+    val avisoLeitura : String? = null,
+    // campos do modelo que este ecrã não mostra (para não se perderem ao editar)
+    val original : Medicacao? = null
 ) {
     val editar : Boolean
         get() = id != null
 
-    fun paraMedicacao() : Medicacao = Medicacao(
+    fun paraMedicacao() : Medicacao = (original ?: Medicacao()).copy(
         id = id,
+        codigoMedicamento = codigo,
         nome = nome.trim(),
         dose = dose.trim(),
         horarios = if (seNecessario) emptyList() else ordenarHoras(horarios),
@@ -49,7 +60,8 @@ class MedicamentoFormViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
     private val medicacaoRepository: MedicacaoRepository,
     private val tomaRepository: TomaRepository,
-    private val lembretes: Lembretes
+    private val lembretes: Lembretes,
+    private val medicamentoRepository: MedicamentoRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MedicamentoFormViewState())
@@ -80,12 +92,63 @@ class MedicamentoFormViewModel @Inject constructor(
                         dose = m.dose.orEmpty(),
                         seNecessario = m.seNecessario,
                         horarios = if (m.seNecessario) horasDaFrequencia(1) else m.horarios,
-                        dias = textoParaDias(m.diasSemana)
+                        dias = textoParaDias(m.diasSemana),
+                        codigo = m.codigoMedicamento,
+                        original = m
                     )
                     leitura?.cancel()   // só precisamos de ler uma vez
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    // ROADMAP M4.4: texto lido pela câmara no código da caixa
+    fun codigoLido(lido : String?){
+        val caixa = lerCodigoCaixa(lido)
+        if (caixa == null) {
+            _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_CODIGO_INVALIDO, caixa = null, noCatalogo = null)
+            return
+        }
+        _uiState.value = _uiState.value.copy(caixa = caixa, codigo = caixa.codigos.first(),
+            noCatalogo = null, avisoLeitura = null, error = null)
+        procurarNoCatalogo(caixa.codigos)
+    }
+
+    fun erroLeitura(){
+        _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_SEM_LEITOR)
+    }
+
+    // ROADMAP M4.5: procura o código no catálogo (primeiro o nacional, depois o GTIN)
+    private fun procurarNoCatalogo(codigos : List<String>){
+        val codigo = codigos.firstOrNull() ?: return
+        var job : Job? = null
+        job = medicamentoRepository.fetchMedicamento(codigo).onEach { resultWrapper ->
+            when(resultWrapper){
+                is ResultWrapper.Loading -> {}
+                is ResultWrapper.Error -> {
+                    _uiState.value = _uiState.value.copy(noCatalogo = false)
+                    job?.cancel()
+                }
+                is ResultWrapper.Success -> {
+                    val m = resultWrapper.data
+                    if (m == null && codigos.size > 1) {
+                        job?.cancel(); procurarNoCatalogo(codigos.drop(1)); return@onEach
+                    }
+                    val estado = _uiState.value
+                    _uiState.value = if (m == null) estado.copy(noCatalogo = false)
+                    else estado.copy(
+                        noCatalogo = true,
+                        codigo = codigo,
+                        nome = listOfNotNull(m.nome, m.dosagem).joinToString(" ").ifBlank { estado.nome }
+                    )
+                    job?.cancel()
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun esquecerCodigo(){
+        _uiState.value = _uiState.value.copy(codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null)
     }
 
     fun updateNome(nome : String){ _uiState.value = _uiState.value.copy(nome = nome, error = null) }

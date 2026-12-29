@@ -82,7 +82,6 @@ fun CuidadoresView(
         onCancelar = { viewModel.abrirFormulario(false) },
         onNome = { viewModel.updateNome(it) },
         onTelefone = { viewModel.updateTelefone(it) },
-        onConcordou = { viewModel.updateConcordou(it) },
         onGuardar = { viewModel.guardar() },
         onLigar = { ligar(context, it.telefone) },
         onPedirApagar = { viewModel.pedirApagar(it) },
@@ -98,7 +97,6 @@ fun CuidadoresContent(
     onCancelar: () -> Unit = {},
     onNome: (String) -> Unit = {},
     onTelefone: (String) -> Unit = {},
-    onConcordou: (Boolean) -> Unit = {},
     onGuardar: () -> Unit = {},
     onLigar: (Cuidador) -> Unit = {},
     onPedirApagar: (Cuidador?) -> Unit = {},
@@ -114,7 +112,7 @@ fun CuidadoresContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (uiState.aAdicionar) {
-            Formulario(uiState, onNome, onTelefone, onConcordou, onGuardar, onCancelar)
+            Formulario(uiState, onNome, onTelefone, onGuardar, onCancelar)
             return@Column
         }
 
@@ -154,7 +152,7 @@ fun CuidadoresContent(
             Icon(painter = painterResource(R.drawable.ic_shield_check), contentDescription = null,
                 tint = UlsGreenDark, modifier = Modifier.size(24.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Os contactos ficam só neste telemóvel. A ULS+ não envia mensagens aos seus cuidadores.",
+            Text("Os contactos ficam guardados na sua conta e só você os vê. A ULS+ não envia mensagens aos seus cuidadores.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = UlsTextSecondary
             )
@@ -165,7 +163,7 @@ fun CuidadoresContent(
         AlertDialog(
             onDismissRequest = { onPedirApagar(null) },
             title = { Text("Apagar ${c.nome}?", style = MaterialTheme.typography.titleLarge) },
-            text = { Text("O contacto sai da lista deste telemóvel.", style = MaterialTheme.typography.bodyLarge) },
+            text = { Text("O contacto sai da sua lista de cuidadores.", style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
                 TextButton(onClick = onApagar) {
                     Text("Apagar", style = MaterialTheme.typography.titleMedium, color = UlsRed)
@@ -208,17 +206,6 @@ fun CuidadorCard(
                 Text(cuidador.telefone, style = MaterialTheme.typography.bodyLarge, color = UlsTextSecondary)
             }
         }
-        if (!cuidador.concordou) {
-            Text("Fale com ${cuidador.nome} antes de contar com a ajuda dele ou dela.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF6B4A00),
-                modifier = Modifier
-                    .padding(top = 10.dp)
-                    .fillMaxWidth()
-                    .background(Color(0xFFFFF4D6), RoundedCornerShape(12.dp))
-                    .padding(10.dp)
-            )
-        }
         Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 modifier = Modifier.weight(1f).heightIn(min = 54.dp),
@@ -250,7 +237,6 @@ fun Formulario(
     uiState : CuidadoresViewState,
     onNome : (String) -> Unit,
     onTelefone : (String) -> Unit,
-    onConcordou : (Boolean) -> Unit,
     onGuardar : () -> Unit,
     onCancelar : () -> Unit
 ){
@@ -267,20 +253,6 @@ fun Formulario(
         Erro(uiState.erros.telefone)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(20.dp))
-            .padding(16.dp)
-    ) {
-        Text("O cuidador sabe que vai guardar o contacto dele e concorda que lhe ligue?",
-            style = MaterialTheme.typography.titleMedium)
-        Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip(texto = "Sim", ativo = uiState.concordou == true, modifier = Modifier.weight(1f)) { onConcordou(true) }
-            Chip(texto = "Ainda não", ativo = uiState.concordou == false, modifier = Modifier.weight(1f)) { onConcordou(false) }
-        }
-        Erro(uiState.erros.acordo)
-    }
 
     Button(
         modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),

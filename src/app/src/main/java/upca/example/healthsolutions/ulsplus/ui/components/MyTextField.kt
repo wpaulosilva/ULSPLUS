@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -54,7 +58,9 @@ fun MyTextField(
     isPassword : Boolean = false,
     passwordVisible : Boolean = false,
     eyeSize : Dp = 24.dp,
-    onTogglePassword : () -> Unit = {}
+    onTogglePassword : () -> Unit = {},
+    imeAction : ImeAction = ImeAction.Default,
+    onImeAction : () -> Unit = {}
 ){
     var isFocused by remember { mutableStateOf(false) }
 
@@ -83,14 +89,21 @@ fun MyTextField(
                 textStyle = textStyle.copy(color = UlsText),
                 cursorBrush = SolidColor(UlsGreen),
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = if (isPassword) KeyboardType.Password else keyboardType
+                    keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
+                    imeAction = imeAction
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { onImeAction() },
+                    onDone = { onImeAction() }
                 ),
                 visualTransformation = if (isPassword && !passwordVisible)
                     PasswordVisualTransformation() else VisualTransformation.None,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = if (isPassword) 64.dp else 16.dp)
-                    .onFocusChanged { isFocused = it.isFocused },
+                    .onFocusChanged { isFocused = it.isFocused }
+                    // ROADMAP M1.4: o TalkBack diz o nome do campo (ex.: «Email, caixa de edição»)
+                    .semantics { contentDescription = label },
                 decorationBox = { innerTextField ->
                     if (value.isEmpty()) {
                         Text(
@@ -114,7 +127,7 @@ fun MyTextField(
                         painter = painterResource(
                             if (passwordVisible) R.drawable.ic_eye_off else R.drawable.ic_eye
                         ),
-                        contentDescription = "mostrar palavra-passe",
+                        contentDescription = if (passwordVisible) "Esconder palavra-passe" else "Mostrar palavra-passe",
                         tint = UlsText,
                         modifier = Modifier.size(eyeSize)
                     )

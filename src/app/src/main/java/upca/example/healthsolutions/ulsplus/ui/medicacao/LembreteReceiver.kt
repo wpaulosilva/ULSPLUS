@@ -59,8 +59,11 @@ class LembreteReceiver : BroadcastReceiver() {
             .whereEqualTo("idMedicacao", id)
             .get()
             .addOnSuccessListener { result ->
+                // só mexe em tomas ainda por confirmar (evita confirmar duas vezes — ROADMAP M5.3)
+                val pendentes = setOf(EstadoToma.agendada.name, EstadoToma.notificada.name, EstadoToma.adiada.name)
                 result.documents
                     .firstOrNull { (it.getTimestamp("dataHora")?.toDate()?.time ?: -1L) == quando }
+                    ?.takeIf { it.getString("estado") in pendentes }
                     ?.reference?.update(campos)
                 pendente.finish()
             }

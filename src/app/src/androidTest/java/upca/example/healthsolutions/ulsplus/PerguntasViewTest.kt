@@ -18,13 +18,18 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import upca.example.healthsolutions.ulsplus.models.Pergunta
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import upca.example.healthsolutions.ulsplus.repositories.PerguntasRepository
+import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
+import upca.example.healthsolutions.ulsplus.repositories.nomePreferencias
 import upca.example.healthsolutions.ulsplus.ui.perguntas.ERRO_PERGUNTA_VAZIA
 import upca.example.healthsolutions.ulsplus.ui.perguntas.PerguntasContent
 import upca.example.healthsolutions.ulsplus.ui.perguntas.PerguntasViewModel
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 
 // ROADMAP M3.3: escrever, guardar, apagar e mostrar perguntas (guardadas a sério no telemóvel)
+
 @RunWith(AndroidJUnit4::class)
 class PerguntasViewTest {
 
@@ -32,10 +37,12 @@ class PerguntasViewTest {
     val composeTestRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val conta = FirestoreDeTeste.contaNova("perguntas")
+    private fun repositorio() = PerguntasRepository(context, FirestoreDeTeste.db, { conta }, comFicheiroGeral = false)
 
     @Before
     fun limpar() {
-        context.getSharedPreferences("perguntas", 0).edit().clear().commit()
+        context.deleteSharedPreferences(nomePreferencias("perguntas", conta))
     }
 
     private fun abrir(viewModel: PerguntasViewModel) {
@@ -55,7 +62,7 @@ class PerguntasViewTest {
 
     @Test
     fun guardarSemTexto_mostraErro() {
-        val viewModel = PerguntasViewModel(PerguntasRepository(context))
+        val viewModel = PerguntasViewModel(repositorio())
         abrir(viewModel)
         composeTestRule.onNodeWithText("Ainda não guardou nenhuma pergunta.").assertIsDisplayed()
         composeTestRule.onNodeWithText("Mostrar ao profissional").performScrollTo().assertIsNotEnabled()
@@ -65,15 +72,18 @@ class PerguntasViewTest {
 
     @Test
     fun guardarMostrarEApagar_ficaGuardadoNoTelemovel() {
-        val viewModel = PerguntasViewModel(PerguntasRepository(context))
+        val viewModel = PerguntasViewModel(repositorio())
         abrir(viewModel)
         composeTestRule.onNodeWithContentDescription("Nova pergunta").performTextInput("Posso conduzir com este medicamento?")
         composeTestRule.onNodeWithText("Guardar pergunta").performClick()
         composeTestRule.waitUntil(5000) { viewModel.uiState.value.perguntas.size == 1 }
         composeTestRule.onNodeWithText("Posso conduzir com este medicamento?").assertIsDisplayed()
 
-        // ficou guardada: outro repositório lê a mesma pergunta
-        assertEquals(1, PerguntasRepository.lerPerguntas(context.getSharedPreferences("perguntas", 0).getString("lista", null)).size)
+        // ficou guardada em users/{uid}/perguntas: um repositório novo lê a mesma pergunta
+        val lida = runBlocking {
+            repositorio().fetchPerguntas().first { it is ResultWrapper.Success } as ResultWrapper.Success
+        }
+        assertEquals(listOf("Posso conduzir com este medicamento?"), lida.data?.map { it.texto })
 
         composeTestRule.onNodeWithText("Mostrar ao profissional").performScrollTo().performClick()
         composeTestRule.onNodeWithText("As minhas perguntas").assertIsDisplayed()

@@ -27,6 +27,15 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -53,6 +62,15 @@ fun LoginView (
     val viewModel : LoginViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
 
+    val focusManager = LocalFocusManager.current
+    val entrar = {
+        viewModel.login {
+            navController.navigate(Screen.Inicio.route) {
+                popUpTo(Screen.Welcome.route) { inclusive = true }
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -68,6 +86,8 @@ fun LoginView (
             value = uiState.email,
             placeholder = "exemplo@email.pt",
             keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
             onValueChange = {
                 viewModel.updateEmail(it)
             }
@@ -79,6 +99,8 @@ fun LoginView (
             placeholder = "Escreva a palavra-passe",
             isPassword = true,
             passwordVisible = uiState.passwordVisible,
+            imeAction = ImeAction.Done,
+            onImeAction = { focusManager.clearFocus(); entrar() },
             onTogglePassword = {
                 viewModel.togglePasswordVisible()
             },
@@ -104,13 +126,7 @@ fun LoginView (
                 containerColor = UlsGreen,
                 contentColor = Color.White
             ),
-            onClick = {
-                viewModel.login {
-                    navController.navigate(Screen.Inicio.route) {
-                        popUpTo(Screen.Welcome.route) { inclusive = true }
-                    }
-                }
-            },
+            onClick = { entrar() },
             enabled = !uiState.isLoading
         ) {
             Text("Entrar",
@@ -132,6 +148,8 @@ fun LoginView (
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .padding(top = 12.dp)
+                    // ROADMAP M1.4: o TalkBack lê o erro logo que aparece
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         uiState.info?.let {
@@ -142,6 +160,7 @@ fun LoginView (
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .padding(top = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -170,9 +189,13 @@ fun LoginView (
                     textDecoration = TextDecoration.Underline
                 ),
                 color = UlsGreen,
-                modifier = Modifier.clickable {
-                    navController.navigate(Screen.Register.route)
-                }
+                // ROADMAP M1.4: alvo de toque de 48 dp e lido como botão
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) {
+                        navController.navigate(Screen.Register.route)
+                    }
+                    .wrapContentHeight()
             )
         }
     }

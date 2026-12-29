@@ -43,7 +43,6 @@ class CuidadoresChecklistViewTest {
                 )
             }
         }
-        composeTestRule.onNodeWithText("Fale com Maria antes de contar com a ajuda dele ou dela.").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Ligar a Maria, 912 345 678", useUnmergedTree = true).performClick()
         composeTestRule.onNodeWithContentDescription("Apagar Maria", useUnmergedTree = true).performClick()
         assertEquals("912 345 678", ligado)
@@ -59,9 +58,7 @@ class CuidadoresChecklistViewTest {
             }
         }
         composeTestRule.onNodeWithText("Adicionar cuidador").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sim").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Ainda não").assertIsDisplayed()
-        assertEquals(ERRO_CUIDADOR_NOME, validarCuidador("", "", null).nome)
+        assertEquals(ERRO_CUIDADOR_NOME, validarCuidador("", "").nome)
     }
 
     @Test

@@ -92,3 +92,14 @@ fun textoHorario(m : Medicacao) : String =
 
 private fun mesmoDia(a : Calendar, b : Calendar) =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+
+// ROADMAP M5.1 (Figma «Partilhar PDF»): texto da lista para o utente partilhar onde quiser.
+// É o próprio utente que escolhe a aplicação e a pessoa; a ULS+ não envia nada sozinha.
+fun textoPartilha(medicacoes : List<Medicacao>, nome : String? = null) : String {
+    val titulo = if (nome.isNullOrBlank()) "A minha medicação" else "Medicação de $nome"
+    val linhas = medicacoes.joinToString("\n") { m ->
+        val nomeDose = listOfNotNull(m.nome, m.dose?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        "• $nomeDose — ${textoHorario(m)}"
+    }
+    return "$titulo\n\n$linhas\n\nLista escrita pelo utente na aplicação ULS+. Confirme sempre com o médico ou farmacêutico."
+}

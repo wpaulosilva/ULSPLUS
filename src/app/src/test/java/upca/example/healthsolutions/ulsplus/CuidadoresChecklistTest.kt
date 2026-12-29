@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import upca.example.healthsolutions.ulsplus.repositories.ChecklistRepository
-import upca.example.healthsolutions.ulsplus.ui.cuidadores.ERRO_CUIDADOR_ACORDO
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.ERRO_CUIDADOR_NOME
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.ERRO_CUIDADOR_TELEFONE
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.formatarTelefone
@@ -26,11 +25,10 @@ class CuidadoresChecklistTest {
 
     @Test
     fun validar_mostraOsTresErrosDoFigma() {
-        val erros = validarCuidador("  ", "12345", null)
+        val erros = validarCuidador("  ", "12345")
         assertEquals(ERRO_CUIDADOR_NOME, erros.nome)
         assertEquals(ERRO_CUIDADOR_TELEFONE, erros.telefone)
-        assertEquals(ERRO_CUIDADOR_ACORDO, erros.acordo)
-        assertFalse(validarCuidador("Maria", "912 345 678", false).algum)
+        assertFalse(validarCuidador("Maria", "912 345 678").algum)
     }
 
     @Test
