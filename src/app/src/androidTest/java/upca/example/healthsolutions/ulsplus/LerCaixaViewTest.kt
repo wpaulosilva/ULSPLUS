@@ -36,6 +36,16 @@ class LerCaixaViewTest {
     }
 
     @Test
+    fun botaoFotografar_abreCamara() {
+        var abriu = false
+        composeTestRule.setContent {
+            ULSPLUSTheme { MedicamentoFormContent(onFotografar = { abriu = true }) }
+        }
+        composeTestRule.onNodeWithText("Fotografar a caixa").performClick()
+        assertEquals(true, abriu)
+    }
+
+    @Test
     fun numeroManual_soPesquisaComSeteAlgarismos() {
         var numero: String? = null
         composeTestRule.setContent {

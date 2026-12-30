@@ -1,5 +1,8 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
+import android.content.Context
+import java.io.File
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,6 +57,8 @@ data class MedicamentoFormViewState(
     val aConsultar : Boolean = false,
     val consultaPendente : Boolean = false,
     val avisoLeitura : String? = null,
+    val textoFoto: TextoCaixa? = null,
+    val candidatos: List<Medicamento> = emptyList(),
     // ROADMAP M5.2: o medicamento da lista que parece ser o mesmo (pede confirmação antes de guardar)
     val avisoRepetido : String? = null,
     // campos do modelo que este ecrã não mostra (para não se perderem ao editar)
@@ -86,6 +91,8 @@ data class MedicamentoFormViewState(
         aConsultar = true,
         consultaPendente = false,
         avisoLeitura = null,
+        textoFoto = null,
+        candidatos = emptyList(),
         error = null
     )
 }
@@ -167,6 +174,72 @@ class MedicamentoFormViewModel @Inject constructor(
         consultarCaixa(CodigoCaixa(nacional = numero))
     }
 
+    fun lerFoto(context: Context, foto: File) {
+        pesquisa?.cancel()
+        _uiState.value = _uiState.value.copy(aConsultar = true, avisoLeitura = null, candidatos = emptyList())
+        pesquisa = viewModelScope.launch {
+            val leitura = try {
+                reconhecerCaixa(context, foto)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            _uiState.value = _uiState.value.copy(
+                aConsultar = false,
+                textoFoto = leitura?.takeIf { it.numero.isNotEmpty() || it.nome.isNotEmpty() },
+                avisoLeitura = if (leitura == null || leitura.numero.isEmpty() && leitura.nome.isEmpty())
+                    "Não foi possível ler o texto. Fotografe a frente da caixa com boa luz ou escreva o nome."
+                else null
+            )
+        }
+    }
+
+    fun pesquisarFoto(texto: TextoCaixa) {
+        if (numeroRegisto(texto.numero) != null) {
+            pesquisarNumero(texto.numero)
+            return
+        }
+        pesquisa?.cancel()
+        _uiState.value = _uiState.value.copy(aConsultar = true, textoFoto = texto, avisoLeitura = null)
+        pesquisa = viewModelScope.launch {
+            val fichas = try {
+                medicamentoRepository.pesquisarPorNome(texto.nome, texto.forma)
+            } catch (e: FirebaseFirestoreException) {
+                null
+            }
+            _uiState.value = _uiState.value.copy(
+                aConsultar = false,
+                candidatos = ordenarCandidatos(texto, fichas.orEmpty()),
+                avisoLeitura = when {
+                    fichas == null -> "Não foi possível consultar os medicamentos. Verifique a ligação."
+                    fichas.isEmpty() -> "Nenhum resultado. Corrija o nome ou indique o NN da caixa."
+                    else -> null
+                }
+            )
+        }
+    }
+
+    fun corrigirPesquisaFoto() {
+        _uiState.value = _uiState.value.copy(candidatos = emptyList())
+    }
+
+    fun cancelarFoto() {
+        _uiState.value = _uiState.value.copy(textoFoto = null, candidatos = emptyList(), avisoLeitura = null)
+    }
+
+    fun escolherFoto(ficha: Medicamento) {
+        esquecerCodigo()
+        _uiState.value = _uiState.value.copy(
+            ficha = ficha,
+            codigo = ficha.codigo,
+            nome = nomeComDosagem(ficha),
+            noCatalogo = true,
+            doInfomed = ficha.codigo == null,
+            error = null
+        )
+    }
+
     fun repetirConsultaPendente() {
         val estado = _uiState.value
         if (estado.consultaPendente && !estado.aConsultar) estado.caixa?.let(::consultarCaixa)
@@ -218,14 +291,17 @@ class MedicamentoFormViewModel @Inject constructor(
         pesquisa?.cancel()
         _uiState.value = _uiState.value.copy(
             codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null,
-            ficha = null, doInfomed = false, aConsultar = false, consultaPendente = false
+            ficha = null, doInfomed = false, aConsultar = false, consultaPendente = false,
+            textoFoto = null, candidatos = emptyList()
         )
     }
 
     fun updateNome(nome : String){
         // Um nome editado manualmente pode identificar outro medicamento.
         val estado = _uiState.value
-        if (estado.codigo != null && (estado.noCatalogo != false || estado.consultaPendente)) esquecerCodigo()
+        if (estado.ficha != null || estado.aConsultar || estado.codigo != null && (estado.noCatalogo != false || estado.consultaPendente)) {
+            esquecerCodigo()
+        }
         _uiState.value = _uiState.value.copy(nome = nome, error = null)
     }
     fun updateDose(dose : String){ _uiState.value = _uiState.value.copy(dose = dose, error = null) }

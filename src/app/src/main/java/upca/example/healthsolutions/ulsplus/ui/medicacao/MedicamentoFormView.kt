@@ -101,6 +101,7 @@ fun MedicamentoFormView(
     val viewModel : MedicamentoFormViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val fotografar = rememberFotografarCaixa(viewModel::lerFoto) { viewModel.erroLeitura() }
     val ligado = rememberTemInternet()
     LaunchedEffect(ligado) {
         if (ligado) viewModel.repetirConsultaPendente()
@@ -160,10 +161,19 @@ fun MedicamentoFormView(
             }
     }
 
+    if (uiState.candidatos.isNotEmpty()) {
+        EscolherResultadoFoto(uiState.candidatos, viewModel::escolherFoto, viewModel::corrigirPesquisaFoto)
+    } else if (!uiState.aConsultar) {
+        uiState.textoFoto?.let {
+            ReverTextoCaixa(it, uiState.avisoLeitura, viewModel::pesquisarFoto, viewModel::cancelarFoto)
+        }
+    }
+
     MedicamentoFormContent(
         modifier = modifier,
         uiState = uiState,
         onLerCaixa = { lerCaixa() },
+        onFotografar = fotografar,
         onPesquisarNumero = viewModel::pesquisarNumero,
         onTirarCodigo = { viewModel.esquecerCodigo() },
         onEscolherDaLista = { navController.navigate(Screen.Medicamentos.route) },
@@ -191,6 +201,7 @@ fun MedicamentoFormContent(
     modifier: Modifier = Modifier,
     uiState : MedicamentoFormViewState = MedicamentoFormViewState(),
     onLerCaixa: () -> Unit = {},
+    onFotografar: () -> Unit = {},
     onPesquisarNumero: (String) -> Unit = {},
     onTirarCodigo: () -> Unit = {},
     onEscolherDaLista: () -> Unit = {},
@@ -221,8 +232,8 @@ fun MedicamentoFormContent(
             .padding(top = 8.dp, bottom = 28.dp)
     ) {
         LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo, onVerFicha = onVerFicha,
-            onPesquisarNumero = onPesquisarNumero)
-        if (uiState.codigo == null) {
+            onPesquisarNumero = onPesquisarNumero, onFotografar = onFotografar)
+        if (uiState.codigo == null && uiState.ficha == null) {
             MyLinkRow(
                 modifier = Modifier.padding(top = 14.dp),
                 titulo = "Escolher da lista",
@@ -590,7 +601,8 @@ fun LerCaixa(
     onLer : () -> Unit,
     onTirar : () -> Unit,
     onVerFicha : (String) -> Unit = {},
-    onPesquisarNumero : (String) -> Unit = {}
+    onPesquisarNumero : (String) -> Unit = {},
+    onFotografar : () -> Unit = {}
 ){
     val caixa = uiState.caixa
     var pedirNumero by rememberSaveable { mutableStateOf(false) }
@@ -623,32 +635,47 @@ fun LerCaixa(
             }
         )
     }
-    if (uiState.codigo == null || caixa != null && !uiState.aConsultar && uiState.noCatalogo != true) {
+    if (!uiState.aConsultar && (uiState.codigo == null || caixa != null && uiState.noCatalogo != true)) {
         TextButton(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = { pedirNumero = true }) {
             Text("Escrever o número de registo (NN)", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
         }
     }
-    if (caixa == null && uiState.codigo == null) {
+    if (caixa == null && uiState.codigo == null && uiState.ficha == null) {
         OutlinedButton(
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(2.dp, UlsGreen),
             colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = UlsGreenDark),
+            enabled = !uiState.aConsultar,
             onClick = onLer
         ) {
             Icon(painter = painterResource(R.drawable.ic_scan), contentDescription = null, modifier = Modifier.size(26.dp))
             Spacer(modifier = Modifier.width(10.dp))
             Text("Ler o código da caixa", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
         }
-        Text("Ponha o quadrado ou o código de barras da caixa dentro da moldura da câmara. Também pode escrever o nome.",
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(2.dp, UlsGreen),
+            enabled = !uiState.aConsultar,
+            onClick = onFotografar
+        ) {
+            Text("Fotografar a caixa", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
+        }
+        val instrucao = when {
+            uiState.aConsultar && uiState.textoFoto != null -> "A procurar no Infomed…"
+            uiState.aConsultar -> "A ler o texto da caixa…"
+            else -> "Fotografe a frente da caixa com o nome e a dosagem bem visíveis."
+        }
+        Text(instrucao,
             style = MaterialTheme.typography.bodyMedium,
             color = UlsTextSecondary,
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }
         )
         uiState.avisoLeitura?.let { AvisoLeitura(it) }
         return
     }
-    val daLista = caixa == null && uiState.noCatalogo == true
+    val daLista = caixa == null && uiState.noCatalogo == true && uiState.ficha == null
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -661,7 +688,12 @@ fun LerCaixa(
             Icon(painter = painterResource(if (daLista) R.drawable.ic_pill else R.drawable.ic_scan), contentDescription = null,
                 tint = UlsGreenDark, modifier = Modifier.size(24.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(if (daLista) "Escolhido da lista" else "Código da caixa", style = MaterialTheme.typography.titleLarge)
+            val titulo = when {
+                daLista -> "Escolhido da lista"
+                caixa == null && uiState.ficha != null -> "Texto da caixa"
+                else -> "Código da caixa"
+            }
+            Text(titulo, style = MaterialTheme.typography.titleLarge)
         }
         caixa?.nacional?.let { Text("NN $it", style = MaterialTheme.typography.bodyLarge) }
         val estado = when (uiState.noCatalogo) {
@@ -707,12 +739,17 @@ fun LerCaixa(
                 Text("Ver para que serve", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
             }
         }
+        if (caixa != null && uiState.noCatalogo != true && !uiState.aConsultar) {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onFotografar) {
+                Text("Fotografar a caixa", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onLer) {
                 Text(if (daLista) "Ler a caixa" else "Ler outra vez", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
             }
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onTirar) {
-                Text(if (daLista) "Tirar" else "Tirar o código", style = MaterialTheme.typography.titleMedium, color = UlsTextSecondary)
+                Text(if (caixa == null) "Tirar" else "Tirar o código", style = MaterialTheme.typography.titleMedium, color = UlsTextSecondary)
             }
         }
     }

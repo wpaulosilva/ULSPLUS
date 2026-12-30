@@ -81,6 +81,8 @@ dependencies {
     implementation("com.google.firebase:firebase-functions")
     // ROADMAP M4.4: leitor de códigos da Google (ML Kit), abre a câmara sem pedir autorização à app
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // M4.6: reconhecimento de texto no dispositivo, com o modelo incluído na app.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-android-compiler:2.60.1")

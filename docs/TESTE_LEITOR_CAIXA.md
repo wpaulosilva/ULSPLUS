@@ -22,7 +22,7 @@ Executar estes passos quando a consulta remota e a leitura de texto estiverem di
 
 - [ ] Comparar o resultado com a embalagem e o Infomed. Confirmar o número de registo, o nome, a dosagem, a forma e a apresentação.
 - [ ] Se houver apenas GTIN, verificar a correspondência com o número nacional ou ler o texto da caixa. Confirmar a apresentação antes de guardar.
-- [ ] Repetir com o número de registo introduzido manualmente e com a fotografia da caixa.
+- [ ] Repetir com o número de registo introduzido manualmente.
 - [ ] Desligar a rede e repetir com uma ficha já consultada e outra ausente da cache. Verificar a origem dos dados ou o estado «Ainda não verificado». Voltar a ligar a rede e confirmar a nova pesquisa.
 
 Anotar para cada caixa: medicamento e dosagem, telemóvel, se leu, e se a caixa tem número nacional (`NN` impresso).
@@ -31,3 +31,12 @@ Para o catálogo (M4.2), copie o `GTIN`/`PC` e o `NN` impressos para `dados/medi
 **Não pôr no git** fotografias das caixas nem o número de série (`SN`): identificam a embalagem de uma pessoa.
 
 Ler o código não prova que a embalagem é autêntica. Essa verificação é feita na farmácia.
+
+## 3. Fotografia da caixa (M4.6)
+
+Em **Medicação → Adicionar medicamento → Fotografar a caixa**, use uma caixa real com o nome e a dosagem visíveis. Evite reflexos e confirme que o texto está focado.
+
+- [ ] Fotografe a frente sem o NN. Reveja o nome, a dosagem e a forma, corrija os campos necessários e toque em **Pesquisar**. Selecione a ficha que corresponde à embalagem e confirme a fonte.
+- [ ] Se houver várias apresentações, compare a dosagem e a forma antes de escolher. Use **Corrigir pesquisa** se nenhuma corresponder. Para identificar a embalagem pelo número nacional, indique o NN impresso.
+- [ ] Fotografe a zona com o NN identificado e verifique se a pesquisa pelo número devolve a mesma ficha que a introdução manual.
+- [ ] Cancele a câmara e depois a revisão do texto. Confirme que o formulário conserva a informação que já tinha.

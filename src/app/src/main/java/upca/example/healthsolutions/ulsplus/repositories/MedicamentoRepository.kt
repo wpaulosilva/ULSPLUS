@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.tasks.await
 import upca.example.healthsolutions.ulsplus.models.Medicamento
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.agruparMedicamentos
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.pesquisarMedicamentos
 import javax.inject.Inject
 import java.util.concurrent.TimeUnit
 
@@ -42,25 +44,46 @@ class MedicamentoRepository @Inject constructor(
         return ConsultaCaixa(medicamento, falhou)
     }
 
-    private suspend fun consultarInfomed(numero: String): ConsultaCaixa {
-        val dados = try {
-            FirebaseFunctions.getInstance("europe-west1")
+    // O resultado por nome identifica a forma e a dosagem, mas não o NN da embalagem.
+    suspend fun pesquisarPorNome(nome: String, forma: String): List<Medicamento> {
+        val dados = chamarInfomed(mapOf("nome" to nome, "forma" to forma)).getOrNull() as? List<*>
+        val fichas = dados.orEmpty().mapNotNull { lerFicha(it, null) }
+        if (fichas.isNotEmpty()) return fichas
+        val catalogo = db.collection("medicamentos").get().await()
+        val lista = agruparMedicamentos(catalogo.documents.mapNotNull { it.toMedicamento() })
+        return pesquisarMedicamentos(lista, nome).map { it.medicamento }
+    }
+
+    private suspend fun chamarInfomed(parametros: Map<String, String>): Result<Any?> {
+        return try {
+            val dados = FirebaseFunctions.getInstance("europe-west1")
                 .getHttpsCallable("consultarMedicamento")
                 .withTimeout(20, TimeUnit.SECONDS)
-                .call(mapOf("numero" to numero))
+                .call(parametros)
                 .await().data
+            Result.success(dados)
         } catch (e: FirebaseFunctionsException) {
-            return ConsultaCaixa(null, falhou = true)
+            Result.failure(e)
         } catch (e: java.io.IOException) {
-            return ConsultaCaixa(null, falhou = true)
+            Result.failure(e)
         }
-        if (dados == null) return ConsultaCaixa(null)
-        val ficha = dados as? Map<*, *> ?: return ConsultaCaixa(null, falhou = true)
+    }
+
+    private suspend fun consultarInfomed(numero: String): ConsultaCaixa {
+        val resposta = chamarInfomed(mapOf("numero" to numero))
+        if (resposta.isFailure) return ConsultaCaixa(null, falhou = true)
+        val dados = resposta.getOrNull() ?: return ConsultaCaixa(null)
+        val medicamento = lerFicha(dados, numero) ?: return ConsultaCaixa(null, falhou = true)
+        return ConsultaCaixa(medicamento, doInfomed = true)
+    }
+
+    private fun lerFicha(dados: Any?, numero: String?): Medicamento? {
+        val ficha = dados as? Map<*, *> ?: return null
         val nome = ficha["nome"] as? String
-        if (ficha["codigo"] != numero || nome.isNullOrBlank()) return ConsultaCaixa(null, falhou = true)
-        val medicamento = Medicamento(
+        if (ficha["codigo"] != numero || nome.isNullOrBlank()) return null
+        return Medicamento(
             codigo = numero,
-            apresentacaoPt = true,
+            apresentacaoPt = numero != null,
             nome = nome,
             substanciasAtivas = (ficha["substanciasAtivas"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
             forma = ficha["forma"] as? String,
@@ -69,7 +92,6 @@ class MedicamentoRepository @Inject constructor(
             fonte = ficha["fonte"] as? String,
             fonteUrl = ficha["fonteUrl"] as? String
         )
-        return ConsultaCaixa(medicamento, doInfomed = true)
     }
 
     // ROADMAP M4.1: o id do documento é o número de registo nacional; se não houver, procura pelo GTIN.

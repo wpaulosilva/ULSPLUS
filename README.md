@@ -21,7 +21,7 @@ O APK fica em `src/app/build/outputs/apk/debug/app-debug.apk`. Todas as variante
 
 ## Pesquisa de medicamentos no Infomed
 
-A variante `debug` chama `consultarMedicamento` em `europe-west1` com a sessão Firebase do utente. O pedido contém apenas o número de registo de sete algarismos. A função usa a pesquisa avançada do Infomed e devolve a identificação disponível. A app consulta o Firestore se a pesquisa falhar ou não devolver resultados.
+A variante `debug` chama `consultarMedicamento` em `europe-west1` com a sessão Firebase do utente. O pedido contém o número de registo de sete algarismos ou o nome e a forma farmacêutica. A app lê o texto da fotografia no telemóvel e usa a dosagem para ordenar os resultados. A função usa a pesquisa avançada do Infomed e devolve a identificação disponível. A app consulta o Firestore se a pesquisa falhar ou não devolver resultados.
 
 ### Testar num telemóvel por USB sem publicar a função
 
@@ -41,6 +41,8 @@ adb -d install -r src/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Abra **Medicação → Adicionar medicamento → Escrever o número de registo (NN)**. Pesquise `3854585` e confirme a origem **Infomed (INFARMED)** e a forma **Comprimido**. O número `5397435` corresponde à apresentação em cápsulas. Para um teste com a câmara, use o DataMatrix de uma caixa com NN e compare o resultado com a embalagem. Pode sair do formulário sem guardar.
+
+Para testar a fotografia, abra **Fotografar a caixa**, reveja os campos e siga o [guião do leitor](docs/TESTE_LEITOR_CAIXA.md#3-fotografia-da-caixa-m46).
 
 Para usar o botão **Run** do Android Studio, adicione `ulsFuncoesLocais=true` ao ficheiro local `src/local.properties` e volte a compilar a variante `debug`. A opção de linha de comandos tem prioridade. Para voltar à função publicada, retire a linha ou altere o valor para `false`. Para terminar o teste, pare o emulador com Ctrl+C e execute `adb -d reverse --remove tcp:5001`.
 
