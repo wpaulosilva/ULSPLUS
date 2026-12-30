@@ -22,7 +22,7 @@ class AdiarTest {
     fun textoDaNotificacao() {
         assertEquals("Medicamento A · 1 comprimido", textoLembrete("Medicamento A", "1 comprimido", 0))
         assertEquals("Medicamento A · adiado 1 vez", textoLembrete("Medicamento A", "", 1))
-        assertEquals("Medicamento A · adiado 2 vezes", textoLembrete("Medicamento A", "", 2))
+        assertEquals(2, MAX_ADIAMENTOS)
         assertTrue(textoLembrete("Medicamento A", "", MAX_ADIAMENTOS).contains("último aviso"))
     }
 }

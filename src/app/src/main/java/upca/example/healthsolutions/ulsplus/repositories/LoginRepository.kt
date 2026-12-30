@@ -5,6 +5,8 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -56,7 +58,13 @@ class LoginRepository @Inject constructor(
                 emit(ResultWrapper.Error("User is null"))
             }
         } catch (e: Exception) {
-            emit(ResultWrapper.Error(e.localizedMessage ?: "Registration failed"))
+            val mensagem = when (e) {
+                is FirebaseAuthUserCollisionException -> "Já existe uma conta com este email."
+                is FirebaseAuthWeakPasswordException -> "Escolha uma palavra-passe mais forte."
+                is FirebaseNetworkException -> "Verifique a ligação à internet e tente novamente."
+                else -> "Não foi possível criar a conta. Tente outra vez."
+            }
+            emit(ResultWrapper.Error(mensagem))
         }
     }.flowOn(Dispatchers.IO)
 
@@ -79,8 +87,6 @@ class LoginRepository @Inject constructor(
 
     // ROADMAP M1.3: fonte única do utilizador com sessão iniciada
     fun uidAtual(): String? = auth.currentUser?.uid
-
-    fun emailAtual(): String? = auth.currentUser?.email
 
     fun logout() {
         auth.signOut()

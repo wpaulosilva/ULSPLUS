@@ -55,9 +55,8 @@ fun podeConfirmarJa(t : Toma, agora : Date) : Boolean {
     return quando.time - MINUTOS_ANTES_TOMEI * 60_000L <= agora.time
 }
 
-// ROADMAP M6.2 (proposta, a equipa confirma): até 3 adiamentos de 10 minutos (= 30 minutos,
-// o prazo do modelo). Depois a notificação só deixa «Tomei»; passado o prazo fica «Não confirmada».
-const val MAX_ADIAMENTOS = 3
+// RF07: até dois adiamentos de 10 minutos. O prazo conta desde a primeira notificação.
+const val MAX_ADIAMENTOS = 2
 
 fun podeAdiar(adiamentos : Int) : Boolean = adiamentos < MAX_ADIAMENTOS
 

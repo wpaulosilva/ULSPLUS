@@ -20,7 +20,7 @@ import upca.example.healthsolutions.ulsplus.repositories.TomaRepository
 import javax.inject.Inject
 
 const val NOVA_MEDICACAO = "nova"
-const val AVISO_CODIGO_INVALIDO = "Este código não parece ser o de um medicamento. Procure o quadrado pequeno na caixa ou escreva o nome."
+const val AVISO_CODIGO_INVALIDO = "Não reconhecemos o código. Tente ler o quadrado ou o código de barras da caixa ou escreva o nome."
 const val AVISO_SEM_LEITOR = "Não foi possível abrir o leitor. Veja se tem internet e tente outra vez, ou escreva o nome do medicamento."
 const val AVISO_SEM_AUTORIZACAO = "O telemóvel não deixa o leitor usar a câmara. Pode escrever o nome do medicamento."
 
@@ -158,7 +158,10 @@ class MedicamentoFormViewModel @Inject constructor(
             when(resultWrapper){
                 is ResultWrapper.Loading -> {}
                 is ResultWrapper.Error -> {
-                    _uiState.value = _uiState.value.copy(noCatalogo = false)
+                    _uiState.value = _uiState.value.copy(
+                        noCatalogo = null,
+                        avisoLeitura = "Não foi possível consultar a lista. Verifique a ligação ou escreva o nome da caixa."
+                    )
                     pesquisa?.cancel()
                 }
                 is ResultWrapper.Success -> {
@@ -170,6 +173,7 @@ class MedicamentoFormViewModel @Inject constructor(
                     _uiState.value = if (m == null) estado.copy(noCatalogo = false)
                     else estado.copy(
                         noCatalogo = true,
+                        avisoLeitura = null,
                         // ROADMAP M4.1: guarda sempre o número nacional, mesmo que a caixa só tenha o GTIN
                         codigo = m.codigo ?: codigo,
                         nome = listOfNotNull(m.nome, m.dosagem).joinToString(" ").ifBlank { estado.nome }
@@ -191,7 +195,11 @@ class MedicamentoFormViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null)
     }
 
-    fun updateNome(nome : String){ _uiState.value = _uiState.value.copy(nome = nome, error = null) }
+    fun updateNome(nome : String){
+        // Um nome editado manualmente pode identificar outro medicamento.
+        if (_uiState.value.codigo != null && _uiState.value.noCatalogo != false) esquecerCodigo()
+        _uiState.value = _uiState.value.copy(nome = nome, error = null)
+    }
     fun updateDose(dose : String){ _uiState.value = _uiState.value.copy(dose = dose, error = null) }
 
     // 1, 2 ou 3 vezes por dia; 0 = só se precisar

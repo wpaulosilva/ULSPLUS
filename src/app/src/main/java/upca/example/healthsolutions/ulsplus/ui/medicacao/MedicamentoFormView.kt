@@ -130,11 +130,15 @@ fun MedicamentoFormView(
     // ROADMAP M4.4: o leitor da Google abre a câmara e devolve o texto do código DataMatrix
     fun lerCaixa(){
         val opcoes = GmsBarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX)
+            .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
+                Barcode.FORMAT_UPC_A, Barcode.FORMAT_ITF)
             .enableAutoZoom()   // o quadrado da caixa é muito pequeno
             .build()
         GmsBarcodeScanning.getClient(context, opcoes).startScan()
-            .addOnSuccessListener { viewModel.codigoLido(it.rawValue) }
+            .addOnSuccessListener {
+                val codigo = if (it.format == Barcode.FORMAT_DATA_MATRIX) it.rawValue else codigoBarras(it.rawValue)
+                viewModel.codigoLido(codigo)
+            }
             // fechar o leitor sem ler nada não é erro (no X dá «cancelado»; com o botão Voltar dá INTERNAL)
             .addOnFailureListener { e ->
                 val codigo = (e as? MlKitException)?.errorCode
@@ -565,7 +569,7 @@ fun LerCaixa(
             Spacer(modifier = Modifier.width(10.dp))
             Text("Ler o código da caixa", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
         }
-        Text("Ponha o quadrado pequeno da caixa todo dentro da moldura da câmara. Também pode escrever o nome.",
+        Text("Ponha o quadrado ou o código de barras da caixa dentro da moldura da câmara. Também pode escrever o nome.",
             style = MaterialTheme.typography.bodyMedium,
             color = UlsTextSecondary,
             modifier = Modifier.padding(top = 8.dp)
@@ -589,7 +593,11 @@ fun LerCaixa(
             Text(if (daLista) "Escolhido da lista" else "Código da caixa", style = MaterialTheme.typography.titleLarge)
         }
         val estado = when (uiState.noCatalogo) {
-            null -> if (caixa == null) "Guardado com este medicamento." else "A procurar na lista de medicamentos…"
+            null -> when {
+                uiState.avisoLeitura != null -> "Ainda não verificado"
+                caixa == null -> "Guardado com este medicamento."
+                else -> "A procurar na lista de medicamentos…"
+            }
             true -> if (daLista) "Confirme o nome em baixo." else "Encontrado na lista de medicamentos. Confirme o nome em baixo."
             false -> "Ainda não está na lista de medicamentos da ULS+. Escreva o nome que vem na caixa."
         }
@@ -610,7 +618,8 @@ fun LerCaixa(
         }
         uiState.avisoLeitura?.let { AvisoLeitura(it) }
         // ROADMAP M4.3: a ficha com «para que serve» e os cuidados
-        if (uiState.codigo != null && uiState.noCatalogo != false && (caixa == null || uiState.noCatalogo == true)) {
+        if (uiState.codigo != null && uiState.avisoLeitura == null && uiState.noCatalogo != false &&
+            (caixa == null || uiState.noCatalogo == true)) {
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onVerFicha(uiState.codigo) }) {
                 Text("Ver para que serve", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
             }

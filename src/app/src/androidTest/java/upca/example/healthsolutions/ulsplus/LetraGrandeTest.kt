@@ -83,7 +83,7 @@ class LetraGrandeTest {
     }
 
     @Test fun perfil() = ecra("perfil") {
-        PerfilContent(uiState = PerfilViewState(nome = "Maria", email = "maria@exemplo.pt"))
+        PerfilContent(uiState = PerfilViewState(nome = "Maria"))
     }
 
     @Test fun historico() = ecra("historico") {

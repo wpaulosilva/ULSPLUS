@@ -24,6 +24,14 @@ private val tamanhoFixo = mapOf(
 )
 private val variaveis = listOf("714", "10", "21")
 
+// EAN, UPC-A ou ITF-14. Normalizar para o mesmo GTIN usado no campo (01) do DataMatrix.
+fun codigoBarras(valor: String?): String? {
+    if (valor == null || valor.length !in listOf(8, 12, 13, 14) || !valor.all { it in '0'..'9' }) return null
+    val gtin = valor.padStart(14, '0')
+    val soma = gtin.mapIndexed { i, c -> c.digitToInt() * if (i % 2 == 0) 3 else 1 }.sum()
+    return if (soma % 10 == 0) "(01)$gtin" else null
+}
+
 fun lerCodigoCaixa(lido : String?) : CodigoCaixa? {
     if (lido.isNullOrBlank()) return null
     val campos = if (lido.trimStart().startsWith('(')) lerComParenteses(lido) else lerSemParenteses(lido) ?: return null

@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
+import upca.example.healthsolutions.ulsplus.ui.medicacao.codigoBarras
 import upca.example.healthsolutions.ulsplus.ui.medicacao.lerCodigoCaixa
 import upca.example.healthsolutions.ulsplus.ui.medicacao.textoValidade
 import upca.example.healthsolutions.ulsplus.ui.medicacao.validadePassou
@@ -13,6 +14,13 @@ import java.util.Calendar
 
 // ROADMAP M4.4: códigos de demonstração (não são de medicamentos reais)
 class Gs1Test {
+    @Test
+    fun codigoBarras_normalizaEanEValidaDigito() {
+        val codigo = codigoBarras("4006381333931")
+        assertEquals("04006381333931", lerCodigoCaixa(codigo)?.gtin)
+        assertNull(codigoBarras("4006381333932"))
+        assertNull(codigoBarras("123"))
+    }
 
     private val gs = '\u001D'
 

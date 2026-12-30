@@ -32,7 +32,6 @@ data class PerfilViewState(
     val nomeEditar : String = "",
     val prazoEditar : Long = 30,
     val erroEditar : String? = null,
-    val email : String? = null,
     val isLoading : Boolean = false,
     val error : String? = null,
     val confirmarSair : Boolean = false,
@@ -55,7 +54,6 @@ class PerfilViewModel @Inject constructor(
     val uiState : StateFlow<PerfilViewState> = _uiState
 
     fun fetchPerfil(){
-        _uiState.value = _uiState.value.copy(email = loginRepository.emailAtual())
         loginRepository.fetchUtente().onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Error -> {

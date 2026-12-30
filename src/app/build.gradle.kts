@@ -8,6 +8,7 @@ plugins {
 
 android {
     namespace = "upca.example.healthsolutions.ulsplus"
+    testBuildType = providers.gradleProperty("ulsTestBuild").getOrElse("debug")
     compileSdk {
         version = release(37)
     }
@@ -23,6 +24,11 @@ android {
     }
 
     buildTypes {
+        create("demo") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".demo"
+            matchingFallbacks += "debug"
+        }
         release {
             optimization {
                 enable = false
@@ -58,7 +64,6 @@ dependencies {
 
     // firebase
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
-    implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     // ROADMAP M4.4: leitor de códigos da Google (ML Kit), abre a câmara sem pedir autorização à app

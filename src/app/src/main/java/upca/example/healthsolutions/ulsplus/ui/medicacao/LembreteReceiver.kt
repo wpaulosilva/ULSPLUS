@@ -45,6 +45,7 @@ class LembreteReceiver : BroadcastReceiver() {
                 ))
             }
             Lembretes.ACAO_ADIAR -> {
+                if (!podeAdiar(intent.getIntExtra(Lembretes.EXTRA_ADIAMENTOS, 0))) return
                 fecharNotificacao(context, intent)
                 Lembretes.adiar(context, intent)
                 atualizarToma(uid, intent, mapOf(

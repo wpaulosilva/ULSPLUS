@@ -157,13 +157,6 @@ fun PerfilContent(
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
-            uiState.email?.let {
-                Text(it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = UlsTextSecondary,
-                    textAlign = TextAlign.Center
-                )
-            }
             uiState.error?.let {
                 Text(it,
                     style = MaterialTheme.typography.bodyLarge,
@@ -362,6 +355,6 @@ fun PerfilContent(
 @Composable
 fun PerfilViewPreview(){
     ULSPLUSTheme {
-        PerfilContent(uiState = PerfilViewState(nome = "Maria", email = "maria@exemplo.pt"))
+        PerfilContent(uiState = PerfilViewState(nome = "Maria"))
     }
 }

@@ -38,11 +38,10 @@ class PerfilContactosViewTest {
     fun perfil_mostraDados_ePedeConfirmacaoParaSair() {
         composeTestRule.setContent {
             ULSPLUSTheme {
-                PerfilContent(uiState = PerfilViewState(nome = "Maria Teste", email = "maria@exemplo.pt"))
+                PerfilContent(uiState = PerfilViewState(nome = "Maria Teste"))
             }
         }
         composeTestRule.onNodeWithText("Maria Teste").assertIsDisplayed()
-        composeTestRule.onNodeWithText("maria@exemplo.pt").assertIsDisplayed()
         composeTestRule.onNodeWithText("Sair da conta").assertIsDisplayed()
     }
 

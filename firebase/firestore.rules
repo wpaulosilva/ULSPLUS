@@ -17,13 +17,17 @@ service cloud.firestore {
       allow create: if isOwner(userId)
                     && request.resource.data.keys().hasOnly(
                          ['id', 'nome', 'prazoConfirmacao', 'pontosAcumulados', 'consentimentoEm'])
+                    && request.resource.data.id == userId
+                    && request.resource.data.prazoConfirmacao == 30
                     && request.resource.data.pontosAcumulados == 0
                     && request.resource.data.consentimentoEm is timestamp;
 
       // Os pontos e o consentimento não podem ser mudados pelo utente.
       allow update: if isOwner(userId)
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['nome', 'prazoConfirmacao']);
+                         .hasOnly(['nome', 'prazoConfirmacao'])
+                    && request.resource.data.prazoConfirmacao is int
+                    && request.resource.data.prazoConfirmacao >= 30;
 
       // UC27 Apagar a minha conta
       allow delete: if isOwner(userId);
