@@ -30,6 +30,25 @@ class MedicamentoRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    // ROADMAP M4.3: o catálogo todo, para pesquisar no telemóvel; fica na cache e abre sem internet
+    fun fetchMedicamentos(): Flow<ResultWrapper<List<Medicamento>>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            db.collection("medicamentos")
+                .snapshotComErro()
+                .collect { result ->
+                    // vazio e da cache quer dizer que o telemóvel ainda não conseguiu falar com o servidor
+                    if (result.isEmpty && result.metadata.isFromCache) {
+                        emit(ResultWrapper.Error("Sem ligação à internet"))
+                    } else {
+                        emit(ResultWrapper.Success(result.documents.mapNotNull { it.toMedicamento() }))
+                    }
+                }
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
     private suspend fun fetchPorGtin(gtin: String): Medicamento? {
         val result = db.collection("medicamentos")
             .whereArrayContains("gtins", gtin)

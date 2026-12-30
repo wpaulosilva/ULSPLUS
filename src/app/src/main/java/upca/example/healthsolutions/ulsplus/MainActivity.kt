@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicacaoView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormView
 import upca.example.healthsolutions.ulsplus.ui.medicacao.NOVA_MEDICACAO
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentoDetailView
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentosView
 import upca.example.healthsolutions.ulsplus.ui.aprender.QuizView
 import upca.example.healthsolutions.ulsplus.ui.aprender.quiz
 import upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasView
@@ -70,6 +73,9 @@ import upca.example.healthsolutions.ulsplus.ui.theme.UlsWelcomeTop
 import upca.example.healthsolutions.ulsplus.ui.welcome.WelcomeView
 
 const val TAG = "ULSPLUS"
+
+// ROADMAP M4.3: código que a ficha devolve ao formulário do medicamento
+const val MEDICAMENTO_ESCOLHIDO = "medicamentoEscolhido"
 
 // ROADMAP M1.4: largura máxima do conteúdo (tablets)
 val LARGURA_MAXIMA = 640.dp
@@ -361,12 +367,54 @@ class MainActivity : ComponentActivity() {
                             showTopBar = true
                             showBottomBar = false
                             isBaseScreen = false
+                            val escolhido by backStateEntry.savedStateHandle
+                                .getStateFlow<String?>(MEDICAMENTO_ESCOLHIDO, null).collectAsState()
                             title = if (id == NOVA_MEDICACAO) "Adicionar medicamento" else "Editar medicamento"
                             topBarActions = {}
                             backgroundColor = UlsSafetyBackground
                             MedicamentoFormView(
                                 navController = navController,
-                                medicacaoId = id
+                                medicacaoId = id,
+                                medicamentoEscolhido = escolhido,
+                                onMedicamentoRecebido = { backStateEntry.savedStateHandle[MEDICAMENTO_ESCOLHIDO] = null }
+                            )
+                        }
+                        composable(route = Screen.Medicamentos.route) {
+                            showTopBar = true
+                            showBottomBar = false
+                            isBaseScreen = false
+                            title = "Escolher da lista"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            MedicamentosView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.MedicamentoEscolher.route) { backStateEntry ->
+                            val codigo = backStateEntry.arguments?.getString("codigo")!!
+                            showTopBar = true
+                            showBottomBar = false
+                            isBaseScreen = false
+                            title = "É este medicamento?"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            MedicamentoDetailView(
+                                navController = navController,
+                                codigo = codigo,
+                                escolher = true
+                            )
+                        }
+                        composable(route = Screen.MedicamentoDetail.route) { backStateEntry ->
+                            val codigo = backStateEntry.arguments?.getString("codigo")!!
+                            showTopBar = true
+                            showBottomBar = false
+                            isBaseScreen = false
+                            title = "Sobre o medicamento"
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            MedicamentoDetailView(
+                                navController = navController,
+                                codigo = codigo
                             )
                         }
                         composable(route = Screen.Aprender.route) {
@@ -410,6 +458,9 @@ sealed class Screen(val route: String) {
     object Medicacao : Screen("medicacao")
     object MedicacaoEditar : Screen("medicacao/editar/{id}")
     object MedicacaoHistorico : Screen("medicacao/historico")
+    object Medicamentos : Screen("medicacao/lista")
+    object MedicamentoEscolher : Screen("medicacao/lista/{codigo}")
+    object MedicamentoDetail : Screen("medicacao/ficha/{codigo}")
     object Aprender : Screen("aprender")
     object Entretenimento : Screen("entretenimento")
     object Quiz : Screen("aprender/quiz/{quizId}")

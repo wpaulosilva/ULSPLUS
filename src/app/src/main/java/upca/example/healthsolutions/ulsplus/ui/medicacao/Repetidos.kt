@@ -1,7 +1,7 @@
 package upca.example.healthsolutions.ulsplus.ui.medicacao
 
 import upca.example.healthsolutions.ulsplus.models.Medicacao
-import java.text.Normalizer
+import upca.example.healthsolutions.ulsplus.semAcentos
 
 // ROADMAP M5.2 (primeira parte): avisar quando o utente junta um medicamento que já tem na lista.
 // Compara o código da caixa ou o nome sem a dosagem («Ben-u-ron 1 g» = «ben-u-ron 500 mg»).
@@ -11,8 +11,7 @@ private val UNIDADES = setOf("mg", "g", "mcg", "µg", "ml", "ui", "%", "comprimi
 
 fun nomeParaComparar(nome : String?) : String {
     if (nome.isNullOrBlank()) return ""
-    val semAcentos = Normalizer.normalize(nome.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
-    return semAcentos.split(Regex("[\\s,;()/]+"))
+    return nome.semAcentos().split(Regex("[\\s,;()/]+"))
         .filter { it.isNotBlank() && it.none { c -> c.isDigit() } && it !in UNIDADES }
         .joinToString(" ")
 }

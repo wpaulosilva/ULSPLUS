@@ -2,6 +2,7 @@ package upca.example.healthsolutions.ulsplus
 
 import android.util.Patterns
 import androidx.core.text.HtmlCompat
+import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -9,6 +10,11 @@ import java.util.Locale
 
 fun String.isValidEmail() : Boolean {
     return Patterns.EMAIL_ADDRESS.matcher(this).matches()
+}
+
+// «Ação» -> «acao», para comparar e pesquisar textos
+fun String.semAcentos() : String {
+    return Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 }
 
 fun Date.toHour() : String {

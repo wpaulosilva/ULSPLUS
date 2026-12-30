@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -68,6 +69,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.Screen
+import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
@@ -86,7 +89,9 @@ private val BordaChip = Color(0xFFC7DDD1)
 fun MedicamentoFormView(
     modifier: Modifier = Modifier,
     navController: NavController = rememberNavController(),
-    medicacaoId : String
+    medicacaoId : String,
+    medicamentoEscolhido : String? = null,
+    onMedicamentoRecebido : () -> Unit = {}
 ){
     val viewModel : MedicamentoFormViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -94,6 +99,13 @@ fun MedicamentoFormView(
 
     LaunchedEffect(medicacaoId) {
         viewModel.abrir(medicacaoId)
+    }
+    // ROADMAP M4.3: veio de «Escolher da lista»
+    LaunchedEffect(medicamentoEscolhido) {
+        medicamentoEscolhido?.let {
+            viewModel.escolhidoDaLista(it)
+            onMedicamentoRecebido()
+        }
     }
     LaunchedEffect(uiState.terminado) {
         if (uiState.terminado) navController.popBackStack()
@@ -134,6 +146,8 @@ fun MedicamentoFormView(
         uiState = uiState,
         onLerCaixa = { lerCaixa() },
         onTirarCodigo = { viewModel.esquecerCodigo() },
+        onEscolherDaLista = { navController.navigate(Screen.Medicamentos.route) },
+        onVerFicha = { navController.navigate(Screen.MedicamentoDetail.route.replace("{codigo}", Uri.encode(it))) },
         onNome = { viewModel.updateNome(it) },
         onDose = { viewModel.updateDose(it) },
         onFrequencia = { viewModel.escolherFrequencia(it) },
@@ -158,6 +172,8 @@ fun MedicamentoFormContent(
     uiState : MedicamentoFormViewState = MedicamentoFormViewState(),
     onLerCaixa: () -> Unit = {},
     onTirarCodigo: () -> Unit = {},
+    onEscolherDaLista: () -> Unit = {},
+    onVerFicha: (String) -> Unit = {},
     onNome: (String) -> Unit = {},
     onDose: (String) -> Unit = {},
     onFrequencia: (Int) -> Unit = {},
@@ -182,7 +198,16 @@ fun MedicamentoFormContent(
             .padding(horizontal = 20.dp)
             .padding(top = 8.dp, bottom = 28.dp)
     ) {
-        LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo)
+        LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo, onVerFicha = onVerFicha)
+        if (uiState.codigo == null) {
+            MyLinkRow(
+                modifier = Modifier.padding(top = 14.dp),
+                titulo = "Escolher da lista",
+                subtitulo = "Procurar pelo nome",
+                icon = R.drawable.ic_search,
+                onClick = onEscolherDaLista
+            )
+        }
         Spacer(modifier = Modifier.size(18.dp))
         Campo(
             rotulo = "Nome do medicamento",
@@ -518,7 +543,8 @@ fun Chip(
 fun LerCaixa(
     uiState : MedicamentoFormViewState,
     onLer : () -> Unit,
-    onTirar : () -> Unit
+    onTirar : () -> Unit,
+    onVerFicha : (String) -> Unit = {}
 ){
     val caixa = uiState.caixa
     if (caixa == null && uiState.codigo == null) {
@@ -552,6 +578,7 @@ fun LerCaixa(
         }
         return
     }
+    val daLista = caixa == null && uiState.noCatalogo == true
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -561,14 +588,14 @@ fun LerCaixa(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painter = painterResource(R.drawable.ic_scan), contentDescription = null,
+            Icon(painter = painterResource(if (daLista) R.drawable.ic_pill else R.drawable.ic_scan), contentDescription = null,
                 tint = UlsGreenDark, modifier = Modifier.size(24.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Código da caixa", style = MaterialTheme.typography.titleLarge)
+            Text(if (daLista) "Escolhido da lista" else "Código da caixa", style = MaterialTheme.typography.titleLarge)
         }
         val estado = when (uiState.noCatalogo) {
             null -> if (caixa == null) "Guardado com este medicamento." else "A procurar na lista de medicamentos…"
-            true -> "Encontrado na lista de medicamentos. Confirme o nome em baixo."
+            true -> if (daLista) "Confirme o nome em baixo." else "Encontrado na lista de medicamentos. Confirme o nome em baixo."
             false -> "Ainda não está na lista de medicamentos da ULS+. Escreva o nome que vem na caixa."
         }
         Text(estado, style = MaterialTheme.typography.bodyLarge)
@@ -586,12 +613,18 @@ fun LerCaixa(
                     .padding(10.dp)
             )
         }
+        // ROADMAP M4.3: a ficha com «para que serve» e os cuidados
+        if (uiState.codigo != null && uiState.noCatalogo != false && (caixa == null || uiState.noCatalogo == true)) {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onVerFicha(uiState.codigo) }) {
+                Text("Ver para que serve", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onLer) {
-                Text("Ler outra vez", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+                Text(if (daLista) "Ler a caixa" else "Ler outra vez", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
             }
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onTirar) {
-                Text("Tirar o código", style = MaterialTheme.typography.titleMedium, color = UlsTextSecondary)
+                Text(if (daLista) "Tirar" else "Tirar o código", style = MaterialTheme.typography.titleMedium, color = UlsTextSecondary)
             }
         }
     }

@@ -77,6 +77,14 @@ class MedicamentoRepositoryTest {
     }
 
     @Test
+    fun lista_trazTodasAsFichas() = runBlocking {
+        guardar(mapOf("nome" to "Medicamento A"))
+        val result = withTimeout(20_000) { repository.fetchMedicamentos().first { it !is ResultWrapper.Loading } }
+        assertTrue(result.message, result is ResultWrapper.Success)
+        assertEquals("Medicamento A", result.data?.firstOrNull { it.codigo == codigo }?.nome)
+    }
+
+    @Test
     fun codigoDesconhecido_devolveNull() {
         assertNull(procurar("$codigo-nao-existe"))
     }

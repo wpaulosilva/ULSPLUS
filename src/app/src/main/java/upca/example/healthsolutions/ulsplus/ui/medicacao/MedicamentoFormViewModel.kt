@@ -168,6 +168,12 @@ class MedicamentoFormViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    // ROADMAP M4.3: escolhido em «Escolher da lista»
+    fun escolhidoDaLista(codigo : String){
+        _uiState.value = _uiState.value.copy(codigo = codigo, caixa = null, noCatalogo = null, avisoLeitura = null, error = null)
+        procurarNoCatalogo(listOf(codigo))
+    }
+
     fun esquecerCodigo(){
         _uiState.value = _uiState.value.copy(codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null)
     }

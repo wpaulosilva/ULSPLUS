@@ -126,6 +126,15 @@ class BotoesAcessiveisTest {
             noticia = upca.example.healthsolutions.ulsplus.models.Noticia(id = "1", titulo = "Título da notícia", texto = "Texto da notícia.",
                 publicadaEm = agora, link = "https://www.ulsbe.min-saude.pt/")))
     }
+    private val medicamento = upca.example.healthsolutions.ulsplus.models.Medicamento(codigo = "1", nome = "Medicamento A", dosagem = "500 mg", forma = "Comprimido",
+        substanciasAtivas = listOf("Substância X"), indicacoes = "Texto.", fonte = "Demonstração", fonteUrl = "https://exemplo.pt")
+    @Test fun medicamentos() = ecra("medicamentos") {
+        upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentosContent(uiState = upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentosViewState(
+            medicamentos = upca.example.healthsolutions.ulsplus.ui.medicamentos.agruparMedicamentos(listOf(medicamento))))
+    }
+    @Test fun medicamento() = ecra("medicamento") {
+        upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentoDetailContent(uiState = upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentoDetailViewState(medicamento = medicamento), escolher = true)
+    }
     @Test fun consultas() = ecra("consultas") { upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasContent() }
     @Test fun contactos() = ecra("contactos") { upca.example.healthsolutions.ulsplus.ui.contactos.ContactosContent() }
     @Test fun literacia() = ecra("literacia") { upca.example.healthsolutions.ulsplus.ui.literacia.LiteraciaContent() }
