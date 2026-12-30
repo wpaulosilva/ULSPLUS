@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -55,8 +56,13 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.Screen
+import upca.example.healthsolutions.ulsplus.models.Noticia
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiaViewRow
+import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasEstado
+import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasViewModel
+import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasViewState
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsCardBorder
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
@@ -76,16 +82,30 @@ fun AjudaView(
 ){
     val viewModel : AjudaViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
+    val noticiasViewModel : NoticiasViewModel = hiltViewModel()
+    val noticiasState by noticiasViewModel.uiState.collectAsState()
     val speaker = rememberSpeaker()
+
+    LaunchedEffect(Unit) {
+        noticiasViewModel.fetchNoticias()
+    }
 
     AjudaContent(
         modifier = modifier,
         uiState = uiState,
+        noticiasState = noticiasState,
         onPesquisa = { viewModel.updatePesquisa(it) },
         onCategoria = { viewModel.updateCategoria(it) },
         onToggle = { viewModel.toggleTopico(it) },
         onOuvir = { speaker.speak("${it.titulo}. ${it.resposta}") },
-        onContactos = { navController.navigate(Screen.Contactos.route) }
+        onContactos = { navController.navigate(Screen.Contactos.route) },
+        onNoticia = { noticia ->
+            navController.navigate(
+                Screen.NoticiaDetail.route.replace("{noticiaId}", noticia.id)
+            )
+        },
+        onNoticias = { navController.navigate(Screen.Noticias.route) },
+        onTentarOutraVez = { noticiasViewModel.fetchNoticias() }
     )
 }
 
@@ -93,11 +113,15 @@ fun AjudaView(
 fun AjudaContent(
     modifier: Modifier = Modifier,
     uiState: AjudaViewState = AjudaViewState(),
+    noticiasState: NoticiasViewState = NoticiasViewState(),
     onPesquisa: (String) -> Unit = {},
     onCategoria: (String) -> Unit = {},
     onToggle: (String) -> Unit = {},
     onOuvir: (TopicoAjuda) -> Unit = {},
-    onContactos: () -> Unit = {}
+    onContactos: () -> Unit = {},
+    onNoticia: (Noticia) -> Unit = {},
+    onNoticias: () -> Unit = {},
+    onTentarOutraVez: () -> Unit = {}
 ){
     Column(
         modifier = modifier
@@ -260,6 +284,37 @@ fun AjudaContent(
             color = UlsPlaceholder,
             modifier = Modifier.padding(top = 16.dp)
         )
+
+        // ROADMAP M2.5: as 2 notícias mais recentes (Figura 18 da proposta)
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 20.dp),
+            thickness = 2.dp,
+            color = UlsInputBorder
+        )
+        Text("Notícias da ULSBE",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 13.dp)
+        )
+        if (noticiasState.noticias.isEmpty()) {
+            NoticiasEstado(
+                uiState = noticiasState,
+                onTentarOutraVez = onTentarOutraVez
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                noticiasState.noticias.take(2).forEach { noticia ->
+                    NoticiaViewRow(
+                        noticia = noticia,
+                        onClick = { onNoticia(noticia) }
+                    )
+                }
+                MyLinkRow(
+                    titulo = "Ver todas as notícias",
+                    subtitulo = "Site oficial da ULSBE",
+                    onClick = onNoticias
+                )
+            }
+        }
     }
 }
 

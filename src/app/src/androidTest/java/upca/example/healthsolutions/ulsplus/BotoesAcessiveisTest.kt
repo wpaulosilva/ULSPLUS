@@ -117,6 +117,15 @@ class BotoesAcessiveisTest {
 
     @Test fun boasVindas() = ecra("boasvindas") { upca.example.healthsolutions.ulsplus.ui.welcome.WelcomeView() }
     @Test fun ajuda() = ecra("ajuda") { upca.example.healthsolutions.ulsplus.ui.ajuda.AjudaContent() }
+    @Test fun noticias() = ecra("noticias") {
+        upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasContent(uiState = upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasViewState(
+            noticias = listOf(upca.example.healthsolutions.ulsplus.models.Noticia(id = "1", titulo = "Título da notícia", publicadaEm = agora))))
+    }
+    @Test fun noticia() = ecra("noticia") {
+        upca.example.healthsolutions.ulsplus.ui.noticias.NoticiaDetailContent(uiState = upca.example.healthsolutions.ulsplus.ui.noticias.NoticiaDetailViewState(
+            noticia = upca.example.healthsolutions.ulsplus.models.Noticia(id = "1", titulo = "Título da notícia", texto = "Texto da notícia.",
+                publicadaEm = agora, link = "https://www.ulsbe.min-saude.pt/")))
+    }
     @Test fun consultas() = ecra("consultas") { upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasContent() }
     @Test fun contactos() = ecra("contactos") { upca.example.healthsolutions.ulsplus.ui.contactos.ContactosContent() }
     @Test fun literacia() = ecra("literacia") { upca.example.healthsolutions.ulsplus.ui.literacia.LiteraciaContent() }

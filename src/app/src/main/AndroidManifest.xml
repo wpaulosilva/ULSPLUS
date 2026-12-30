@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- ROADMAP M2.5: notícias da ULSBE -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- ROADMAP M6.1: lembretes de toma -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

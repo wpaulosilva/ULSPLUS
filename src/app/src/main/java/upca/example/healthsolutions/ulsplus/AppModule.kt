@@ -6,6 +6,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
 @Module
@@ -22,5 +23,10 @@ object AppModule {
     @Provides
     @Singleton
     fun auth() : FirebaseAuth = FirebaseAuth.getInstance()
+
+    // ROADMAP M2.5: pedidos HTTP (notícias da ULSBE)
+    @Provides
+    @Singleton
+    fun okHttpClient() : OkHttpClient = OkHttpClient()
 
 }

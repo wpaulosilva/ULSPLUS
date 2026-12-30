@@ -59,6 +59,8 @@ import upca.example.healthsolutions.ulsplus.ui.components.MyBottomBar
 import upca.example.healthsolutions.ulsplus.ui.components.MyTopBar
 import upca.example.healthsolutions.ulsplus.ui.inicio.InicioView
 import upca.example.healthsolutions.ulsplus.ui.login.LoginView
+import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiaDetailView
+import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasView
 import upca.example.healthsolutions.ulsplus.ui.register.RegisterView
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsInicioBackground
@@ -215,6 +217,29 @@ class MainActivity : ComponentActivity() {
                             topBarActions = {}
                             backgroundColor = UlsInicioBackground
                             LiteraciaView()
+                        }
+                        composable(route = Screen.Noticias.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Notícias da ULSBE"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            NoticiasView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.NoticiaDetail.route) { backStateEntry ->
+                            val noticiaId = backStateEntry.arguments?.getString("noticiaId")!!
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Notícia"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            NoticiaDetailView(
+                                noticiaId = noticiaId
+                            )
                         }
                         composable(route = Screen.Contactos.route) {
                             showTopBar = true
@@ -391,6 +416,8 @@ sealed class Screen(val route: String) {
     object Ajuda : Screen("ajuda")
     object Consultas : Screen("consultas")
     object Literacia : Screen("literacia")
+    object Noticias : Screen("noticias")
+    object NoticiaDetail : Screen("noticias/{noticiaId}")
     object Contactos : Screen("contactos")
     object Perfil : Screen("perfil")
     object Perguntas : Screen("perguntas")
