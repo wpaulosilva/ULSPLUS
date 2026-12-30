@@ -22,11 +22,11 @@ private val tamanhoFixo = mapOf(
     "00" to 18, "01" to 14, "02" to 14,
     "11" to 6, "12" to 6, "13" to 6, "15" to 6, "16" to 6, "17" to 6, "20" to 2
 )
-private val variaveis = listOf("714", "10", "21", "240", "30")
+private val variaveis = listOf("714", "10", "21")
 
 fun lerCodigoCaixa(lido : String?) : CodigoCaixa? {
     if (lido.isNullOrBlank()) return null
-    val campos = if (lido.contains('(')) lerComParenteses(lido) else lerSemParenteses(lido) ?: return null
+    val campos = if (lido.trimStart().startsWith('(')) lerComParenteses(lido) else lerSemParenteses(lido) ?: return null
     val c = CodigoCaixa(
         gtin = campos["01"]?.takeIf { it.length == 14 && it.all(Char::isDigit) },
         validade = campos["17"]?.takeIf { it.length == 6 && it.all(Char::isDigit) },
@@ -55,10 +55,12 @@ private fun lerSemParenteses(bruto : String) : Map<String, String>? {
             t = t.substring(fim).trimStart(GS)
             continue
         }
-        val ai = variaveis.firstOrNull { t.startsWith(it) } ?: break // AI desconhecido: pára aqui
-        val resto = t.substring(ai.length)
+        if (!t.take(2).all(Char::isDigit)) break   // não é GS1
+        // um campo que não usamos (ex.: 240 ou o número nacional de outro país) salta-se até ao separador
+        val ai = variaveis.firstOrNull { t.startsWith(it) }
+        val resto = t.substring(ai?.length ?: 0)
         val fim = resto.indexOf(GS).let { if (it < 0) resto.length else it }
-        campos[ai] = resto.substring(0, fim)
+        if (ai != null && fim > 0) campos[ai] = resto.substring(0, fim)
         t = resto.substring(fim).trimStart(GS)
     }
     return campos.ifEmpty { null }

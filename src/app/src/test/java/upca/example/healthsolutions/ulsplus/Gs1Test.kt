@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
 import upca.example.healthsolutions.ulsplus.ui.medicacao.lerCodigoCaixa
 import upca.example.healthsolutions.ulsplus.ui.medicacao.textoValidade
 import upca.example.healthsolutions.ulsplus.ui.medicacao.validadePassou
@@ -36,6 +37,29 @@ class Gs1Test {
         val legivel = lerCodigoCaixa("(01)05601234567890(17)271231(10)L-7")!!
         assertEquals("05601234567890", legivel.gtin)
         assertEquals("L-7", legivel.lote)
+    }
+
+    @Test
+    fun camposDesconhecidos_eParentesesNaSerie() {
+        // o 712 é o número nacional de outro país: salta-se, sem perder o que vem depois
+        val c = lerCodigoCaixa("${gs}0105601234567890" + "712999$gs" + "240X$gs" + "21A(1)B$gs" + "7141234567$gs" + "17271231")!!
+        assertEquals("05601234567890", c.gtin)
+        assertEquals("A(1)B", c.serie)
+        assertEquals("1234567", c.nacional)
+        assertEquals("271231", c.validade)
+    }
+
+    @Test
+    fun lerOutraCaixa_naoFicaComONomeDaAnterior() {
+        val a = lerCodigoCaixa("0105601234567890")!!
+        val b = lerCodigoCaixa("0105601234567883")!!
+        val escrito = MedicamentoFormViewState(nome = "Medicamento A").comCaixa(a)
+        assertEquals("Medicamento A", escrito.nome)               // o que o utente já tinha escrito fica
+        assertEquals("Medicamento A", escrito.comCaixa(a).nome)   // a mesma caixa outra vez
+        // o catálogo trocou o GTIN pelo número nacional, mas a caixa é a mesma
+        assertEquals("Medicamento A", escrito.copy(codigo = "1234567").comCaixa(a).nome)
+        assertEquals("", escrito.comCaixa(b).nome)
+        assertEquals("05601234567883", escrito.comCaixa(b).codigo)
     }
 
     @Test

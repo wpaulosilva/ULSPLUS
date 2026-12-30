@@ -21,7 +21,8 @@ import javax.inject.Inject
 
 const val NOVA_MEDICACAO = "nova"
 const val AVISO_CODIGO_INVALIDO = "Este código não parece ser o de um medicamento. Procure o quadrado pequeno na caixa ou escreva o nome."
-const val AVISO_SEM_LEITOR = "Não foi possível abrir a câmara. Pode escrever o nome do medicamento."
+const val AVISO_SEM_LEITOR = "Não foi possível abrir o leitor. Veja se tem internet e tente outra vez, ou escreva o nome do medicamento."
+const val AVISO_SEM_AUTORIZACAO = "O telemóvel não deixa o leitor usar a câmara. Pode escrever o nome do medicamento."
 
 data class MedicamentoFormViewState(
     val id : String? = null,
@@ -63,6 +64,16 @@ data class MedicamentoFormViewState(
         dataFim = fim?.let { Timestamp(it) },
         suspensa = suspensa
     )
+
+    // ROADMAP M4.4: se já havia o código de outra caixa, o nome era o dessa e não pode ficar com o código novo
+    fun comCaixa(nova : CodigoCaixa) : MedicamentoFormViewState = copy(
+        caixa = nova,
+        codigo = nova.codigos.first(),
+        nome = if (codigo == null || codigo in nova.codigos || nova.gtin != null && nova.gtin == caixa?.gtin) nome else "",
+        noCatalogo = null,
+        avisoLeitura = null,
+        error = null
+    )
 }
 
 // ROADMAP M5.1: adicionar, editar e apagar um medicamento
@@ -80,6 +91,7 @@ class MedicamentoFormViewModel @Inject constructor(
 
     private var aberto = false
     private var leitura : Job? = null
+    private var pesquisa : Job? = null
     // a lista do utente, para ver se o medicamento já lá está (ROADMAP M5.2)
     private var lista : List<Medicacao> = emptyList()
 
@@ -126,33 +138,33 @@ class MedicamentoFormViewModel @Inject constructor(
     fun codigoLido(lido : String?){
         val caixa = lerCodigoCaixa(lido)
         if (caixa == null) {
-            _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_CODIGO_INVALIDO, caixa = null, noCatalogo = null)
+            _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_CODIGO_INVALIDO)
             return
         }
-        _uiState.value = _uiState.value.copy(caixa = caixa, codigo = caixa.codigos.first(),
-            noCatalogo = null, avisoLeitura = null, error = null)
+        _uiState.value = _uiState.value.comCaixa(caixa)
         procurarNoCatalogo(caixa.codigos)
     }
 
-    fun erroLeitura(){
-        _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_SEM_LEITOR)
+    fun erroLeitura(semAutorizacao : Boolean = false){
+        _uiState.value = _uiState.value.copy(avisoLeitura = if (semAutorizacao) AVISO_SEM_AUTORIZACAO else AVISO_SEM_LEITOR)
     }
 
     // ROADMAP M4.5: procura o código no catálogo (primeiro o nacional, depois o GTIN)
     private fun procurarNoCatalogo(codigos : List<String>){
         val codigo = codigos.firstOrNull() ?: return
-        var job : Job? = null
-        job = medicamentoRepository.fetchMedicamento(codigo).onEach { resultWrapper ->
+        // a resposta de uma caixa anterior já não interessa
+        pesquisa?.cancel()
+        pesquisa = medicamentoRepository.fetchMedicamento(codigo).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Loading -> {}
                 is ResultWrapper.Error -> {
                     _uiState.value = _uiState.value.copy(noCatalogo = false)
-                    job?.cancel()
+                    pesquisa?.cancel()
                 }
                 is ResultWrapper.Success -> {
                     val m = resultWrapper.data
                     if (m == null && codigos.size > 1) {
-                        job?.cancel(); procurarNoCatalogo(codigos.drop(1)); return@onEach
+                        procurarNoCatalogo(codigos.drop(1)); return@onEach
                     }
                     val estado = _uiState.value
                     _uiState.value = if (m == null) estado.copy(noCatalogo = false)
@@ -162,7 +174,7 @@ class MedicamentoFormViewModel @Inject constructor(
                         codigo = m.codigo ?: codigo,
                         nome = listOfNotNull(m.nome, m.dosagem).joinToString(" ").ifBlank { estado.nome }
                     )
-                    job?.cancel()
+                    pesquisa?.cancel()
                 }
             }
         }.launchIn(viewModelScope)
@@ -175,6 +187,7 @@ class MedicamentoFormViewModel @Inject constructor(
     }
 
     fun esquecerCodigo(){
+        pesquisa?.cancel()
         _uiState.value = _uiState.value.copy(codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null)
     }
 

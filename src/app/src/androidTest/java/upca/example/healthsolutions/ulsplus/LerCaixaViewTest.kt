@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import upca.example.healthsolutions.ulsplus.ui.medicacao.AVISO_CODIGO_INVALIDO
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormContent
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
 import upca.example.healthsolutions.ulsplus.ui.medicacao.lerCodigoCaixa
@@ -29,6 +30,16 @@ class LerCaixaViewTest {
         }
         composeTestRule.onNodeWithText("Ler o código da caixa").performClick()
         assertEquals(true, leu)
+    }
+
+    @Test
+    fun leituraInvalida_avisaMesmoComUmCodigoGuardado() {
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                MedicamentoFormContent(uiState = MedicamentoFormViewState(id = "1", nome = "Medicamento A", codigo = "1234567", avisoLeitura = AVISO_CODIGO_INVALIDO))
+            }
+        }
+        composeTestRule.onNodeWithText(AVISO_CODIGO_INVALIDO, useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

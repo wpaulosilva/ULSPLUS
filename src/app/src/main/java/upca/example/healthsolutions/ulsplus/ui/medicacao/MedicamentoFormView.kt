@@ -131,13 +131,19 @@ fun MedicamentoFormView(
     fun lerCaixa(){
         val opcoes = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX)
+            .enableAutoZoom()   // o quadrado da caixa é muito pequeno
             .build()
         GmsBarcodeScanning.getClient(context, opcoes).startScan()
             .addOnSuccessListener { viewModel.codigoLido(it.rawValue) }
             // fechar o leitor sem ler nada não é erro (no X dá «cancelado»; com o botão Voltar dá INTERNAL)
             .addOnFailureListener { e ->
                 val codigo = (e as? MlKitException)?.errorCode
-                if (codigo != MlKitException.CANCELLED && codigo != MlKitException.INTERNAL) viewModel.erroLeitura()
+                when (codigo) {
+                    MlKitException.CANCELLED, MlKitException.CODE_SCANNER_CANCELLED, MlKitException.INTERNAL,
+                    MlKitException.CODE_SCANNER_TASK_IN_PROGRESS -> {}   // o último: tocou duas vezes no botão
+                    MlKitException.CODE_SCANNER_CAMERA_PERMISSION_NOT_GRANTED -> viewModel.erroLeitura(semAutorizacao = true)
+                    else -> viewModel.erroLeitura()
+                }
             }
     }
 
@@ -559,23 +565,12 @@ fun LerCaixa(
             Spacer(modifier = Modifier.width(10.dp))
             Text("Ler o código da caixa", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
         }
-        Text("Aponte a câmara ao quadrado pequeno impresso na caixa. Também pode escrever o nome.",
+        Text("Ponha o quadrado pequeno da caixa todo dentro da moldura da câmara. Também pode escrever o nome.",
             style = MaterialTheme.typography.bodyMedium,
             color = UlsTextSecondary,
             modifier = Modifier.padding(top = 8.dp)
         )
-        uiState.avisoLeitura?.let {
-            Text(it,
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color(0xFFB83932),
-                modifier = Modifier
-                    .padding(top = 10.dp)
-                    .fillMaxWidth()
-                    .background(Color(0xFFFBE5E1), RoundedCornerShape(14.dp))
-                    .padding(12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite }
-            )
-        }
+        uiState.avisoLeitura?.let { AvisoLeitura(it) }
         return
     }
     val daLista = caixa == null && uiState.noCatalogo == true
@@ -613,6 +608,7 @@ fun LerCaixa(
                     .padding(10.dp)
             )
         }
+        uiState.avisoLeitura?.let { AvisoLeitura(it) }
         // ROADMAP M4.3: a ficha com «para que serve» e os cuidados
         if (uiState.codigo != null && uiState.noCatalogo != false && (caixa == null || uiState.noCatalogo == true)) {
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onVerFicha(uiState.codigo) }) {
@@ -628,6 +624,22 @@ fun LerCaixa(
             }
         }
     }
+}
+
+@Composable
+private fun AvisoLeitura(
+    texto : String
+){
+    Text(texto,
+        style = MaterialTheme.typography.bodyLarge,
+        color = Color(0xFFB83932),
+        modifier = Modifier
+            .padding(top = 10.dp)
+            .fillMaxWidth()
+            .background(Color(0xFFFBE5E1), RoundedCornerShape(14.dp))
+            .padding(12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    )
 }
 
 @Preview(showBackground = true, widthDp = 393, heightDp = 852)
