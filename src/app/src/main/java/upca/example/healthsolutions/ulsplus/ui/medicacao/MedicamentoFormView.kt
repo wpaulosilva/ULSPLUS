@@ -250,6 +250,13 @@ fun MedicamentoFormContent(
             erro = uiState.error == ERRO_SEM_NOME,
             onValor = onNome
         )
+        if (uiState.substanciaPorVerificar) {
+            Text(AVISO_SUBSTANCIA_POR_VERIFICAR,
+                style = MaterialTheme.typography.bodyLarge,
+                color = UlsTextSecondary,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
         Spacer(modifier = Modifier.size(14.dp))
         Campo(
             rotulo = "Dose",

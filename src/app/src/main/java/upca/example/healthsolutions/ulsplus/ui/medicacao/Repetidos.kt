@@ -35,6 +35,9 @@ fun medicamentoRepetido(nova : Medicacao, lista : List<Medicacao>) : Medicacao? 
     }
 }
 
+const val AVISO_SUBSTANCIA_POR_VERIFICAR = "Substância ativa ainda não verificada. " +
+    "Escolha da lista ou leia a caixa para sabermos se já toma outro com a mesma substância."
+
 fun textoAvisoRepetido(outra : Medicacao, nova : Medicacao? = null) : String {
     val nomeOutra = outra.nome?.trim().orEmpty().ifBlank { "este medicamento" }
     val comuns = nova?.let { substanciasEmComum(outra.substanciasAtivas, it.substanciasAtivas) }.orEmpty()

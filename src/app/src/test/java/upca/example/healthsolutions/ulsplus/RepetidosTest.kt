@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
 import upca.example.healthsolutions.ulsplus.ui.medicacao.medicamentoRepetido
 import upca.example.healthsolutions.ulsplus.ui.medicacao.nomeParaComparar
 import upca.example.healthsolutions.ulsplus.ui.medicacao.substanciasEmComum
@@ -89,5 +90,13 @@ class RepetidosTest {
     fun semSubstancias_comparaSoONome() {
         assertNull(medicamentoRepetido(Medicacao(nome = "Marca G"), comSubstancia))
         assertTrue(textoAvisoRepetido(comSubstancia[0], Medicacao(nome = "marca a")).startsWith("Já tem «Marca A 500 mg»"))
+    }
+
+    @Test
+    fun semSubstancias_ficaPorVerificar() {
+        assertTrue(MedicamentoFormViewState(nome = "Marca A").substanciaPorVerificar)
+        assertTrue(!MedicamentoFormViewState(nome = "").substanciaPorVerificar)
+        assertTrue(!MedicamentoFormViewState(nome = "Marca A", substancias = listOf("Substância X")).substanciaPorVerificar)
+        assertTrue(!MedicamentoFormViewState(nome = "Marca A", aConsultar = true).substanciaPorVerificar)
     }
 }

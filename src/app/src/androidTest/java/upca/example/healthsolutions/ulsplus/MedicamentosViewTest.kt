@@ -140,4 +140,14 @@ class MedicamentosViewTest {
         }
         composeTestRule.onNodeWithText("ainda não tem ficha", substring = true).assertIsDisplayed()
     }
+
+    // ROADMAP M5.2: nome escrito à mão avisa que a substância não foi verificada
+    @Test
+    fun formulario_nomeEscritoAMao_avisaQueASubstanciaNaoFoiVerificada() {
+        var estado by mutableStateOf(MedicamentoFormViewState(nome = "Medicamento A"))
+        composeTestRule.setContent { ULSPLUSTheme { MedicamentoFormContent(uiState = estado) } }
+        composeTestRule.onNodeWithText("Substância ativa ainda não verificada", substring = true).assertIsDisplayed()
+        estado = estado.copy(substancias = listOf("Substância X"))
+        composeTestRule.onNodeWithText("Substância ativa ainda não verificada", substring = true).assertDoesNotExist()
+    }
 }

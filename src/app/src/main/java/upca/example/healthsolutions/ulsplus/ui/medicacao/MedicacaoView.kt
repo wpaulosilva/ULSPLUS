@@ -114,13 +114,8 @@ fun MedicacaoView(
         onAdicionar = { navController.navigate(Screen.MedicacaoEditar.route.replace("{id}", NOVA_MEDICACAO)) },
         onAbrir = { navController.navigate(Screen.MedicacaoEditar.route.replace("{id}", it.id ?: NOVA_MEDICACAO)) },
         onHistorico = { navController.navigate(Screen.MedicacaoHistorico.route) },
-        onPartilhar = {
-            val envio = Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "A minha medicação")
-                .putExtra(Intent.EXTRA_TEXT, textoPartilha(uiState.medicacoes))
-            context.startActivity(Intent.createChooser(envio, "Partilhar a minha medicação"))
-        },
+        // ROADMAP M5.5: em PDF (com o texto junto, para as aplicações que não abrem PDF)
+        onPartilhar = { partilharMedicacao(context, uiState.medicacoes) },
         onTomeiAgora = { viewModel.pedirTomei(it) },
         onConfirmarTomei = { viewModel.tomeiAgora() },
         onCancelarTomei = { viewModel.pedirTomei(null) },

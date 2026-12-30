@@ -58,10 +58,10 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 ## M5 — Medicação e histórico
 
 - [ ] **M5.1 · P0 · RF03, RF05, RF29** Adicionar, editar, pausar, remover, ajustar dias, dose e horários, fim de tratamento e «Só se precisar». Testar alterações nos alarmes e tomas futuras, incluindo tratamentos terminados.
-- [ ] **M5.2 · P0 · RF08** Hoje o alerta compara código ou nome normalizado. Cruzar as substâncias ativas das fichas, incluindo associações e marcas diferentes. Exibir «Ainda não verificado» quando faltarem dados, repetir com rede e testar um medicamento com dois princípios ativos. Em curso: a medicação guarda as substâncias ativas da ficha escolhida e o aviso compara-as, incluindo associações e marcas diferentes. Falta «Ainda não verificado» e o teste com caixas reais.
+- [ ] **M5.2 · P0 · RF08** Hoje o alerta compara código ou nome normalizado. Cruzar as substâncias ativas das fichas, incluindo associações e marcas diferentes. Exibir «Ainda não verificado» quando faltarem dados, repetir com rede e testar um medicamento com dois princípios ativos. Em curso: a medicação guarda as substâncias ativas da ficha escolhida e o aviso compara-as, incluindo associações e marcas diferentes. Um nome escrito à mão mostra «Substância ativa ainda não verificada». Falta o teste com caixas reais.
 - [ ] **M5.3 · P0 · RF07, RF10** Próxima toma, histórico de sete dias, confirmação e registos pontuais. Testar a passagem da meia-noite, renovação de tomas para além de sete dias, confirmação única e prazo desde a primeira notificação.
 - [ ] **M5.4 · P0 · RF27, RNF04, RNF08** Firestore e cache local. Validar escrita sem rede, conflitos, troca de dispositivo, recuperação de dados e reagendamento. Testar falhas de gravação e saída da conta.
-- [ ] **M5.5 · P1 · RF28** Partilha atual em texto. Gerar PDF da lista, abrir e partilhar por escolha do utente, com teste de leitura e privacidade.
+- [ ] **M5.5 · P1 · RF28** Partilha atual em texto. Gerar PDF da lista, abrir e partilhar por escolha do utente, com teste de leitura e privacidade. Em curso: «Partilhar a lista» cria um PDF A4 na cache da app, com nome, dose, horário e substância ativa, e junta o texto para as aplicações que não abrem PDF. Falta abrir o PDF num Android físico e confirmar a leitura com TalkBack.
 
 ## M6 — Lembretes
 
@@ -87,6 +87,6 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M10 — Validação e entrega
 
-- [ ] **M10.1 · P0 · RNF03, RNF07** A suite local passou 82 testes unitários Android e 16 do importador. Executar os testes instrumentados e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
+- [ ] **M10.1 · P0 · RNF03, RNF07** Em 30/12/2026 passaram 93 testes unitários Android, 23 dos importadores e 172 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
 - [ ] **M10.2 · P0 · RF30, RNF06, RNF09** A app pede nova autenticação e elimina documentos, subcoleções e conta. Testar limpeza local, interrupção e retoma, alarmes, acesso de um segundo utente, região UE, App Check e revisão de segurança.
 - [ ] **M10.3 · P1 · RNF01, RNF10** Documentar os resultados, declaração de acessibilidade, versões, titularidade e entrega de código, conteúdos, serviços e contas à ULSBE.

@@ -69,6 +69,10 @@ data class MedicamentoFormViewState(
     val editar : Boolean
         get() = id != null
 
+    // ROADMAP M5.2: sem as substâncias da ficha, o aviso de repetido só compara o nome
+    val substanciaPorVerificar : Boolean
+        get() = nome.isNotBlank() && substancias.isEmpty() && !aConsultar
+
     fun paraMedicacao() : Medicacao = (original ?: Medicacao()).copy(
         id = id,
         codigoMedicamento = codigo,
