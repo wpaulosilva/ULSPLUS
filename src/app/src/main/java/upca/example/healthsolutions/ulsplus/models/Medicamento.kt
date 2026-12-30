@@ -5,10 +5,14 @@ import com.google.firebase.Timestamp
 // ROADMAP M4.1: ficha de uma apresentação de um medicamento (medicamentos/{codigo}, só de leitura na app).
 // O significado de cada campo e o formato para o importador (M4.2) estão em docs/MODELO_MEDICAMENTO.md.
 data class Medicamento (
-    // id do documento: número de registo nacional da apresentação, o (714) da caixa
+    // id do documento: número de registo nacional da apresentação, o (714) da caixa,
+    // ou o número europeu («EU-1-11-691-001») enquanto ninguém confirmar a caixa portuguesa
     var codigo : String? = null,
     // GTIN da caixa, o (01), sempre com 14 algarismos; a mesma apresentação pode ter mais do que um
     var gtins : List<String> = emptyList(),
+    // ROADMAP M4.2: número da autorização europeia e se já foi confirmada numa caixa portuguesa
+    var numeroUe : String? = null,
+    var apresentacaoPt : Boolean = false,
     var nome : String? = null,
     var substanciasAtivas : List<String> = emptyList(),
     var forma : String? = null,

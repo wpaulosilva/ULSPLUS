@@ -1,0 +1,8 @@
+# documentos descarregados da EMA
+cache/
+__pycache__/
+.venv/
+# chaves do Firebase: NUNCA enviar
+*chave*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json

@@ -43,7 +43,7 @@ class MedicamentoRepositoryTest {
     fun peloCodigoNacional_leTodosOsCampos() {
         val data = Timestamp(Date(1_798_000_000_000L))
         guardar(mapOf(
-            "gtins" to listOf(gtin1), "nome" to "Medicamento A", "substanciasAtivas" to listOf("Substância X", "Substância Y"),
+            "gtins" to listOf(gtin1), "numeroUe" to "EU/1/00/000/001", "apresentacaoPt" to true, "nome" to "Medicamento A", "substanciasAtivas" to listOf("Substância X", "Substância Y"),
             "forma" to "Comprimido", "dosagem" to "500 mg", "apresentacao" to "20 comprimidos", "laboratorio" to "Laboratório",
             "indicacoes" to "Para que serve", "comoTomar" to "Como se toma", "precaucoes" to "Cuidados",
             "explicacaoSimples" to "Explicação", "verificado" to true,
@@ -51,7 +51,7 @@ class MedicamentoRepositoryTest {
         ))
         assertEquals(
             Medicamento(
-                codigo = codigo, gtins = listOf(gtin1), nome = "Medicamento A",
+                codigo = codigo, gtins = listOf(gtin1), numeroUe = "EU/1/00/000/001", apresentacaoPt = true, nome = "Medicamento A",
                 substanciasAtivas = listOf("Substância X", "Substância Y"), forma = "Comprimido", dosagem = "500 mg",
                 apresentacao = "20 comprimidos", laboratorio = "Laboratório", indicacoes = "Para que serve",
                 comoTomar = "Como se toma", precaucoes = "Cuidados", explicacaoSimples = "Explicação", verificado = true,
@@ -73,7 +73,7 @@ class MedicamentoRepositoryTest {
         guardar(mapOf("nome" to "Medicamento A"))
         val medicamento = procurar(codigo)!!
         assertTrue(medicamento.gtins.isEmpty() && medicamento.substanciasAtivas.isEmpty())
-        assertFalse(medicamento.verificado)
+        assertFalse(medicamento.verificado || medicamento.apresentacaoPt)
     }
 
     @Test

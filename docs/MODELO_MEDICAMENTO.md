@@ -19,8 +19,10 @@ Um documento é **uma apresentação** (nome + dosagem + forma + tamanho da caix
 
 | Campo | Tipo | Obrigatório | Significado |
 |---|---|---|---|
-| id do documento (`codigo`) | texto | sim | Número de registo nacional da apresentação, o `(714)` da caixa. Só os algarismos |
+| id do documento (`codigo`) | texto | sim | Número de registo nacional da apresentação, o `(714)` da caixa. Só os algarismos. Enquanto a caixa portuguesa não estiver confirmada, é o número europeu com `-` (`EU-1-11-691-001`) |
 | `gtins` | lista de texto | sim, pode ser vazia | GTIN da caixa, o `(01)`. **Sempre 14 algarismos**: um EAN de 13 leva um `0` à esquerda |
+| `numeroUe` | texto | não | Número da autorização europeia, como vem na caixa (`EU/1/11/691/001`) |
+| `apresentacaoPt` | sim/não | sim | `true` se alguém confirmou esta caixa em Portugal. `false` = dados da EMA; **a apresentação pode não se vender em Portugal** |
 | `nome` | texto | sim | Nome comercial, sem a dosagem |
 | `substanciasAtivas` | lista de texto | sim | Uma entrada por substância, com o nome em português (usado no aviso de repetição, M5.2) |
 | `forma` | texto | sim | Comprimido, xarope, ... |
@@ -48,12 +50,13 @@ Isto resolve a dúvida da M4.5 (NN ou GTIN no id): há caixas sem `(714)` e uma 
 
 ## Exemplo (dados inventados)
 
-O importador (M4.2) gera uma lista com este formato e converte `atualizadoEm` para Timestamp ao enviar.
+O importador (M4.2, em [`dados/medicamentos`](../dados/medicamentos/README.md)) gera uma lista com este formato e converte `atualizadoEm` para Timestamp ao enviar.
 
 ```json
 {
   "codigo": "0000001",
   "gtins": ["00000000000017"],
+  "apresentacaoPt": true,
   "nome": "Medicamento A",
   "substanciasAtivas": ["Substância X"],
   "forma": "Comprimido",
@@ -67,5 +70,5 @@ O importador (M4.2) gera uma lista com este formato e converte `atualizadoEm` pa
 
 ## Por decidir
 
-- Fonte e condições de reutilização dos dados (M4.2).
+- Pedir ou não autorização ao Infarmed para usar o Infomed (a EMA já permite, ver a M4.2).
 - Quem na ULSBE revê as explicações simples.

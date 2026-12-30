@@ -1,0 +1,23 @@
+# Medicamentos a importar da EMA, com o nome comercial tal como está no site da EMA.
+# Lista de demonstração: a equipa e a ULSBE escolhem os que interessam.
+Aprovel
+CoAprovel
+Micardis
+Entresto
+Eliquis
+Xarelto
+Pradaxa
+Lixiana
+Plavix
+Januvia
+Janumet
+Jardiance
+Forxiga
+Trajenta
+Ebixa
+Exelon
+Azilect
+Keppra
+Lyrica
+Cymbalta
+Fosavance
