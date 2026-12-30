@@ -42,15 +42,15 @@ Quando falta informação, o campo não se preenche. **Nunca inventar indicaçõ
 
 ## Identificar uma caixa (M4.5 e M4.6)
 
-**Hoje** — A app procura no Firestore pelo número nacional e depois pelo GTIN. A fotografia com reconhecimento de texto e a Cloud Function ainda estão por implementar.
+**M4.5** — A app envia o número nacional à função `consultarMedicamento` e apresenta o resultado no formulário. A equipa confirmou a leitura do DataMatrix e a introdução manual do NN num Android físico com a função local. A publicação e a validação sem USB estão pendentes em M4.5a. A leitura de texto da fotografia pertence à M4.6.
 
-**Pesquisa prevista** — A equipa recebeu uma resposta positiva do CIMI. Confirmar os usos abrangidos em [M4.0](../ROADMAP.md#m4--catálogo-e-identificação) e consultar primeiro o [Infomed](https://extranet.infarmed.pt/INFOMED-fo/pesquisa-avancada.xhtml) por Cloud Function. A extração automática da página depende do âmbito confirmado.
+**Pesquisa** — A equipa recebeu uma resposta positiva do CIMI. Confirmar os usos abrangidos em [M4.0](../ROADMAP.md#m4--catálogo-e-identificação) antes de publicar a consulta à [pesquisa avançada do Infomed](https://extranet.infarmed.pt/INFOMED-fo/pesquisa-avancada.xhtml). A tabela devolve o nome, a substância ativa, a forma, a dosagem e o titular da autorização. A app usa o NN pesquisado para identificar a apresentação. Os campos ausentes ficam vazios.
 
 1. Ler a caixa no telemóvel. Enviar apenas os campos necessários à consulta. A fotografia, o número de série, o lote, a validade e a medicação do utente ficam fora do pedido.
 2. Usar o número de registo nacional introduzido pelo utente ou lido no campo `(714)` do DataMatrix. Se só houver o GTIN `(01)`, procurar uma correspondência confirmada com o número nacional. O formulário não tem campo GTIN. Sem correspondência, pedir o número nacional ou ler o texto da caixa.
 3. Na fotografia, procurar o número de registo ou combinar nome, dosagem e forma farmacêutica. Mostrar os candidatos e pedir ao utente que confirme a apresentação. Se houver dúvidas, permitir seleção manual.
 4. Se a consulta remota falhar, faltar ligação ou não houver resultados, pesquisar no catálogo Firestore e na sua cache. Identificar a fonte da ficha apresentada. Se a cache estiver vazia, indicar que a pesquisa ficou por concluir.
-5. Se faltar uma identificação segura, permitir a entrada manual com o estado «Ainda não verificado». Repetir a consulta pendente quando a ligação voltar e rever o alerta de substância repetida (M5.2).
+5. Se faltar uma identificação segura, permitir a entrada manual. Enquanto o formulário estiver aberto, repetir a consulta pendente quando a ligação voltar. A revisão do alerta por substância ativa pertence à M5.2.
 
 Os resultados de pesquisa identificam o medicamento. As explicações em linguagem simples continuam sujeitas a revisão pela ULSBE. Se faltar um campo, deixá-lo vazio.
 

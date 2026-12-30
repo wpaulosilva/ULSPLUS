@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,9 +23,18 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "FUNCOES_LOCAIS", "false")
     }
 
     buildTypes {
+        debug {
+            val localProperties = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+                .asText.map { text ->
+                    Properties().apply { load(text.reader()) }.getProperty("ulsFuncoesLocais", "false")
+                }
+            val local = providers.gradleProperty("ulsFuncoesLocais").orElse(localProperties).getOrElse("false") == "true"
+            buildConfigField("boolean", "FUNCOES_LOCAIS", local.toString())
+        }
         create("demo") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".demo"
@@ -41,6 +52,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -66,6 +78,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-functions")
     // ROADMAP M4.4: leitor de códigos da Google (ML Kit), abre a câmara sem pedir autorização à app
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 

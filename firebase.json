@@ -1,4 +1,12 @@
 {
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22"
+  },
+  "emulators": {
+    "functions": { "host": "127.0.0.1", "port": 5001 },
+    "ui": { "enabled": false }
+  },
   "firestore": {
     "rules": "firebase/firestore.rules",
     "location": "europe-west1"

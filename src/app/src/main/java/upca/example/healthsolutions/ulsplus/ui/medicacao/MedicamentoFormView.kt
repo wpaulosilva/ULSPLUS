@@ -44,6 +44,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import upca.example.healthsolutions.ulsplus.ui.components.rememberTemInternet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +101,10 @@ fun MedicamentoFormView(
     val viewModel : MedicamentoFormViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val ligado = rememberTemInternet()
+    LaunchedEffect(ligado) {
+        if (ligado) viewModel.repetirConsultaPendente()
+    }
 
     LaunchedEffect(medicacaoId) {
         viewModel.abrir(medicacaoId)
@@ -155,6 +164,7 @@ fun MedicamentoFormView(
         modifier = modifier,
         uiState = uiState,
         onLerCaixa = { lerCaixa() },
+        onPesquisarNumero = viewModel::pesquisarNumero,
         onTirarCodigo = { viewModel.esquecerCodigo() },
         onEscolherDaLista = { navController.navigate(Screen.Medicamentos.route) },
         onVerFicha = { navController.navigate(Screen.MedicamentoDetail.route.replace("{codigo}", Uri.encode(it))) },
@@ -181,6 +191,7 @@ fun MedicamentoFormContent(
     modifier: Modifier = Modifier,
     uiState : MedicamentoFormViewState = MedicamentoFormViewState(),
     onLerCaixa: () -> Unit = {},
+    onPesquisarNumero: (String) -> Unit = {},
     onTirarCodigo: () -> Unit = {},
     onEscolherDaLista: () -> Unit = {},
     onVerFicha: (String) -> Unit = {},
@@ -200,6 +211,7 @@ fun MedicamentoFormContent(
     onPedirApagar: (Boolean) -> Unit = {},
     onApagar: () -> Unit = {}
 ){
+    var confirmarCaixa by remember(uiState.ficha) { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -208,7 +220,8 @@ fun MedicamentoFormContent(
             .padding(horizontal = 20.dp)
             .padding(top = 8.dp, bottom = 28.dp)
     ) {
-        LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo, onVerFicha = onVerFicha)
+        LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo, onVerFicha = onVerFicha,
+            onPesquisarNumero = onPesquisarNumero)
         if (uiState.codigo == null) {
             MyLinkRow(
                 modifier = Modifier.padding(top = 14.dp),
@@ -417,10 +430,12 @@ fun MedicamentoFormContent(
                 .padding(top = 18.dp)
                 .fillMaxWidth()
                 .heightIn(min = 62.dp),
-            enabled = !uiState.isLoading,
+            enabled = !uiState.isLoading && !uiState.aConsultar,
             shape = RoundedCornerShape(19.dp),
             colors = ButtonDefaults.buttonColors(containerColor = UlsGreen, contentColor = Color.White),
-            onClick = onGuardar
+            onClick = {
+                if (uiState.ficha != null) confirmarCaixa = true else onGuardar()
+            }
         ) {
             Icon(painter = painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(24.dp))
             Spacer(modifier = Modifier.width(10.dp))
@@ -447,6 +462,26 @@ fun MedicamentoFormContent(
             color = UlsTextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp).fillMaxWidth()
+        )
+    }
+
+    if (confirmarCaixa) {
+        AlertDialog(
+            onDismissRequest = { confirmarCaixa = false },
+            title = { Text("É este o medicamento da caixa?") },
+            text = {
+                Text(listOfNotNull(uiState.nome, uiState.ficha?.forma, uiState.caixa?.nacional?.let { "NN $it" })
+                    .filter { it.isNotBlank() }.joinToString("\n"), style = MaterialTheme.typography.bodyLarge)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarCaixa = false
+                    onGuardar()
+                }) { Text("Confirmar", style = MaterialTheme.typography.titleMedium) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarCaixa = false }) { Text("Voltar", style = MaterialTheme.typography.titleMedium) }
+            }
         )
     }
 
@@ -554,9 +589,45 @@ fun LerCaixa(
     uiState : MedicamentoFormViewState,
     onLer : () -> Unit,
     onTirar : () -> Unit,
-    onVerFicha : (String) -> Unit = {}
+    onVerFicha : (String) -> Unit = {},
+    onPesquisarNumero : (String) -> Unit = {}
 ){
     val caixa = uiState.caixa
+    var pedirNumero by rememberSaveable { mutableStateOf(false) }
+    if (pedirNumero) {
+        var numero by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { pedirNumero = false },
+            title = { Text("Número de registo (NN)") },
+            text = {
+                Column {
+                    Campo("Número de registo", numero, "7 algarismos", false, KeyboardType.Number) {
+                        if (it.length <= 7 && it.all { c -> c in '0'..'9' }) numero = it
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    enabled = numeroRegisto(numero) != null,
+                    onClick = {
+                        pedirNumero = false
+                        onPesquisarNumero(numero)
+                    }
+                ) { Text("Pesquisar") }
+            },
+            dismissButton = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { pedirNumero = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+    if (uiState.codigo == null || caixa != null && !uiState.aConsultar && uiState.noCatalogo != true) {
+        TextButton(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = { pedirNumero = true }) {
+            Text("Escrever o número de registo (NN)", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)
+        }
+    }
     if (caixa == null && uiState.codigo == null) {
         OutlinedButton(
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
@@ -592,16 +663,27 @@ fun LerCaixa(
             Spacer(modifier = Modifier.width(8.dp))
             Text(if (daLista) "Escolhido da lista" else "Código da caixa", style = MaterialTheme.typography.titleLarge)
         }
+        caixa?.nacional?.let { Text("NN $it", style = MaterialTheme.typography.bodyLarge) }
         val estado = when (uiState.noCatalogo) {
             null -> when {
                 uiState.avisoLeitura != null -> "Ainda não verificado"
+                uiState.aConsultar && caixa?.nacional != null -> "A consultar o Infomed…"
+                uiState.aConsultar -> "A procurar na lista de medicamentos…"
                 caixa == null -> "Guardado com este medicamento."
                 else -> "A procurar na lista de medicamentos…"
             }
-            true -> if (daLista) "Confirme o nome em baixo." else "Encontrado na lista de medicamentos. Confirme o nome em baixo."
+            true -> "Confirme o medicamento na caixa antes de guardar."
             false -> "Ainda não está na lista de medicamentos da ULS+. Escreva o nome que vem na caixa."
         }
         Text(estado, style = MaterialTheme.typography.bodyLarge)
+        uiState.ficha?.let { ficha ->
+            Text(uiState.nome, style = MaterialTheme.typography.titleMedium)
+            ficha.forma?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            if (ficha.substanciasAtivas.isNotEmpty()) {
+                Text(ficha.substanciasAtivas.joinToString(" + "), style = MaterialTheme.typography.bodyLarge)
+            }
+            Text(ficha.fonte ?: "Catálogo ULS+", style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary)
+        }
         caixa?.lote?.let { Text("Lote: $it", style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary) }
         textoValidade(caixa?.validade)?.let {
             Text("Validade: $it", style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary)
@@ -618,7 +700,8 @@ fun LerCaixa(
         }
         uiState.avisoLeitura?.let { AvisoLeitura(it) }
         // ROADMAP M4.3: a ficha com «para que serve» e os cuidados
-        if (uiState.codigo != null && uiState.avisoLeitura == null && uiState.noCatalogo != false &&
+        if (uiState.codigo != null && !uiState.aConsultar && !uiState.doInfomed &&
+            uiState.avisoLeitura == null && uiState.noCatalogo != false &&
             (caixa == null || uiState.noCatalogo == true)) {
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onVerFicha(uiState.codigo) }) {
                 Text("Ver para que serve", style = MaterialTheme.typography.titleMedium, color = UlsGreenDark)

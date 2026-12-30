@@ -4,6 +4,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,6 +33,21 @@ class LerCaixaViewTest {
         }
         composeTestRule.onNodeWithText("Ler o código da caixa").performClick()
         assertEquals(true, leu)
+    }
+
+    @Test
+    fun numeroManual_soPesquisaComSeteAlgarismos() {
+        var numero: String? = null
+        composeTestRule.setContent {
+            ULSPLUSTheme { MedicamentoFormContent(onPesquisarNumero = { numero = it }) }
+        }
+        composeTestRule.onNodeWithText("Escrever o número de registo (NN)").performClick()
+        val campo = composeTestRule.onNodeWithContentDescription("Número de registo")
+        campo.performTextInput("385458")
+        composeTestRule.onNodeWithText("Pesquisar").assertIsNotEnabled()
+        campo.performTextInput("5")
+        composeTestRule.onNodeWithText("Pesquisar").performClick()
+        assertEquals("3854585", numero)
     }
 
     @Test

@@ -11,9 +11,12 @@ data class CodigoCaixa(
 ) {
     val valido : Boolean get() = gtin != null || nacional != null
 
-    // para procurar no catálogo: primeiro o nacional, depois o GTIN
+    // O NN é texto para preservar zeros à esquerda.
     val codigos : List<String> get() = listOfNotNull(nacional, gtin)
 }
+
+fun numeroRegisto(valor: String): String? =
+    valor.trim().takeIf { it.length == 7 && it.all { c -> c in '0'..'9' } }
 
 private const val GS = '\u001D'
 
@@ -40,7 +43,7 @@ fun lerCodigoCaixa(lido : String?) : CodigoCaixa? {
         validade = campos["17"]?.takeIf { it.length == 6 && it.all(Char::isDigit) },
         lote = campos["10"],
         serie = campos["21"],
-        nacional = campos["714"]
+        nacional = campos["714"]?.let(::numeroRegisto)
     )
     return c.takeIf { it.valido }
 }

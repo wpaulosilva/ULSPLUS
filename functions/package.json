@@ -1,0 +1,10 @@
+{
+  "name": "ulsplus-functions",
+  "private": true,
+  "engines": { "node": "22" },
+  "dependencies": {
+    "cheerio": "^1.1.2",
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^6.6.0"
+  }
+}

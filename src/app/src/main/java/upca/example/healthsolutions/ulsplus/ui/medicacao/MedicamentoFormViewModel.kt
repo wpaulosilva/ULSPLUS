@@ -4,6 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import com.google.firebase.firestore.FirebaseFirestoreException
+import upca.example.healthsolutions.ulsplus.models.Medicamento
+import upca.example.healthsolutions.ulsplus.repositories.ConsultaCaixa
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.nomeComDosagem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -43,6 +49,10 @@ data class MedicamentoFormViewState(
     val codigo : String? = null,
     val caixa : CodigoCaixa? = null,
     val noCatalogo : Boolean? = null,
+    val ficha : Medicamento? = null,
+    val doInfomed : Boolean = false,
+    val aConsultar : Boolean = false,
+    val consultaPendente : Boolean = false,
     val avisoLeitura : String? = null,
     // ROADMAP M5.2: o medicamento da lista que parece ser o mesmo (pede confirmação antes de guardar)
     val avisoRepetido : String? = null,
@@ -71,6 +81,10 @@ data class MedicamentoFormViewState(
         codigo = nova.codigos.first(),
         nome = if (codigo == null || codigo in nova.codigos || nova.gtin != null && nova.gtin == caixa?.gtin) nome else "",
         noCatalogo = null,
+        ficha = null,
+        doInfomed = false,
+        aConsultar = true,
+        consultaPendente = false,
         avisoLeitura = null,
         error = null
     )
@@ -141,63 +155,77 @@ class MedicamentoFormViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_CODIGO_INVALIDO)
             return
         }
-        _uiState.value = _uiState.value.comCaixa(caixa)
-        procurarNoCatalogo(caixa.codigos)
+        consultarCaixa(caixa)
     }
 
     fun erroLeitura(semAutorizacao : Boolean = false){
         _uiState.value = _uiState.value.copy(avisoLeitura = if (semAutorizacao) AVISO_SEM_AUTORIZACAO else AVISO_SEM_LEITOR)
     }
 
-    // ROADMAP M4.5: procura o código no catálogo (primeiro o nacional, depois o GTIN)
-    private fun procurarNoCatalogo(codigos : List<String>){
-        val codigo = codigos.firstOrNull() ?: return
-        // a resposta de uma caixa anterior já não interessa
+    fun pesquisarNumero(valor: String) {
+        val numero = numeroRegisto(valor) ?: return
+        consultarCaixa(CodigoCaixa(nacional = numero))
+    }
+
+    fun repetirConsultaPendente() {
+        val estado = _uiState.value
+        if (estado.consultaPendente && !estado.aConsultar) estado.caixa?.let(::consultarCaixa)
+    }
+
+    private fun consultarCaixa(caixa: CodigoCaixa) {
         pesquisa?.cancel()
-        pesquisa = medicamentoRepository.fetchMedicamento(codigo).onEach { resultWrapper ->
-            when(resultWrapper){
-                is ResultWrapper.Loading -> {}
-                is ResultWrapper.Error -> {
-                    _uiState.value = _uiState.value.copy(
-                        noCatalogo = null,
-                        avisoLeitura = "Não foi possível consultar a lista. Verifique a ligação ou escreva o nome da caixa."
-                    )
-                    pesquisa?.cancel()
-                }
-                is ResultWrapper.Success -> {
-                    val m = resultWrapper.data
-                    if (m == null && codigos.size > 1) {
-                        procurarNoCatalogo(codigos.drop(1)); return@onEach
-                    }
-                    val estado = _uiState.value
-                    _uiState.value = if (m == null) estado.copy(noCatalogo = false)
-                    else estado.copy(
-                        noCatalogo = true,
-                        avisoLeitura = null,
-                        // ROADMAP M4.1: guarda sempre o número nacional, mesmo que a caixa só tenha o GTIN
-                        codigo = m.codigo ?: codigo,
-                        nome = listOfNotNull(m.nome, m.dosagem).joinToString(" ").ifBlank { estado.nome }
-                    )
-                    pesquisa?.cancel()
-                }
+        _uiState.value = _uiState.value.comCaixa(caixa)
+        pesquisa = viewModelScope.launch {
+            val resultado = try {
+                medicamentoRepository.identificarCaixa(caixa.nacional, caixa.gtin)
+            } catch (e: FirebaseFirestoreException) {
+                ConsultaCaixa(null, falhou = true)
             }
-        }.launchIn(viewModelScope)
+            val estado = _uiState.value
+            val ficha = resultado.medicamento
+            _uiState.value = estado.copy(
+                aConsultar = false,
+                consultaPendente = resultado.falhou,
+                ficha = ficha,
+                doInfomed = resultado.doInfomed,
+                noCatalogo = if (ficha == null && resultado.falhou) null else ficha != null,
+                codigo = ficha?.codigo ?: estado.codigo,
+                nome = ficha?.let(::nomeComDosagem)?.ifBlank { estado.nome } ?: estado.nome,
+                avisoLeitura = if (ficha == null && resultado.falhou)
+                    "Não foi possível concluir a pesquisa. Verifique a ligação ou escreva o nome da caixa."
+                else null
+            )
+        }
     }
 
     // ROADMAP M4.3: escolhido em «Escolher da lista»
     fun escolhidoDaLista(codigo : String){
-        _uiState.value = _uiState.value.copy(codigo = codigo, caixa = null, noCatalogo = null, avisoLeitura = null, error = null)
-        procurarNoCatalogo(listOf(codigo))
+        esquecerCodigo()
+        _uiState.value = _uiState.value.copy(codigo = codigo, aConsultar = true, error = null)
+        pesquisa = viewModelScope.launch {
+            val resultado = medicamentoRepository.fetchMedicamento(codigo).first { it !is ResultWrapper.Loading }
+            val ficha = resultado.data
+            _uiState.value = _uiState.value.copy(
+                aConsultar = false,
+                noCatalogo = ficha != null,
+                nome = ficha?.let(::nomeComDosagem) ?: _uiState.value.nome,
+                avisoLeitura = if (resultado is ResultWrapper.Error) "Não foi possível consultar a lista." else null
+            )
+        }
     }
 
     fun esquecerCodigo(){
         pesquisa?.cancel()
-        _uiState.value = _uiState.value.copy(codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null)
+        _uiState.value = _uiState.value.copy(
+            codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null,
+            ficha = null, doInfomed = false, aConsultar = false, consultaPendente = false
+        )
     }
 
     fun updateNome(nome : String){
         // Um nome editado manualmente pode identificar outro medicamento.
-        if (_uiState.value.codigo != null && _uiState.value.noCatalogo != false) esquecerCodigo()
+        val estado = _uiState.value
+        if (estado.codigo != null && (estado.noCatalogo != false || estado.consultaPendente)) esquecerCodigo()
         _uiState.value = _uiState.value.copy(nome = nome, error = null)
     }
     fun updateDose(dose : String){ _uiState.value = _uiState.value.copy(dose = dose, error = null) }
