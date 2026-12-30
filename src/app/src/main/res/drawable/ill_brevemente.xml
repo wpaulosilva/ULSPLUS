@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ilustração «Brevemente»: relógio com estrelas, no estilo das ilustrações da app (viewBox 120x90) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="90dp"
+    android:viewportWidth="120"
+    android:viewportHeight="90">
+    <path
+        android:pathData="M60 17a28 28 0 1 1 0 56a28 28 0 1 1 0-56Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#08773F"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M60 29v16l11 7"
+        android:strokeColor="#08773F"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M97 12l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z"
+        android:fillColor="#F2A33A" />
+    <path
+        android:pathData="M22 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"
+        android:fillColor="#E86A4F" />
+    <path
+        android:pathData="M100 62l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5Z"
+        android:fillColor="#08773F" />
+</vector>

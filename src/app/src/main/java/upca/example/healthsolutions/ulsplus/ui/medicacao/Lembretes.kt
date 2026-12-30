@@ -1,0 +1,167 @@
+package upca.example.healthsolutions.ulsplus.ui.medicacao
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.google.firebase.auth.FirebaseAuth
+import dagger.hilt.android.qualifiers.ApplicationContext
+import upca.example.healthsolutions.ulsplus.MainActivity
+import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.models.Medicacao
+import java.util.Calendar
+import javax.inject.Inject
+
+// ROADMAP M6.1: lembretes locais (AlarmManager + notificação). Cada medicação tem um alarme
+// para a próxima toma; quando toca, o recetor marca logo o alarme seguinte.
+class Lembretes @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
+    fun agendar(medicacao : Medicacao) = agendar(context, medicacao)
+    fun cancelar(medicacaoId : String) = cancelar(context, medicacaoId)
+    fun agendarTodas(medicacoes : List<Medicacao>) = medicacoes.forEach { agendar(context, it) }
+    fun podeNotificar() : Boolean = podeNotificar(context)
+    fun horaExata() : Boolean = horaExata(context)
+
+    companion object {
+        const val CANAL = "lembretes"
+        const val ACAO_TOCAR = "upca.ulsplus.lembrete.TOCAR"
+        const val ACAO_TOMEI = "upca.ulsplus.lembrete.TOMEI"
+        const val ACAO_ADIAR = "upca.ulsplus.lembrete.ADIAR"
+        const val EXTRA_ADIAMENTOS = "adiamentos"
+        const val EXTRA_ID = "id"
+        const val EXTRA_NOME = "nome"
+        const val EXTRA_DOSE = "dose"
+        const val EXTRA_HORARIOS = "horarios"
+        const val EXTRA_DIAS = "dias"
+        const val EXTRA_QUANDO = "quando"
+        const val EXTRA_UID = "uid"
+        // ROADMAP M6.1: a notificação abre o ecrã onde se confirma a toma
+        const val EXTRA_ABRIR = "abrir"
+        const val ABRIR_HISTORICO = "historico"
+        const val MINUTOS_ADIAR = 10
+
+        fun podeNotificar(context: Context) : Boolean =
+            Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+        // ROADMAP M6.1/M6.3: no Android 12+ a hora exata precisa de autorização; sem ela o
+        // Android pode atrasar o alarme (no emulador, até ~10 minutos)
+        fun horaExata(context: Context) : Boolean =
+            Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+        fun agendar(context: Context, m : Medicacao) {
+            val id = m.id ?: return
+            cancelar(context, id)
+            val quando = proximaToma(m, Calendar.getInstance()) ?: return
+            marcarAlarme(context, intentDaMedicacao(context, m, quando.timeInMillis), quando.timeInMillis, codigo(id))
+        }
+
+        // adiar: alarme só desta vez, com outro código para não apagar o alarme seguinte
+        fun adiar(context: Context, base : Intent) {
+            val daqui = System.currentTimeMillis() + MINUTOS_ADIAR * 60_000L
+            val intent = Intent(base).setClass(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR)
+                .putExtra(EXTRA_QUANDO, base.getLongExtra(EXTRA_QUANDO, daqui))
+                .putExtra("adiado", true)
+                .putExtra(EXTRA_ADIAMENTOS, base.getIntExtra(EXTRA_ADIAMENTOS, 0) + 1)
+            marcarAlarme(context, intent, daqui, codigo(base.getStringExtra(EXTRA_ID) ?: "") + 1)
+        }
+
+        fun cancelar(context: Context, id : String) {
+            val am = context.getSystemService(AlarmManager::class.java)
+            listOf(codigo(id), codigo(id) + 1).forEach { c ->
+                PendingIntent.getBroadcast(context, c, Intent(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR),
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it) }
+            }
+            NotificationManagerCompat.from(context).cancel(codigo(id))
+        }
+
+        // o lembrete é desta conta? (lembretes antigos, sem uid, contam como sendo)
+        fun eDaConta(intent : Intent, uid : String) : Boolean =
+            intent.getStringExtra(EXTRA_UID).let { it == null || it == uid }
+
+        fun codigo(id : String) : Int = (id.hashCode() and 0x0FFFFFFF) * 2
+
+        fun intentDaMedicacao(context: Context, m : Medicacao, quando : Long) : Intent =
+            Intent(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR)
+                .putExtra(EXTRA_ID, m.id)
+                .putExtra(EXTRA_NOME, m.nome)
+                .putExtra(EXTRA_DOSE, m.dose)
+                .putExtra(EXTRA_HORARIOS, m.horarios.toTypedArray())
+                .putExtra(EXTRA_DIAS, m.diasSemana)
+                .putExtra(EXTRA_QUANDO, quando)
+                // de quem é o lembrete: se outra pessoa entrar neste telemóvel, não vê a medicação
+                .putExtra(EXTRA_UID, FirebaseAuth.getInstance().currentUser?.uid)
+
+        fun medicacaoDoIntent(intent : Intent) : Medicacao = Medicacao(
+            id = intent.getStringExtra(EXTRA_ID),
+            nome = intent.getStringExtra(EXTRA_NOME),
+            dose = intent.getStringExtra(EXTRA_DOSE),
+            horarios = intent.getStringArrayExtra(EXTRA_HORARIOS)?.toList() ?: emptyList(),
+            diasSemana = intent.getStringExtra(EXTRA_DIAS)
+        )
+
+        private fun marcarAlarme(context: Context, intent : Intent, quando : Long, codigo : Int) {
+            val am = context.getSystemService(AlarmManager::class.java)
+            val pi = PendingIntent.getBroadcast(context, codigo, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            // hora exata quando o Android deixa; senão pode tocar uns minutos depois
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, pi)
+            }
+        }
+
+        fun mostrarNotificacao(context: Context, intent : Intent) {
+            if (!podeNotificar(context)) return
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(
+                NotificationChannel(CANAL, "Lembretes da medicação", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Avisa à hora de tomar os medicamentos"
+                }
+            )
+            val id = intent.getStringExtra(EXTRA_ID) ?: return
+            val nome = intent.getStringExtra(EXTRA_NOME) ?: "o seu medicamento"
+            val dose = intent.getStringExtra(EXTRA_DOSE).orEmpty()
+            val quando = Calendar.getInstance().apply { timeInMillis = intent.getLongExtra(EXTRA_QUANDO, System.currentTimeMillis()) }
+            val h = hora(quando.get(Calendar.HOUR_OF_DAY), quando.get(Calendar.MINUTE))
+
+            fun acao(acao : String, extra : Int) = PendingIntent.getBroadcast(context, codigo(id) + extra,
+                Intent(intent).setClass(context, LembreteReceiver::class.java).setAction(acao),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+            val abrir = PendingIntent.getActivity(context, codigo(id),
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(EXTRA_ABRIR, ABRIR_HISTORICO),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+            val adiamentos = intent.getIntExtra(EXTRA_ADIAMENTOS, 0)
+            val builder = NotificationCompat.Builder(context, CANAL)
+                .setSmallIcon(R.drawable.ic_pill)
+                .setContentTitle("Hora da medicação · $h")
+                .setContentText(textoLembrete(nome, dose, adiamentos))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setContentIntent(abrir)
+                .setAutoCancel(true)
+                .addAction(R.drawable.ic_check, "Tomei", acao(ACAO_TOMEI, 3))
+            // ROADMAP M6.2: depois de MAX_ADIAMENTOS já não se pode adiar
+            if (podeAdiar(adiamentos)) builder.addAction(R.drawable.ic_clock, "Adiar $MINUTOS_ADIAR minutos", acao(ACAO_ADIAR, 5))
+            val notificacao = builder.build()
+            try {
+                NotificationManagerCompat.from(context).notify(codigo(id), notificacao)
+            } catch (e: SecurityException) {
+                // a permissão foi tirada entretanto: não há nada a mostrar
+            }
+        }
+    }
+}

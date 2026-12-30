@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ilustração do protótipo Figma (viewBox 120x90, sem o círculo de fundo, que é desenhado em Compose) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="90dp"
+    android:viewportWidth="120"
+    android:viewportHeight="90">
+    <path
+        android:pathData="M30 66h60M45 66l6-30h18l6 30"
+        android:strokeColor="#086B73"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M45 36h30L68 20H52Z"
+        android:fillColor="#F6C945"
+        android:strokeColor="#8B6900"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M74 24a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z"
+        android:fillColor="#FFF0B4" />
+    <path
+        android:pathData="M84 11v-5M97 24h5M93 15l4-4"
+        android:strokeColor="#D59D00"
+        android:strokeWidth="3" />
+</vector>
