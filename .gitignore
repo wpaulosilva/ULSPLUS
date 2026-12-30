@@ -45,3 +45,7 @@ desktop.ini
 
 # Ficheiros temporários do Office
 ~$*
+
+# Firebase CLI
+firebase-debug.log
+.firebase/
