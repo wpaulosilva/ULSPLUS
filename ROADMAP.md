@@ -7,7 +7,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 ## M0 — Uma aplicação em main
 
 - [x] **M0.1a · P0** Integrar as cinco histórias, manter o relatório atualizado e resolver a sobreposição de login e regras. Gerar APK e compilar testes. Histórico e decisões na auditoria.
-- [ ] **M0.1 · P0** A pessoa responsável pela integração testa o [APK](docs/TESTAR.md) num Android, confirma os fluxos do guião, regista o modelo, versão e resultado na tarefa e coordena a atualização dos quatro clones. Confirmar que cada colega recuperou alterações locais antes de fechar a tarefa.
+- [ ] **[M0.1 · P0](docs/M0.1.md)** A pessoa responsável pela integração testa o [APK](docs/TESTAR.md) num Android, confirma os fluxos do guião, regista o modelo, versão e resultado na tarefa e coordena a atualização dos quatro clones. Confirmar que cada colega recuperou alterações locais antes de fechar a tarefa.
 - [ ] **M0.2 · P0** Repetir o build a partir de um clone limpo. Confirmar a variante debug com a configuração privada de teste e a demo com os emuladores.
 - [ ] **M0.3 · P0** Regras locais validadas com duas contas e catálogo de leitura. Rever os documentos antigos de `users`, testar a migração e validar as regras no projeto de teste antes da publicação autorizada.
 - [ ] **M0.4 · P0** Há tema, componentes, navegação e quatro separadores. Comparar cada percurso com as páginas do Figma em telemóvel e tablet e corrigir diferenças.
