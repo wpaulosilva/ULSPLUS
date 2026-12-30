@@ -26,6 +26,15 @@ fun palavrasParaPesquisar(texto : String) : List<String> =
         .split(Regex("[\\s/;()+]+|,(?!\\d)"))
         .filter { it.isNotBlank() }
 
+// ROADMAP M4.3: o catálogo é grande; só se pesquisa no Firestore a partir de 2 letras
+const val LETRAS_PARA_PESQUISAR = 2
+
+// o mesmo texto que o importador guarda em nomePesquisa e substanciaPesquisa
+fun textoParaPesquisar(texto : String) : String = palavrasParaPesquisar(texto).joinToString(" ")
+
+fun podePesquisar(pesquisa : String) : Boolean =
+    (palavrasParaPesquisar(pesquisa).firstOrNull()?.length ?: 0) >= LETRAS_PARA_PESQUISAR
+
 // O catálogo tem uma ficha por tamanho de caixa; na lista só interessa o nome, a dosagem e a forma.
 // Fica a ficha de uma caixa portuguesa, se houver.
 fun agruparMedicamentos(lista : List<Medicamento>) : List<ResultadoPesquisa> {

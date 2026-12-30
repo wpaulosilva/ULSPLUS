@@ -59,6 +59,8 @@ data class MedicamentoFormViewState(
     val avisoLeitura : String? = null,
     val textoFoto: TextoCaixa? = null,
     val candidatos: List<Medicamento> = emptyList(),
+    // ROADMAP M5.2: substâncias ativas da ficha escolhida, para o aviso de repetido
+    val substancias : List<String> = emptyList(),
     // ROADMAP M5.2: o medicamento da lista que parece ser o mesmo (pede confirmação antes de guardar)
     val avisoRepetido : String? = null,
     // campos do modelo que este ecrã não mostra (para não se perderem ao editar)
@@ -77,7 +79,8 @@ data class MedicamentoFormViewState(
         seNecessario = seNecessario,
         dataInicio = original?.dataInicio ?: Timestamp(Date()),
         dataFim = fim?.let { Timestamp(it) },
-        suspensa = suspensa
+        suspensa = suspensa,
+        substanciasAtivas = substancias
     )
 
     // ROADMAP M4.4: se já havia o código de outra caixa, o nome era o dessa e não pode ficar com o código novo
@@ -93,6 +96,7 @@ data class MedicamentoFormViewState(
         avisoLeitura = null,
         textoFoto = null,
         candidatos = emptyList(),
+        substancias = emptyList(),
         error = null
     )
 }
@@ -147,6 +151,7 @@ class MedicamentoFormViewModel @Inject constructor(
                         fim = m.dataFim?.toDate(),
                         suspensa = m.suspensa,
                         codigo = m.codigoMedicamento,
+                        substancias = m.substanciasAtivas,
                         original = m
                     )
                     leitura?.cancel()   // só precisamos de ler uma vez
@@ -233,6 +238,7 @@ class MedicamentoFormViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             ficha = ficha,
             codigo = ficha.codigo,
+            substancias = ficha.substanciasAtivas,
             nome = nomeComDosagem(ficha),
             noCatalogo = true,
             doInfomed = ficha.codigo == null,
@@ -260,6 +266,7 @@ class MedicamentoFormViewModel @Inject constructor(
                 aConsultar = false,
                 consultaPendente = resultado.falhou,
                 ficha = ficha,
+                substancias = ficha?.substanciasAtivas.orEmpty(),
                 doInfomed = resultado.doInfomed,
                 noCatalogo = if (ficha == null && resultado.falhou) null else ficha != null,
                 codigo = ficha?.codigo ?: estado.codigo,
@@ -281,6 +288,7 @@ class MedicamentoFormViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 aConsultar = false,
                 noCatalogo = ficha != null,
+                substancias = ficha?.substanciasAtivas.orEmpty(),
                 nome = ficha?.let(::nomeComDosagem) ?: _uiState.value.nome,
                 avisoLeitura = if (resultado is ResultWrapper.Error) "Não foi possível consultar a lista." else null
             )
@@ -292,7 +300,7 @@ class MedicamentoFormViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             codigo = null, caixa = null, noCatalogo = null, avisoLeitura = null,
             ficha = null, doInfomed = false, aConsultar = false, consultaPendente = false,
-            textoFoto = null, candidatos = emptyList()
+            textoFoto = null, candidatos = emptyList(), substancias = emptyList()
         )
     }
 
@@ -352,7 +360,7 @@ class MedicamentoFormViewModel @Inject constructor(
         }
         val repetido = medicamentoRepetido(medicacao, lista)
         if (repetido != null && !mesmoRepetido) {
-            _uiState.value = _uiState.value.copy(avisoRepetido = textoAvisoRepetido(repetido))
+            _uiState.value = _uiState.value.copy(avisoRepetido = textoAvisoRepetido(repetido, medicacao))
             return
         }
         _uiState.value = _uiState.value.copy(avisoRepetido = null)

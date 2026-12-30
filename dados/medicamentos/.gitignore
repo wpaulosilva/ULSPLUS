@@ -6,3 +6,5 @@ __pycache__/
 *chave*.json
 *serviceAccount*.json
 *firebase-adminsdk*.json
+# dados do Infomed (INFARMED): ficam fora do Git, o repositório é público (ver README.md e ROADMAP M4.0)
+infomed/

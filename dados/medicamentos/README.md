@@ -25,6 +25,10 @@ O importador atual usa dados da EMA. Para apresentações com autorização naci
 | `relatorio.md` | O que entrou, o que ficou de fora e porquê |
 | `enviar.py` | Envia o catálogo para o Firestore |
 | `test_importar.py` | Testes unitários do importador, executados sem internet |
+| `infomed.py` | Busca as fichas do Infomed e cria `infomed/medicamentos_infomed.json` |
+| `pesquisa.py` | Texto de pesquisa (`nomePesquisa`, `substanciaPesquisa`), igual ao da app |
+| `test_infomed.py` | Testes do importador do Infomed, sem internet |
+| `infomed/` | Fichas e catálogo do Infomed. **Fica fora do Git** |
 
 ## Como usar
 
@@ -49,6 +53,23 @@ python enviar.py ID-DO-PROJETO --confirmar
 ```
 
 Sem `--confirmar` só mostra o que ia fazer. Não apaga nada: avisa se houver fichas no Firestore que já não estão no ficheiro.
+
+## Catálogo do Infomed
+
+Para a leitura da caixa e a pesquisa terem os medicamentos vendidos em Portugal. Só usa a biblioteca do Python. Nesta pasta:
+
+```powershell
+python infomed.py buscar
+python infomed.py preparar
+python -m unittest
+```
+
+- `buscar` abre a pesquisa avançada com os medicamentos **com autorização em vigor e comercializados** e lê a ficha de cada um, um pedido de cada vez e com uma pausa. Demora horas. Se parar ou faltar a internet, volta-se a correr e continua onde ficou.
+- `preparar` cria um documento por embalagem **comercializada** (ou temporariamente indisponível), com o número de registo (o `(714)` da caixa) como id. Tem o nome, as substâncias ativas, a forma, a dosagem, a embalagem e o titular. O Infomed não tem «para que serve» nem «como tomar»: esses campos ficam vazios.
+- `apresentacaoPt` fica `true`, porque o número de registo vem do Infarmed. `verificado` fica `false`.
+- Para enviar: `python enviar.py ID-DO-PROJETO --ficheiro infomed/medicamentos_infomed.json` (primeiro sem `--confirmar`). São cerca de 11 mil escritas; o plano gratuito deixa 20 mil por dia.
+- Os dados **não vão para o Git**, porque o repositório é público e os termos do Infomed pedem autorização para os reproduzir. Ficam em `infomed/` e no Firestore. O âmbito da resposta do CIMI fica registado em M4.0.
+- Fonte a citar: «Infomed – base de dados de medicamentos do Infarmed, consultada em extranet.infarmed.pt/INFOMED-fo/index.xhtml (acedida em dia/mês/ano)».
 
 ## Verificações
 

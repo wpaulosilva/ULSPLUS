@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import upca.example.healthsolutions.ulsplus.models.Medicamento
 import upca.example.healthsolutions.ulsplus.repositories.MedicamentoRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.textoParaPesquisar
 import java.util.Date
 
 // ROADMAP M4.1: ler a ficha do catálogo pelo código nacional ou pelo GTIN.
@@ -87,5 +88,33 @@ class MedicamentoRepositoryTest {
     @Test
     fun codigoDesconhecido_devolveNull() {
         assertNull(procurar("$codigo-nao-existe"))
+    }
+
+    // ROADMAP M4.3: o catálogo do Infomed é grande; pesquisa pelo início do nome ou da substância
+    private fun pesquisar(texto : String) = runBlocking {
+        withTimeout(20_000) { repository.pesquisarCatalogo(texto).first { it !is ResultWrapper.Loading } }
+    }
+
+    @Test
+    fun pesquisa_peloInicioDoNomeOuDaSubstancia() {
+        val marca = textoParaPesquisar(codigo) // diferente em cada execução
+        guardar(mapOf("nome" to "Medicamento A", "dosagem" to "500 mg",
+            "nomePesquisa" to "$marca medicamento a 500 mg comprimido", "substanciaPesquisa" to "${marca}x substancia"))
+        assertEquals(listOf(codigo), pesquisar("$marca Medicamento").data?.map { it.codigo })
+        assertEquals(listOf(codigo), pesquisar("${marca}X").data?.map { it.codigo })
+        // palavras por outra ordem: procura pela primeira e a lista filtra o resto no telemóvel
+        assertEquals(listOf(codigo), pesquisar("$marca 500 medicamento").data?.map { it.codigo })
+    }
+
+    @Test
+    fun pesquisa_comMenosDeDuasLetras_naoProcura() {
+        val result = pesquisar("a")
+        assertTrue(result is ResultWrapper.Success && result.data!!.isEmpty())
+    }
+
+    @Test
+    fun pesquisa_semNadaNaCacheESemRede_avisa() {
+        val result = pesquisar("zzz${textoParaPesquisar(codigo)}")
+        assertTrue(result is ResultWrapper.Error)
     }
 }

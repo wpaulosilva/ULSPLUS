@@ -46,6 +46,17 @@ class PersistenciaMedicacaoTest {
         assertTrue(lida.suspensa)
     }
 
+    // ROADMAP M5.2: as substâncias da ficha ficam guardadas para o aviso de repetido
+    @Test
+    fun guardarMedicacao_guardaAsSubstancias() = runBlocking {
+        val conta = FirestoreDeTeste.contaNova("medSubst")
+        val guardada = medicacoes.guardarMedicacao(conta, Medicacao(nome = "Medicamento A", codigoMedicamento = "1234567",
+            substanciasAtivas = listOf("Substância X", "Substância Y"))).last().data!!
+
+        val lida = primeiro(medicacoes.fetchMedicacao(conta, guardada.id!!)) { it != null }!!
+        assertEquals(listOf("Substância X", "Substância Y"), lida.substanciasAtivas)
+    }
+
     @Test
     fun outraConta_naoVeAMedicacao() = runBlocking {
         val contaA = FirestoreDeTeste.contaNova("medA")

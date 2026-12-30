@@ -14,4 +14,6 @@ data class Medicacao (
     var dataInicio : Timestamp? = null,
     var dataFim : Timestamp? = null,
     var suspensa : Boolean = false,
+    // ROADMAP M5.2: substâncias ativas da ficha do catálogo (vazio se o nome foi escrito à mão)
+    var substanciasAtivas : List<String> = emptyList(),
 )

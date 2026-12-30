@@ -36,7 +36,9 @@ Um documento é **uma apresentação** (nome + dosagem + forma + tamanho da caix
 | `verificado` | sim/não | sim | Um profissional da ULSBE já reviu a `explicacaoSimples`. Se for `false`, a app não a deve mostrar |
 | `fonte` | texto | sim | Nome da fonte |
 | `fonteUrl` | texto | não | Ligação para a fonte ou para o folheto |
-| `atualizadoEm` | data (Timestamp) | sim | Data dos dados na fonte, não a data em que foram importados |
+| `atualizadoEm` | data (Timestamp) | sim | Data dos dados na fonte, não a data em que foram importados. No Infomed, o dia da consulta |
+| `nomePesquisa` | texto | sim | Nome, dosagem e forma em minúsculas e sem acentos (`benuron 500 mg comprimido`). Escrito pelo `enviar.py` |
+| `substanciaPesquisa` | texto | sim | Substâncias ativas no mesmo formato. A pesquisa (M4.3) pede ao Firestore as fichas cujo nome ou substância começa pelo que o utente escreveu |
 
 Quando falta informação, o campo não se preenche. **Nunca inventar indicações, doses ou códigos.**
 
@@ -56,7 +58,7 @@ Os resultados de pesquisa identificam o medicamento. As explicações em linguag
 
 ## Importação
 
-O [importador](../dados/medicamentos/README.md) converte `atualizadoEm` para Timestamp ao enviar. A [lista de apresentações da EMA](../dados/medicamentos/medicamentos.json) contém os dados disponíveis para a pesquisa local.
+O [importador](../dados/medicamentos/README.md) converte `atualizadoEm` para Timestamp ao enviar. O catálogo do Infomed (`infomed.py`) tem uma ficha por embalagem comercializada e fica fora do Git. A [lista de apresentações da EMA](../dados/medicamentos/medicamentos.json) contém os dados disponíveis para a pesquisa local.
 
 ## Por decidir
 

@@ -11,7 +11,9 @@ import upca.example.healthsolutions.ulsplus.ui.medicamentos.informacaoAntiga
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.nomeComDosagem
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.paraQueServe
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.pesquisarMedicamentos
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.podePesquisar
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.textoOuvirMedicamento
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.textoParaPesquisar
 import java.util.Calendar
 import java.util.Date
 
@@ -97,5 +99,22 @@ class PesquisaMedicamentosTest {
         assertFalse(informacaoAntiga(haAnos(4, 0), agora))
         assertTrue(informacaoAntiga(haAnos(5, 1), agora))
         assertTrue(informacaoAntiga(null, agora))
+    }
+
+    // os mesmos exemplos estão em dados/medicamentos/test_infomed.py: o importador tem de escrever igual
+    @Test
+    fun textoParaPesquisar_igualAoImportador() {
+        assertEquals("benuron 500 mg", textoParaPesquisar("Ben-u-ron 500mg"))
+        assertEquals("acido acetilsalicilico 2,5 mg", textoParaPesquisar("Ácido  Acetilsalicílico 2.5 mg"))
+        assertEquals("amoxicilina acido clavulanico", textoParaPesquisar("Amoxicilina + Ácido clavulânico"))
+        assertEquals("comprimido revestido por pelicula", textoParaPesquisar("Comprimido revestido por película"))
+    }
+
+    @Test
+    fun podePesquisar_soComDuasLetras() {
+        assertFalse(podePesquisar(""))
+        assertFalse(podePesquisar("  b "))
+        assertTrue(podePesquisar("be"))
+        assertTrue(podePesquisar("Ben-u-ron"))
     }
 }

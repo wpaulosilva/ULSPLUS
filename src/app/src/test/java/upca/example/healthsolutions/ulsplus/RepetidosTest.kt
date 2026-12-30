@@ -7,6 +7,7 @@ import org.junit.Test
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.ui.medicacao.medicamentoRepetido
 import upca.example.healthsolutions.ulsplus.ui.medicacao.nomeParaComparar
+import upca.example.healthsolutions.ulsplus.ui.medicacao.substanciasEmComum
 import upca.example.healthsolutions.ulsplus.ui.medicacao.textoAvisoRepetido
 
 // ROADMAP M5.2 (primeira parte): o mesmo medicamento duas vezes na lista
@@ -55,5 +56,38 @@ class RepetidosTest {
         val texto = textoAvisoRepetido(lista[0])
         assertTrue(texto.contains("«Medicamento A 500 mg»"))
         assertTrue(texto.contains("médico ou o farmacêutico"))
+    }
+
+    // ROADMAP M5.2: marcas diferentes com a mesma substância ativa (dados inventados)
+    private val comSubstancia = listOf(
+        Medicacao(id = "4", nome = "Marca A 500 mg", codigoMedicamento = "1111111", substanciasAtivas = listOf("Substância X")),
+        Medicacao(id = "5", nome = "Marca B", codigoMedicamento = "2222222", substanciasAtivas = listOf("Substância Y"), suspensa = true)
+    )
+
+    @Test
+    fun outraMarcaComAMesmaSubstancia_eRepetido() {
+        val nova = Medicacao(nome = "Marca C 1 g", codigoMedicamento = "3333333", substanciasAtivas = listOf("substancia x"))
+        val outra = medicamentoRepetido(nova, comSubstancia)
+        assertEquals("4", outra?.id)
+        assertTrue(textoAvisoRepetido(outra!!, nova).contains("mesma substância ativa: substância x"))
+    }
+
+    @Test
+    fun associacaoQueIncluiASubstancia_eRepetido() {
+        val nova = Medicacao(nome = "Marca D", substanciasAtivas = listOf("Substância Z", "Substância X"))
+        assertEquals("4", medicamentoRepetido(nova, comSubstancia)?.id)
+        assertEquals(listOf("Substância X"), substanciasEmComum(nova.substanciasAtivas, comSubstancia[0].substanciasAtivas))
+    }
+
+    @Test
+    fun substanciasDiferentesOuSuspenso_naoERepetido() {
+        assertNull(medicamentoRepetido(Medicacao(nome = "Marca E", substanciasAtivas = listOf("Substância W")), comSubstancia))
+        assertNull(medicamentoRepetido(Medicacao(nome = "Marca F", substanciasAtivas = listOf("Substância Y")), comSubstancia))
+    }
+
+    @Test
+    fun semSubstancias_comparaSoONome() {
+        assertNull(medicamentoRepetido(Medicacao(nome = "Marca G"), comSubstancia))
+        assertTrue(textoAvisoRepetido(comSubstancia[0], Medicacao(nome = "marca a")).startsWith("Já tem «Marca A 500 mg»"))
     }
 }

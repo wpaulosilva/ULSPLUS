@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +22,8 @@ data class MedicamentosViewState (
     val isLoading : Boolean = false
 ) {
     val resultados : List<ResultadoPesquisa> = pesquisarMedicamentos(medicamentos, pesquisa)
+    // ainda não escreveu o suficiente para pesquisar
+    val porEscrever : Boolean = !podePesquisar(pesquisa)
 }
 
 // ROADMAP M4.3: «Escolher da lista»
@@ -35,12 +39,19 @@ class MedicamentosViewModel @Inject constructor(
 
     // ao voltar da ficha a lista já está carregada
     fun abrir(){
-        if (leitura == null) fetchMedicamentos()
+        if (leitura == null && !_uiState.value.porEscrever) fetchMedicamentos()
     }
 
+    // ROADMAP M4.3: pede ao Firestore só as fichas que começam pelo que se escreveu
     fun fetchMedicamentos(){
         leitura?.cancel()
-        leitura = medicamentoRepository.fetchMedicamentos().onEach { result ->
+        val pesquisa = _uiState.value.pesquisa
+        if (!podePesquisar(pesquisa)) {
+            leitura = null
+            _uiState.value = _uiState.value.copy(medicamentos = emptyList(), isLoading = false, error = null)
+            return
+        }
+        leitura = medicamentoRepository.pesquisarCatalogo(pesquisa).onEach { result ->
             when (result) {
                 is ResultWrapper.Loading -> {
                     _uiState.value = _uiState.value.copy(isLoading = true, error = null)
@@ -62,7 +73,15 @@ class MedicamentosViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    private var espera : Job? = null
+
+    // espera que o utente pare de escrever antes de pesquisar
     fun updatePesquisa(pesquisa : String){
         _uiState.value = _uiState.value.copy(pesquisa = pesquisa)
+        espera?.cancel()
+        espera = viewModelScope.launch {
+            delay(350)
+            fetchMedicamentos()
+        }
     }
 }

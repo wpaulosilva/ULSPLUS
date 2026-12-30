@@ -163,7 +163,7 @@ fun MedicamentosEstado(
         Text(
             when {
                 uiState.error != null -> "Não foi possível abrir a lista. Veja se tem internet e tente outra vez."
-                uiState.medicamentos.isEmpty() -> "A lista de medicamentos ainda está vazia."
+                uiState.porEscrever -> "Escreva o nome ou a substância ativa que vem na caixa."
                 else -> "Não encontrámos «${uiState.pesquisa.trim()}». Veja se está escrito como na caixa. " +
                     "A lista ainda não tem todos os medicamentos."
             },

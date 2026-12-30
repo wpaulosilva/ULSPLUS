@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.tasks.await
 import upca.example.healthsolutions.ulsplus.models.Medicamento
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.agruparMedicamentos
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.palavrasParaPesquisar
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.pesquisarMedicamentos
+import upca.example.healthsolutions.ulsplus.ui.medicamentos.podePesquisar
 import javax.inject.Inject
 import java.util.concurrent.TimeUnit
 
@@ -49,9 +51,53 @@ class MedicamentoRepository @Inject constructor(
         val dados = chamarInfomed(mapOf("nome" to nome, "forma" to forma)).getOrNull() as? List<*>
         val fichas = dados.orEmpty().mapNotNull { lerFicha(it, null) }
         if (fichas.isNotEmpty()) return fichas
-        val catalogo = db.collection("medicamentos").get().await()
-        val lista = agruparMedicamentos(catalogo.documents.mapNotNull { it.toMedicamento() })
+        val lista = agruparMedicamentos(procurarNoCatalogo(nome).medicamentos)
         return pesquisarMedicamentos(lista, nome).map { it.medicamento }
+    }
+
+    // ROADMAP M4.3: pesquisa no catálogo pelo início do nome ou da substância ativa.
+    // O catálogo do Infomed tem milhares de fichas: não se lê a coleção toda.
+    fun pesquisarCatalogo(pesquisa: String): Flow<ResultWrapper<List<Medicamento>>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            val resultado = procurarNoCatalogo(pesquisa)
+            // nada e da cache quer dizer que o telemóvel ainda não conseguiu falar com o servidor
+            if (resultado.medicamentos.isEmpty() && resultado.daCache) {
+                emit(ResultWrapper.Error("Sem ligação à internet"))
+            } else {
+                emit(ResultWrapper.Success(resultado.medicamentos))
+            }
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    private class Encontrados(val medicamentos: List<Medicamento>, val daCache: Boolean)
+
+    // primeiro tudo o que se escreveu («ben u ron 500»); se não houver, só a primeira palavra,
+    // e a lista filtra o resto no telemóvel (palavras por outra ordem)
+    private suspend fun procurarNoCatalogo(pesquisa: String): Encontrados {
+        if (!podePesquisar(pesquisa)) return Encontrados(emptyList(), false)
+        val palavras = palavrasParaPesquisar(pesquisa)
+        val inteira = procurarPeloInicio(palavras.joinToString(" "), 60)
+        if (inteira.medicamentos.isNotEmpty() || palavras.size == 1) return inteira
+        return procurarPeloInicio(palavras.first(), 200)
+    }
+
+    private suspend fun procurarPeloInicio(inicio: String, limite: Long): Encontrados {
+        val respostas = listOf("nomePesquisa", "substanciaPesquisa").map { campo ->
+            db.collection("medicamentos")
+                .orderBy(campo)
+                .startAt(inicio)
+                .endAt(inicio + "\uf8ff")
+                .limit(limite)
+                .get()
+                .await()
+        }
+        return Encontrados(
+            medicamentos = respostas.flatMap { r -> r.documents.mapNotNull { it.toMedicamento() } }.distinctBy { it.codigo },
+            daCache = respostas.any { it.metadata.isFromCache }
+        )
     }
 
     private suspend fun chamarInfomed(parametros: Map<String, String>): Result<Any?> {

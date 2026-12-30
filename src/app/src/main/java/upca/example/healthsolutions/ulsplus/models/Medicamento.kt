@@ -30,4 +30,8 @@ data class Medicamento (
     var fonte : String? = null,
     var fonteUrl : String? = null,
     var atualizadoEm : Timestamp? = null,
+    // ROADMAP M4.3: o importador escreve o nome e a substância em minúsculas e sem acentos,
+    // para a pesquisa pedir ao Firestore só as fichas que começam pelo que o utente escreveu
+    var nomePesquisa : String? = null,
+    var substanciaPesquisa : String? = null,
 )
