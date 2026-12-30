@@ -1,12 +1,29 @@
 package upca.example.healthsolutions.ulsplus.models
 
+import com.google.firebase.Timestamp
+
+// ROADMAP M4.1: ficha de uma apresentação de um medicamento (medicamentos/{codigo}, só de leitura na app).
+// O significado de cada campo e o formato para o importador (M4.2) estão em docs/MODELO_MEDICAMENTO.md.
 data class Medicamento (
+    // id do documento: número de registo nacional da apresentação, o (714) da caixa
     var codigo : String? = null,
+    // GTIN da caixa, o (01), sempre com 14 algarismos; a mesma apresentação pode ter mais do que um
+    var gtins : List<String> = emptyList(),
     var nome : String? = null,
+    var substanciasAtivas : List<String> = emptyList(),
     var forma : String? = null,
     var dosagem : String? = null,
+    var apresentacao : String? = null,
     var laboratorio : String? = null,
+    // RF04: para que serve, como se toma e cuidados a ter
     var indicacoes : String? = null,
+    var comoTomar : String? = null,
+    var precaucoes : String? = null,
+    // RF09: só se mostra ao utente se um profissional já a reviu (verificado)
     var explicacaoSimples : String? = null,
     var verificado : Boolean = false,
+    // de onde vieram os dados e de quando são
+    var fonte : String? = null,
+    var fonteUrl : String? = null,
+    var atualizadoEm : Timestamp? = null,
 )

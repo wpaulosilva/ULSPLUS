@@ -158,7 +158,8 @@ class MedicamentoFormViewModel @Inject constructor(
                     _uiState.value = if (m == null) estado.copy(noCatalogo = false)
                     else estado.copy(
                         noCatalogo = true,
-                        codigo = codigo,
+                        // ROADMAP M4.1: guarda sempre o número nacional, mesmo que a caixa só tenha o GTIN
+                        codigo = m.codigo ?: codigo,
                         nome = listOfNotNull(m.nome, m.dosagem).joinToString(" ").ifBlank { estado.nome }
                     )
                     job?.cancel()
