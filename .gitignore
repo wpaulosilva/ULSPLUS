@@ -1,22 +1,30 @@
 # ===== Android Studio / Gradle / Kotlin =====
 
-# Gradle
+# Gradle e Android Studio
 .gradle/
-**/build/
+build/
 gradle-app.setting
 .gradletasknamecache
+gradle.properties.local
 
 # Configuração local (caminho do SDK, chaves) - NUNCA enviar
 local.properties
 *.keystore
 *.jks
 keystore.properties
+signing.properties
+key.properties
+*.p12
+*.pfx
+*.pem
+*.key
 
 # Android Studio / IntelliJ
 *.iml
 *.ipr
 *.iws
 .idea/
+.vscode/
 captures/
 .navigation/
 .externalNativeBuild/
@@ -25,6 +33,7 @@ captures/
 # Kotlin
 .kotlin/
 *.hprof
+*.trace
 
 # Ficheiros gerados
 *.apk
@@ -34,6 +43,8 @@ captures/
 *.class
 output.json
 output-metadata.json
+*.idsig
+*.mapping
 
 # Logs
 *.log
@@ -42,11 +53,48 @@ output-metadata.json
 .DS_Store
 Thumbs.db
 desktop.ini
+*.swp
+*.tmp
+*.bak
 
 # Ficheiros temporários do Office
 ~$*
 
-# Firebase CLI
-firebase-debug.log
+# Firebase e Google Cloud (todas as variantes Android)
+google-services*.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+*serviceAccount*.json
+*service-account*.json
+*service_account*.json
+*chave*.json
+*credentials*.json
+application_default_credentials.json
+.runtimeconfig.json
+.secret.local
+.env
+.env.*
+!.env.example
+!.env.sample
 .firebase/
 dados-locais/
+firebase-export-*/
+emulator-data/
+
+# Cloud Functions
+node_modules/
+/functions/lib/
+/functions/dist/
+*.tsbuildinfo
+
+# Importador de medicamentos
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+/dados/medicamentos/cache/

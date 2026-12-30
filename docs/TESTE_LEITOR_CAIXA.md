@@ -3,27 +3,27 @@
 Demora cerca de 10 minutos. É preciso um telemóvel Android com Google Play, com sessão iniciada na app e internet.
 Na primeira vez, o telemóvel pode ainda estar a descarregar o leitor: espere um minuto e tente outra vez.
 
-## 1. Códigos de demonstração
+## 1. Caixas reais
 
-Abra [`codigos-demonstracao.png`](codigos-demonstracao.png) no computador (ou imprima). No telemóvel: **Medicação → Adicionar medicamento → Ler o código da caixa**.
-O código tem de ficar todo dentro da moldura. São inventados, por isso a app diz que não estão na lista de medicamentos.
+No telemóvel, abra **Medicação → Adicionar medicamento → Ler o código da caixa**. Enquadre o código completo. Escolha pelo menos uma caixa que ainda não esteja no catálogo.
 
-| Código | Deve aparecer |
-|---|---|
-| 1. Completo | Lote DEMO1, validade 12/2029 |
-| 2. Sem número nacional | Lote DEMO2, validade 06/2029 |
-| 3. Validade passada | Lote DEMO3, validade 01/2024 e o aviso de que já passou |
-| 4. Não é medicamento | «Este código não parece ser o de um medicamento…» |
-
-## 2. Caixas reais
-
-Use 3 ou 4 caixas de laboratórios diferentes. O código é o quadrado pequeno (DataMatrix), não o código de barras.
+Use 3 ou 4 caixas de laboratórios diferentes. Leia o quadrado pequeno (DataMatrix) e, numa leitura separada, o código de barras quando existir.
 
 - [ ] A câmara abre e lê o código em poucos segundos.
-- [ ] O lote e a validade são iguais aos impressos na caixa.
+- [ ] No DataMatrix, o lote e a validade são iguais aos impressos na caixa, quando disponíveis.
+- [ ] Na leitura do código de barras, o GTIN corresponde ao impresso na caixa, com zeros à esquerda até perfazer 14 algarismos.
 - [ ] «Ler outra vez» com outra caixa apaga o nome da primeira.
 - [ ] Fechar o leitor no X ou com «Voltar» não mostra erro.
 - [ ] Com pouca luz, ou com a caixa curva ou amachucada: anotar o que acontece.
+
+## 2. Consulta do Infomed (M4.5, M4.6 e M4.8)
+
+Executar estes passos quando a consulta remota e a leitura de texto estiverem disponíveis.
+
+- [ ] Comparar o resultado com a embalagem e o Infomed. Confirmar o número de registo, o nome, a dosagem, a forma e a apresentação.
+- [ ] Se houver apenas GTIN, verificar a correspondência com o número nacional ou ler o texto da caixa. Confirmar a apresentação antes de guardar.
+- [ ] Repetir com o número de registo introduzido manualmente e com a fotografia da caixa.
+- [ ] Desligar a rede e repetir com uma ficha já consultada e outra ausente da cache. Verificar a origem dos dados ou o estado «Ainda não verificado». Voltar a ligar a rede e confirmar a nova pesquisa.
 
 Anotar para cada caixa: medicamento e dosagem, telemóvel, se leu, e se a caixa tem número nacional (`NN` impresso).
 Para o catálogo (M4.2), copie o `GTIN`/`PC` e o `NN` impressos para `dados/medicamentos/correspondencias_pt.csv`.

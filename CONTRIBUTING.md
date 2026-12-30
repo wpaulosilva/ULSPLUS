@@ -45,13 +45,13 @@ Se o rebase integrar alterações de outro colega, repetir os testes antes do pu
 
 ```powershell
 cd src
-.\gradlew.bat :app:assembleDemo :app:testDemoUnitTest :app:assembleDemoAndroidTest -PulsTestBuild=demo
-.\gradlew.bat :app:connectedDemoAndroidTest -PulsTestBuild=demo
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+.\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-O último comando exige um Android ligado. Para testar o importador, instalar as dependências em `dados/medicamentos/requirements.txt` e executar `python -m unittest` nessa pasta. Seguir o [guião da demonstração](docs/TESTAR.md).
+O último comando exige um Android ligado. Para testar o importador, instalar as dependências em `dados/medicamentos/requirements.txt` e executar `python -m unittest` nessa pasta. Seguir o [guião de teste](docs/TESTAR.md).
 
-Usar contas e dados fictícios. Manter `src/app/google-services.json`, chaves, credenciais e dados locais fora do Git. O JSON em `src/app/src/demo/` é uma configuração fictícia exclusiva da demo. Rever regras e dados com duas contas e o proprietário do Firebase antes de qualquer publicação. Nunca publicar credenciais nem recolher dados pessoais em capturas, testes ou logs.
+Usar contas de teste e caixas de medicamentos reais. Manter todos os ficheiros `google-services.json`, chaves, credenciais e dados locais fora do Git. Rever regras e dados com duas contas e o proprietário do Firebase antes de qualquer publicação. Nunca publicar credenciais nem recolher dados pessoais em capturas, testes ou logs.
 
 **Passagem de vez** — indicar na tarefa o commit em `main`, os testes e o dispositivo, as limitações e a próxima ação. Fechar apenas com os critérios do roadmap verificados.
 

@@ -6,16 +6,18 @@ O Início dá acesso à próxima toma, ajuda, consultas, contactos, literacia, p
 
 ## Testar
 
-Para o pacote Windows, seguir o [guião de teste](docs/TESTAR.md). A demo usa o Firebase local, uma conta fictícia e o catálogo de demonstração. O catálogo e os conteúdos educativos ainda requerem validação.
+Seguir o [guião de teste](docs/TESTAR.md) com o projeto Firebase de teste e caixas reais. O catálogo e os conteúdos educativos ainda requerem validação.
 
 Para compilar, abrir `src/` no Android Studio. O projeto usa Kotlin, Compose, Hilt, Firebase, Gradle 9.6.0, AGP 9.4.1, JDK 25, SDK 37 e Build Tools 36.0.0. O mínimo é Android 7 (API 24).
 
+Obter do responsável pelo Firebase o ficheiro `src/app/google-services.json` do projeto de teste para `upca.example.healthsolutions.ulsplus`. Confirmar a autenticação por email e palavra-passe e as regras do Firestore.
+
 ```powershell
 cd src
-.\gradlew.bat :app:assembleDemo :app:testDemoUnitTest :app:assembleDemoAndroidTest -PulsTestBuild=demo
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
 ```
 
-O APK fica em `src/app/build/outputs/apk/demo/app-demo.apk`. Para a variante normal, obter do responsável pelo Firebase o ficheiro `src/app/google-services.json` do projeto de teste para `upca.example.healthsolutions.ulsplus`. Ativar autenticação por email e palavra-passe e configurar Firestore com as regras revistas. Executar `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Manter a configuração privada fora do Git.
+O APK fica em `src/app/build/outputs/apk/debug/app-debug.apk`. Todas as variantes usam configuração local fora do Git. A variante `demo` existente requer o seu próprio ficheiro `src/app/src/demo/google-services.json` para `upca.example.healthsolutions.ulsplus.demo`.
 
 ## Documentos e dados
 

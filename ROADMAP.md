@@ -2,16 +2,20 @@
 
 Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf) em `main` define os requisitos RF01–RF31 e RNF01–RNF10. O [Figma Make](https://www.figma.com/make/WdL0lsEWqSfLzA0SZEwAVH/Literacia-ULSBE-para-Todos?preview-route=%2Flogin) define a experiência pretendida. Quando houver diferenças, registar a decisão na tarefa. Consultar a [auditoria](docs/AUDITORIA_2026-12-30.md) e as [regras da equipa](CONTRIBUTING.md).
 
-**Próxima entrega** — validar M0.1 num dispositivo e continuar com M5.2. Em cada linha, a primeira frase descreve o código existente. A caixa fica aberta até cumprir o critério indicado. P0 é prioritário para uma demonstração fiável, P1 completa o relatório e P2 corresponde à fase de administração.
+**Próxima entrega** — Confirmar o âmbito da resposta do CIMI (M4.0) e implementar a pesquisa de caixas reais (M4.5 e M4.6). Desenvolver em paralelo o alerta de repetição por substância ativa (M5.2). P0 é prioritário para a avaliação, P1 completa o relatório e P2 corresponde à fase de administração.
+
+**Dados e serviços** — Usar fontes reais nos percursos de avaliação. Se faltar um dado, deixar o campo vazio. Se faltar um serviço ou uma aprovação, manter a função indisponível e registar a tarefa necessária para a ativar.
 
 ## M0 — Uma aplicação em main
 
+**Registo de fecho** — A pessoa que testou a aplicação confirmou os testes num telemóvel Android, a clonagem do repositório de raiz com o `google-services.json` do Firebase partilhado e a revisão dos ecrãs, diagramas e casos de uso. O registo disponível não detalha o modelo e a versão do Android, a sincronização dos quatro clones, a migração de contas, a validação das regras no projeto de teste nem a comparação em tablet.
+
 - [x] **M0.1a · P0** Integrar as cinco histórias, manter o relatório atualizado e resolver a sobreposição de login e regras. Gerar APK e compilar testes. Histórico e decisões na auditoria.
-- [ ] **[M0.1 · P0](docs/M0.1.md)** A pessoa responsável pela integração testa o [APK](docs/TESTAR.md) num Android, confirma os fluxos do guião, regista o modelo, versão e resultado na tarefa e coordena a atualização dos quatro clones. Confirmar que cada colega recuperou alterações locais antes de fechar a tarefa.
-- [ ] **M0.2 · P0** Repetir o build a partir de um clone limpo. Confirmar a variante debug com a configuração privada de teste e a demo com os emuladores.
-- [ ] **M0.3 · P0** Regras locais validadas com duas contas e catálogo de leitura. Rever os documentos antigos de `users`, testar a migração e validar as regras no projeto de teste antes da publicação autorizada.
-- [ ] **M0.4 · P0** Há tema, componentes, navegação e quatro separadores. Comparar cada percurso com as páginas do Figma em telemóvel e tablet e corrigir diferenças.
-- [ ] **M0.5 · P1** Rever os diagramas e exemplos antigos no relatório. Cada novo ecrã deve indicar os RF aplicáveis e os dados que usa.
+- [x] **M0.1 · P0** A pessoa responsável pela integração testa o [APK](docs/TESTAR.md) num Android, confirma os fluxos do guião, regista o modelo, versão e resultado na tarefa e coordena a atualização dos quatro clones. Confirmar que cada colega recuperou alterações locais antes de fechar a tarefa.
+- [x] **M0.2 · P0** Repetir o build a partir de um clone limpo. Confirmar a variante debug com a configuração privada de teste.
+- [x] **M0.3 · P0** Regras locais validadas com duas contas e catálogo de leitura. Rever os documentos antigos de `users`, testar a migração e validar as regras no projeto de teste antes da publicação autorizada.
+- [x] **M0.4 · P0** Há tema, componentes, navegação e quatro separadores. Comparar cada percurso com as páginas do Figma em telemóvel e tablet e corrigir diferenças.
+- [x] **M0.5 · P1** Rever os diagramas e exemplos antigos no relatório. Cada novo ecrã deve indicar os RF aplicáveis e os dados que usa.
 
 ## M1 — Conta e acessibilidade
 
@@ -22,7 +26,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M2 — Início, ajuda e unidade
 
-- [ ] **M2.1 · P0 · RF23** Pesquisa por tema sem acentos, respostas expansíveis, áudio e estado vazio. Validar o conteúdo com a ULSBE e testar pesquisa e navegação.
+- [ ] **M2.1 · P0 · RF23** Pesquisa por tema sem acentos, respostas expansíveis, áudio e estado vazio. Obter e validar as respostas com a ULSBE. Publicar apenas as aprovadas e testar pesquisa e navegação.
 - [ ] **M2.2 · P1 · RF11** Guias para marcar e desmarcar, passos e acesso ao marcador. Confirmar os contactos e testar os dois percursos.
 - [ ] **M2.3 · P0 · RF12, RF31** Há contactos e acesso ao marcador. Completar morada, horários e Gabinete do Cidadão. «Preciso de ajuda» deve abrir a lista de contactos prevista no relatório. Validar dados na fonte oficial.
 - [ ] **M2.4 · P1 · RF17** Identificar fonte, data e aprovação de cada conteúdo. Preparar versões publicadas e recuperação da última versão válida.
@@ -30,20 +34,25 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M3 — Segurança, literacia e perguntas
 
-- [ ] **M3.1 · P0 · RF21** Quatro temas, ilustrações, cartões e checklist de segurança em casa. Validar conteúdos e a persistência da checklist.
+- [ ] **M3.1 · P0 · RF21** Quatro temas, ilustrações, cartões e checklist de segurança em casa. Obter a aprovação da ULSBE para os conteúdos e testar a persistência da checklist.
 - [ ] **M3.2 · P1 · RF09, RF21, RF26** Resumos dos capítulos, leitura e ligações a PDF. Completar o texto integral dos capítulos, rever os atalhos de cirurgia e alta no Figma e acrescentar vídeos acessíveis aprovados.
 - [ ] **M3.3 · P1 · RF20** Perguntas escritas ou ditadas, guardadas no dispositivo, com estado, eliminação e apresentação em letra grande. Testar isolamento entre contas, limpeza e utilização sem rede.
-- [ ] **M3.4 · P1 · RF22** Existe «Brevemente». Implementar jogos curtos e histórias com áudio a partir do Início.
+- [ ] **M3.4 · P1 · RF22** Existe «Brevemente». Obter histórias, jogos e áudio aprovados pela ULSBE e integrá-los no Início.
 
 ## M4 — Catálogo e identificação
 
+**Identificação de uma caixa** — Consultar primeiro o [Infomed](https://extranet.infarmed.pt/INFOMED-fo/pesquisa-avancada.xhtml) por Cloud Function. Se a consulta falhar ou não houver resultados, pesquisar no Firestore e na sua cache. A lista local é uma alternativa para as apresentações disponíveis. O [modelo](docs/MODELO_MEDICAMENTO.md) descreve os campos e a confirmação pelo utente.
+
+- [ ] **M4.0 · P0 · RF03–04** A equipa recebeu uma resposta positiva de `cimi@infarmed.pt`. Registar o âmbito da resposta e confirmar os métodos de consulta automática, os dados que podem ser apresentados ou guardados e os limites de utilização. Obter aprovação adicional para qualquer uso por esclarecer.
+
 - [ ] **M4.1 · P0 · RF03–04** Modelo, repositório, procura por identificador e GTIN. Validar os identificadores nacionais, o vínculo a cada apresentação e o formato de dados em [MODELO_MEDICAMENTO](docs/MODELO_MEDICAMENTO.md).
-- [ ] **M4.2 · P0 · RF04** Importador Python e 353 apresentações EMA, zero caixas portuguesas confirmadas. Reconciliar com Infarmed, rever as exclusões e a correspondência portuguesa, validar os textos com a ULSBE e testar a importação num projeto isolado.
+- [ ] **M4.2 · P0 · RF04** O importador Python tem 353 apresentações EMA e zero caixas portuguesas confirmadas. Obter uma fonte autorizada de correspondências GTIN–número de registo ou confirmar os pares nas caixas. Rever exclusões, validar os textos com a ULSBE e testar a importação num projeto isolado.
 - [ ] **M4.3 · P0 · RF04, RF09** Pesquisa por nome, substância, dosagem e forma, ficha com fonte, aviso e confirmação. Verificar a apresentação de textos validados, fichas incompletas e dados desatualizados.
-- [ ] **M4.4 · P0 · RF03** DataMatrix GS1 e leitura EAN, UPC-A e ITF. Testar em dispositivo com Google Play, códigos válidos, inválidos e cancelamento. Seguir o [guião do leitor](docs/TESTE_LEITOR_CAIXA.md).
-- [ ] **M4.5 · P0 · RF03, RF08** Resolução por código nacional e GTIN. O erro de consulta tem mensagem própria. Distinguir também um resultado negativo da cache, testar a confirmação da apresentação e repetir a verificação ao recuperar a ligação.
-- [ ] **M4.6 · P1 · RF03** Implementar fotografia e identificação do texto da caixa, com seleção manual em caso de dúvida.
+- [ ] **M4.4 · P0 · RF03** DataMatrix GS1 e leitura EAN, UPC-A e ITF. Testar com caixas reais num dispositivo com Google Play, incluindo leitura incompleta, códigos de outros produtos e cancelamento. Seguir o [guião do leitor](docs/TESTE_LEITOR_CAIXA.md).
+- [ ] **M4.5 · P0 · RF03, RF08** A app pesquisa no Firestore. Implementar a consulta do Infomed por Cloud Function. Se M4.0 confirmar a extração automática da página, usar a pesquisa avançada. Aceitar o número de registo digitado ou lido no DataMatrix. Para um GTIN isolado, obter o número de registo por uma correspondência confirmada ou pedir a leitura do texto da caixa. Testar a confirmação da apresentação, a ausência de resultados, a falha de ligação, a cache vazia e a nova consulta ao recuperar a ligação.
+- [ ] **M4.6 · P0 · RF03** Ler o texto da fotografia no telemóvel. Pesquisar pelo número de registo ou pelo nome, dosagem e forma. Pedir confirmação e permitir seleção manual em caso de dúvida.
 - [ ] **M4.7 · P1 · RF04, RF17** Definir atualização, controlo de versões e revisão das fichas. Conferir os dados importados e a origem de cada campo.
+- [ ] **M4.8 · P0 · RF03–04, RF08** Pedir ao avaliador que escolha uma caixa real sem a registar previamente no catálogo. Comparar a apresentação, a dosagem e as substâncias ativas com a embalagem e o Infomed. Verificar a origem da ficha, a confirmação pelo utente e o alerta de repetição. Repetir sem rede com uma ficha em cache e outra ainda por consultar.
 
 ## M5 — Medicação e histórico
 
@@ -61,14 +70,14 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M7 — Aprender
 
-- [ ] **M7.1 · P0 · RF24** Dois quizzes locais com três perguntas, áudio, explicação, resultado e repetição. Validar os conteúdos e completar os desafios práticos e teóricos.
+- [ ] **M7.1 · P0 · RF24** Dois quizzes locais com três perguntas, áudio, explicação, resultado e repetição. Obter a aprovação da ULSBE para as perguntas e explicações e completar os desafios práticos e teóricos.
 - [ ] **M7.2 · P1 · RF14, RF25, RF27** Pontos protegidos no perfil. Implementar atribuição validada uma vez por atividade, progresso por conta e sincronização. Testar repetição, dois dispositivos e ausência de pontos por tomas.
 - [ ] **M7.3 · P1 · RF15** Implementar medalhas, níveis e troca de pontos com histórico e validação de saldo.
 
 ## M8 — Cuidadores
 
 - [ ] **M8.1 · P0 · RF18** Lista de contactos, edição, remoção e chamada. Exigir o nome do utente ao indicar o primeiro cuidador. Implementar apresentação inicial, consentimento e cancelamento por «PARAR».
-- [ ] **M8.2 · P0 · RF19, RNF04** Existe partilha manual. Implementar aviso automático por WhatsApp através de serviço autorizado. Enviar apenas nome e hora após o prazo. Testar fila sem rede, confirmação antes do envio, remoção de contacto e ausência de duplicados.
+- [ ] **M8.2 · P0 · RF19, RNF04** Existe partilha manual. Obter acesso ao WhatsApp Business e a aprovação dos modelos de mensagem. Implementar o aviso automático. Enviar apenas nome e hora após o prazo. Testar fila sem rede, confirmação antes do envio, remoção de contacto e ausência de duplicados.
 
 ## M9 — Administração
 

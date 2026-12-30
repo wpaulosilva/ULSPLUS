@@ -11,7 +11,7 @@
 | Cópia no telemóvel | Cache do próprio Firestore | Automático: o que já foi lido abre sem internet |
 
 - Não se junta outra base de dados (`CONTRIBUTING.md`, ponto 2). A proposta (13.1) pede uma base local com os medicamentos mais usados: quando a pesquisa (M4.3) ler o catálogo, ele fica na cache do Firestore.
-- A proposta fala numa Cloud Function que consulta o Infarmed. Só faz sentido se houver acesso programático autorizado. Até lá, a fonte é o catálogo importado, a alternativa que a proposta prevê.
+- A pesquisa na lista usa o catálogo importado. A consulta remota prevista para a identificação de uma caixa está descrita abaixo.
 
 ## Campos
 
@@ -40,35 +40,24 @@ Um documento é **uma apresentação** (nome + dosagem + forma + tamanho da caix
 
 Quando falta informação, o campo não se preenche. **Nunca inventar indicações, doses ou códigos.**
 
-## Procurar pelo código da caixa
+## Identificar uma caixa (M4.5 e M4.6)
 
-1. Procura o documento com esse id (número nacional).
-2. Se não existir, procura em `gtins`.
-3. Se não encontrar, devolve `null` e o utente escreve o nome.
+**Hoje** — A app procura no Firestore pelo número nacional e depois pelo GTIN. A fotografia com reconhecimento de texto e a Cloud Function ainda estão por implementar.
 
-Isto resolve a dúvida da M4.5 (NN ou GTIN no id): há caixas sem `(714)` e uma apresentação pode ter mais do que um GTIN. Depois de encontrar, a app guarda sempre o número nacional em `codigoMedicamento`.
+**Pesquisa prevista** — A equipa recebeu uma resposta positiva do CIMI. Confirmar os usos abrangidos em [M4.0](../ROADMAP.md#m4--catálogo-e-identificação) e consultar primeiro o [Infomed](https://extranet.infarmed.pt/INFOMED-fo/pesquisa-avancada.xhtml) por Cloud Function. A extração automática da página depende do âmbito confirmado.
 
-## Exemplo (dados inventados)
+1. Ler a caixa no telemóvel. Enviar apenas os campos necessários à consulta. A fotografia, o número de série, o lote, a validade e a medicação do utente ficam fora do pedido.
+2. Usar o número de registo nacional introduzido pelo utente ou lido no campo `(714)` do DataMatrix. Se só houver o GTIN `(01)`, procurar uma correspondência confirmada com o número nacional. O formulário não tem campo GTIN. Sem correspondência, pedir o número nacional ou ler o texto da caixa.
+3. Na fotografia, procurar o número de registo ou combinar nome, dosagem e forma farmacêutica. Mostrar os candidatos e pedir ao utente que confirme a apresentação. Se houver dúvidas, permitir seleção manual.
+4. Se a consulta remota falhar, faltar ligação ou não houver resultados, pesquisar no catálogo Firestore e na sua cache. Identificar a fonte da ficha apresentada. Se a cache estiver vazia, indicar que a pesquisa ficou por concluir.
+5. Se faltar uma identificação segura, permitir a entrada manual com o estado «Ainda não verificado». Repetir a consulta pendente quando a ligação voltar e rever o alerta de substância repetida (M5.2).
 
-O importador (M4.2, em [`dados/medicamentos`](../dados/medicamentos/README.md)) gera uma lista com este formato e converte `atualizadoEm` para Timestamp ao enviar.
+Os resultados de pesquisa identificam o medicamento. As explicações em linguagem simples continuam sujeitas a revisão pela ULSBE. Se faltar um campo, deixá-lo vazio.
 
-```json
-{
-  "codigo": "0000001",
-  "gtins": ["00000000000017"],
-  "apresentacaoPt": true,
-  "nome": "Medicamento A",
-  "substanciasAtivas": ["Substância X"],
-  "forma": "Comprimido",
-  "dosagem": "500 mg",
-  "apresentacao": "20 comprimidos",
-  "verificado": false,
-  "fonte": "Demonstração",
-  "atualizadoEm": "2026-12-30"
-}
-```
+## Importação
+
+O [importador](../dados/medicamentos/README.md) converte `atualizadoEm` para Timestamp ao enviar. A [lista de apresentações da EMA](../dados/medicamentos/medicamentos.json) contém os dados disponíveis para a pesquisa local.
 
 ## Por decidir
 
-- Pedir ou não autorização ao Infarmed para usar o Infomed (a EMA já permite, ver a M4.2).
 - Quem na ULSBE revê as explicações simples.

@@ -6,25 +6,25 @@ Script que cria o catálogo da app a partir de dados públicos. Os campos estão
 
 Consultadas em 30/12/2026.
 
-| Fonte | Podemos copiar? | Como usamos |
-|---|---|---|
-| **EMA** (Agência Europeia de Medicamentos) | Sim, também para fins comerciais, **se a EMA for sempre indicada como fonte** ([condições](https://www.ema.europa.eu/en/about-us/about-website/legal-notice)). Não inclui fotografias nem textos de terceiros | Importação automática |
-| **Infomed** (Infarmed) | **Não**, sem autorização escrita pedida a cimi@infarmed.pt ([condições](https://extranet.infarmed.pt/INFOMED-fo/guia-condicoes-utilizacao.xhtml)). O site também recusa acesso automático (`robots.txt`) | Não usamos |
-| **Caixas portuguesas** | Dados lidos na própria caixa | À mão, em `correspondencias_pt.csv` |
+| Fonte | Como usamos |
+|---|---|
+| **EMA** (Agência Europeia de Medicamentos) | Importação automática |
+| **Infomed** (Infarmed) | Consulta da [pesquisa avançada](https://extranet.infarmed.pt/INFOMED-fo/pesquisa-avancada.xhtml) prevista em [M4](../../ROADMAP.md#m4--catálogo-e-identificação). A equipa recebeu resposta positiva do CIMI. Confirmar o âmbito em M4.0 antes de automatizar a consulta. |
+| **Caixas portuguesas** | À mão, em `correspondencias_pt.csv` |
 
-A EMA só tem medicamentos com autorização europeia. **Os que têm só autorização nacional, como a maioria dos genéricos, não aparecem lá.** Entram pelas caixas portuguesas ou com a autorização do Infarmed.
+O importador atual usa dados da EMA. Para apresentações com autorização nacional, obter os dados de uma fonte autorizada ou confirmar a identificação pela embalagem.
 
 ## Ficheiros
 
 | Ficheiro | O que é |
 |---|---|
-| `lista_ema.txt` | Medicamentos a importar. **Lista de demonstração, a equipa e a ULSBE decidem** |
+| `lista_ema.txt` | Medicamentos a importar. A equipa e a ULSBE definem a seleção para o catálogo local. |
 | `correspondencias_pt.csv` | Caixas portuguesas confirmadas à mão (ainda vazio) |
 | `importar.py` | Cria `medicamentos.json` e `relatorio.md` |
 | `medicamentos.json` | O catálogo. Não se edita à mão |
 | `relatorio.md` | O que entrou, o que ficou de fora e porquê |
 | `enviar.py` | Envia o catálogo para o Firestore |
-| `test_importar.py` | Testes, com dados inventados e sem internet |
+| `test_importar.py` | Testes unitários do importador, executados sem internet |
 
 ## Como usar
 
