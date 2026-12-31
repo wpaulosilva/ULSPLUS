@@ -42,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.Screen
 import upca.example.healthsolutions.ulsplus.ui.seguranca.MyIlustracao
+import upca.example.healthsolutions.ulsplus.ui.seguranca.Ilustracao
 import upca.example.healthsolutions.ulsplus.ui.seguranca.fundoSeguranca
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
@@ -55,7 +56,9 @@ fun AprenderView(
     AprenderContent(
         modifier = modifier,
         onLiteracia = { navController.navigate(Screen.Literacia.route) },
-        onQuiz = { navController.navigate(Screen.Quiz.route.replace("{quizId}", it.id)) }
+        onQuiz = { navController.navigate(Screen.Quiz.route.replace("{quizId}", it.id)) },
+        onChecklist = { navController.navigate(Screen.Checklist.route) },
+        onJogo = { navController.navigate(Screen.Entretenimento.route) }
     )
 }
 
@@ -63,7 +66,9 @@ fun AprenderView(
 fun AprenderContent(
     modifier: Modifier = Modifier,
     onLiteracia: () -> Unit = {},
-    onQuiz: (Quiz) -> Unit = {}
+    onQuiz: (Quiz) -> Unit = {},
+    onChecklist: () -> Unit = {},
+    onJogo: () -> Unit = {}
 ){
     Column(
         modifier = modifier
@@ -142,12 +147,47 @@ fun AprenderContent(
                 QuizCard(quiz = quiz, onClick = { onQuiz(quiz) })
             }
         }
+
+        // ROADMAP M7.1: desafios práticos (os quizzes são a parte teórica)
+        Text("Desafios práticos",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(top = 25.dp, bottom = 15.dp)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            DesafioCard(
+                titulo = "A minha casa é segura?",
+                etiqueta = "Verificar a casa",
+                ilustracao = Ilustracao.CASA,
+                onClick = onChecklist
+            )
+            DesafioCard(
+                titulo = "Jogo da memória",
+                etiqueta = "Treinar a memória",
+                ilustracao = Ilustracao.LEVANTAR,
+                onClick = onJogo
+            )
+        }
     }
 }
 
 @Composable
 fun QuizCard(
     quiz : Quiz,
+    onClick : () -> Unit = {}
+){
+    DesafioCard(
+        titulo = quiz.titulo,
+        etiqueta = "${quiz.perguntas.size} perguntas",
+        ilustracao = quiz.ilustracao,
+        onClick = onClick
+    )
+}
+
+@Composable
+fun DesafioCard(
+    titulo : String,
+    etiqueta : String,
+    ilustracao : Ilustracao,
     onClick : () -> Unit = {}
 ){
     Row(
@@ -172,17 +212,17 @@ fun QuizCard(
             contentAlignment = Alignment.Center
         ) {
             MyIlustracao(
-                ilustracao = quiz.ilustracao,
+                ilustracao = ilustracao,
                 cor = UlsGreen,
                 modifier = Modifier.width(104.dp)
             )
         }
         Spacer(modifier = Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(quiz.titulo,
+            Text(titulo,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Black)
             )
-            Text("${quiz.perguntas.size} perguntas",
+            Text(etiqueta,
                 style = MaterialTheme.typography.titleMedium,
                 color = Color(0xFF08703E),
                 modifier = Modifier

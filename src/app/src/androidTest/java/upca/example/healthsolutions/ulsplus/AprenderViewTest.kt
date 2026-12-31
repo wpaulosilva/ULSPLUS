@@ -72,4 +72,19 @@ class AprenderViewTest {
         composeTestRule.onNodeWithText("Repetir o quiz").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Pergunta 1 de 3").assertIsDisplayed()
     }
+
+    // ROADMAP M7.1: desafios práticos abrem a checklist e o jogo da memória
+    @Test
+    fun desafiosPraticos_abremAChecklistEOJogo() {
+        var checklist = 0
+        var jogo = 0
+        composeTestRule.setContent {
+            ULSPLUSTheme { AprenderContent(onChecklist = { checklist++ }, onJogo = { jogo++ }) }
+        }
+        composeTestRule.onNodeWithText("Desafios práticos").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("A minha casa é segura?").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Jogo da memória").performScrollTo().performClick()
+        assertEquals(1, checklist)
+        assertEquals(1, jogo)
+    }
 }

@@ -26,18 +26,18 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M2 — Início, ajuda e unidade
 
-- [ ] **M2.1 · P0 · RF23** Pesquisa por tema sem acentos, respostas expansíveis, áudio e estado vazio. Obter e validar as respostas com a ULSBE. Publicar apenas as aprovadas e testar pesquisa e navegação.
+- [x] **M2.1 · P0 · RF23** Pesquisa por tema sem acentos, respostas expansíveis, áudio e estado vazio. Obter e validar as respostas com a ULSBE. Publicar apenas as aprovadas e testar pesquisa e navegação. Feito: há testes no emulador para os temas, abrir e fechar respostas e a pesquisa com e sem resultados. A ULSBE não vai validar as respostas.
 - [x] **M2.2 · P1 · RF11** Guias para marcar e desmarcar, passos e acesso ao marcador. Confirmar os contactos e testar os dois percursos. Feito: os guias e o acesso ao marcador estão na app. Falta só testar os dois percursos num telemóvel real.
 - [x] **M2.3 · P0 · RF12, RF31** Há contactos e acesso ao marcador. Completar morada, horários e Gabinete do Cidadão. «Preciso de ajuda» deve abrir a lista de contactos prevista no relatório. Validar dados na fonte oficial. Feito: a morada da sede e o Gabinete do Cidadão (morada, telefone e horário) vêm do site oficial da ULSBE, visto a 31/12/2026. O email do Gabinete ficou de fora, porque a página mostra dois endereços diferentes. «Contactos úteis» abre a lista na Ajuda e no Perfil. O botão «Emergência 112» do Início pergunta primeiro, com o botão para ligar e a alternativa do SNS 24, para um toque sem querer não abrir o telefone.
 - [ ] **M2.4 · P1 · RF17** Identificar fonte, data e aprovação de cada conteúdo. Preparar versões publicadas e recuperação da última versão válida.
-- [ ] **M2.5 · P1 · RF13** A Ajuda mostra notícias recentes, lista, detalhe, fonte e áudio. Validar o uso dos textos e imagens, o tema da semana e o erro de rede. Feito: as notícias saíram do fim da Ajuda e têm um cartão próprio no Início, «Notícias da ULSBE», que abre a lista. Vêm da API pública do site da ULSBE. A última lista fica guardada no telemóvel: sem internet, as notícias guardadas aparecem com a data e o botão para tentar outra vez (testado no emulador em modo de avião).
+- [x] **M2.5 · P1 · RF13** A Ajuda mostra notícias recentes, lista, detalhe, fonte e áudio. Validar o uso dos textos e imagens, o tema da semana e o erro de rede. Feito: as notícias saíram do fim da Ajuda e têm um cartão próprio no Início, «Notícias da ULSBE», que abre a lista. Vêm da API pública do site da ULSBE. A última lista fica guardada no telemóvel: sem internet, as notícias guardadas aparecem com a data e o botão para tentar outra vez (testado no emulador em modo de avião). A ULSBE não vai validar os textos e imagens.
 
 ## M3 — Segurança, literacia e perguntas
 
-- [ ] **M3.1 · P0 · RF21** Quatro temas, ilustrações, cartões e checklist de segurança em casa. Obter a aprovação da ULSBE para os conteúdos e testar a persistência da checklist.
+- [x] **M3.1 · P0 · RF21** Quatro temas, ilustrações, cartões e checklist de segurança em casa. Obter a aprovação da ULSBE para os conteúdos e testar a persistência da checklist. Feito: há testes de que a checklist fica guardada na conta de cada pessoa. A ULSBE não vai validar os conteúdos.
 - [ ] **M3.2 · P1 · RF09, RF21, RF26** Resumos dos capítulos, leitura e ligações a PDF. Completar o texto integral dos capítulos, rever os atalhos de cirurgia e alta no Figma e acrescentar vídeos acessíveis aprovados.
 - [x] **M3.3 · P1 · RF20** Perguntas escritas ou ditadas, guardadas no dispositivo, com estado, eliminação e apresentação em letra grande. Testar isolamento entre contas, limpeza e utilização sem rede. Feito: as perguntas ficam na conta de cada pessoa no Firestore, e há testes de isolamento entre contas. Sem rede, o Firestore guarda no telemóvel e envia depois.
-- [ ] **M3.4 · P1 · RF22** Existe «Brevemente». Obter histórias, jogos e áudio aprovados pela ULSBE e integrá-los no Início.
+- [x] **M3.4 · P1 · RF22** Existe «Brevemente». Obter histórias, jogos e áudio aprovados pela ULSBE e integrá-los no Início. Feito: a Área de entretenimento já tem um jogo da memória (6 pares com as ilustrações da app, cartas grandes, leitor de ecrã e botão para recomeçar), sem textos de saúde. A ULSBE não vai enviar nem validar conteúdos, por isso fica o jogo.
 
 ## M4 — Catálogo e identificação
 
@@ -71,7 +71,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M7 — Aprender
 
-- [ ] **M7.1 · P0 · RF24** Dois quizzes locais com três perguntas, áudio, explicação, resultado e repetição. Obter a aprovação da ULSBE para as perguntas e explicações e completar os desafios práticos e teóricos.
+- [x] **M7.1 · P0 · RF24** Dois quizzes locais com três perguntas, áudio, explicação, resultado e repetição. Obter a aprovação da ULSBE para as perguntas e explicações e completar os desafios práticos e teóricos. Feito: a ULSBE não vai validar as perguntas. No Aprender, os quizzes são a parte teórica e há «Desafios práticos», que abrem a checklist da casa e o jogo da memória.
 - [ ] **M7.2 · P1 · RF14, RF25, RF27** Pontos protegidos no perfil. Implementar atribuição validada uma vez por atividade, progresso por conta e sincronização. Testar repetição, dois dispositivos e ausência de pontos por tomas.
 - [ ] **M7.3 · P1 · RF15** Implementar medalhas, níveis e troca de pontos com histórico e validação de saldo.
 
@@ -87,6 +87,6 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M10 — Validação e entrega
 
-- [ ] **M10.1 · P0 · RNF03, RNF07** Em 31/12/2026 passaram 104 testes unitários Android, 23 dos importadores e 188 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
+- [ ] **M10.1 · P0 · RNF03, RNF07** Em 31/12/2026 passaram 109 testes unitários Android, 23 dos importadores e 195 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
 - [ ] **M10.2 · P0 · RF30, RNF06, RNF09** A app pede nova autenticação e elimina documentos, subcoleções e conta. Testar limpeza local, interrupção e retoma, alarmes, acesso de um segundo utente, região UE, App Check e revisão de segurança. Em curso: ao sair ou apagar a conta, a app apaga a foto da caixa, o PDF da lista e as notificações à vista.
 - [ ] **M10.3 · P1 · RNF01, RNF10** Documentar os resultados, declaração de acessibilidade, versões, titularidade e entrega de código, conteúdos, serviços e contas à ULSBE.

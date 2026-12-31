@@ -132,4 +132,9 @@ class TabletTest {
         upca.example.healthsolutions.ulsplus.ui.brevemente.BrevementeView(title = "Área de entretenimento",
             texto = "Estamos a preparar jogos e desafios sobre saúde.", botao = "Experimentar os quizzes")
     }
+    @Test fun jogoMemoria() = ecra("jogomemoria") {
+        val jogo = upca.example.healthsolutions.ulsplus.ui.entretenimento.novoJogo(random = kotlin.random.Random(1))
+        upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaContent(
+            uiState = upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaViewState(jogo = jogo))
+    }
 }

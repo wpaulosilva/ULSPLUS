@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaView
 import upca.example.healthsolutions.ulsplus.ui.components.MyAvisoSemInternet
 import upca.example.healthsolutions.ulsplus.ui.components.rememberTemInternet
 import androidx.compose.foundation.layout.Column
@@ -346,11 +347,8 @@ class MainActivity : ComponentActivity() {
                             title = "Entretenimento"
                             topBarActions = {}
                             backgroundColor = UlsInicioBackground
-                            BrevementeView(
-                                title = "Área de entretenimento",
-                                texto = "Estamos a preparar jogos e desafios sobre saúde. Enquanto isso, pode experimentar os quizzes.",
-                                botao = "Experimentar os quizzes",
-                                onBotao = { navController.navigate(Screen.Aprender.route) }
+                            JogoMemoriaView(
+                                onQuizzes = { navController.navigate(Screen.Aprender.route) }
                             )
                         }
                         composable(route = Screen.MedicacaoHistorico.route) {
