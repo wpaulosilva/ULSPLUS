@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import upca.example.healthsolutions.ulsplus.models.EstadoToma
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.models.Pergunta
 import upca.example.healthsolutions.ulsplus.repositories.PerguntasRepository
@@ -101,5 +102,20 @@ class PersistenciaMedicacaoTest {
         tomas.agendarTomas(conta, "m1", listOf(daquiDuasHoras)).last()
         val ficaram = primeiro(tomas.fetchTomasPorTomar(conta)) { it?.size == 1 }!!
         assertEquals(daquiDuasHoras.time, ficaram.single().dataHora!!.toDate().time)
+    }
+
+    // ROADMAP M5.3: confirmar duas vezes não muda a hora da primeira confirmação
+    @Test
+    fun confirmarDuasVezes_ficaAPrimeira() = runBlocking {
+        val conta = FirestoreDeTeste.contaNova("confirmar")
+        tomas.agendarTomas(conta, "m1", listOf(Date(System.currentTimeMillis() + 3_600_000L))).last()
+        val toma = primeiro(tomas.fetchTomasPorTomar(conta)) { it?.size == 1 }!!.single()
+        tomas.confirmar(conta, toma.id!!).last()
+        val primeira = primeiro(tomas.fetchTomasDesde(conta, Date(0))) { it?.singleOrNull()?.confirmadaEm != null }!!.single().confirmadaEm
+        Thread.sleep(20)
+        tomas.confirmar(conta, toma.id!!).last()
+        val depois = primeiro(tomas.fetchTomasDesde(conta, Date(0)))!!.single()
+        assertEquals(EstadoToma.tomada, depois.estado)
+        assertEquals(primeira, depois.confirmadaEm)
     }
 }

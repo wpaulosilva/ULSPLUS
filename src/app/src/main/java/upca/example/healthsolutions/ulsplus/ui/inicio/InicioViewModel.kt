@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import upca.example.healthsolutions.ulsplus.ui.medicacao.datasDasTomas
 import upca.example.healthsolutions.ulsplus.currentGreeting
 import upca.example.healthsolutions.ulsplus.saudacaoComNome
 import upca.example.healthsolutions.ulsplus.ui.medicacao.proximaPorConfirmar
@@ -47,9 +50,11 @@ class InicioViewModel @Inject constructor(
 
     private var prazoMinutos : Long = 30
     private var tomas : List<Toma> = emptyList()
+    private var tomasEmDia = false
 
     fun fetchProximaToma(){
         val uid = loginRepository.uidAtual() ?: return
+        renovarTomas(uid)
         // nome para a saudação e prazo para confirmar (ROADMAP M1.3 / M6.2)
         loginRepository.fetchUtente().onEach { resultWrapper ->
             if (resultWrapper is ResultWrapper.Success) {
@@ -79,6 +84,18 @@ class InicioViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    // ROADMAP M5.3: as tomas são criadas para 7 dias; quem só usa o Início também as renova
+    private fun renovarTomas(uid : String){
+        if (tomasEmDia) return
+        tomasEmDia = true
+        viewModelScope.launch {
+            val resultado = medicacaoRepository.fetchMedicacoes(uid).first { it !is ResultWrapper.Loading }
+            resultado.data?.forEach { m ->
+                m.id?.let { tomaRepository.agendarTomas(uid, it, datasDasTomas(m)).launchIn(viewModelScope) }
+            }
+        }
     }
 
     // ROADMAP M5.3: tomas antigas por confirmar não aparecem como «próxima toma»

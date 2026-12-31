@@ -154,13 +154,19 @@ class TomaRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    // ROADMAP M5.3: confirma uma vez só; a segunda vez não muda a hora da confirmação
     fun confirmar(userId: String, tomaId: String): Flow<ResultWrapper<Unit>> = flow {
         try {
             emit(ResultWrapper.Loading())
-            db.collection("users")
+            val toma = db.collection("users")
                 .document(userId)
                 .collection("tomas")
                 .document(tomaId)
+            if (toma.get().await().getString("estado") == EstadoToma.tomada.name) {
+                emit(ResultWrapper.Success(Unit))
+                return@flow
+            }
+            toma
                 .update(
                     mapOf(
                         "estado" to EstadoToma.tomada.name,

@@ -9,6 +9,7 @@ import upca.example.healthsolutions.ulsplus.ui.medicacao.ERRO_SEM_DIAS
 import upca.example.healthsolutions.ulsplus.ui.medicacao.ERRO_SEM_HORAS
 import upca.example.healthsolutions.ulsplus.ui.medicacao.ERRO_SEM_NOME
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
+import upca.example.healthsolutions.ulsplus.ui.medicacao.datasDasTomas
 import upca.example.healthsolutions.ulsplus.ui.medicacao.diasParaTexto
 import upca.example.healthsolutions.ulsplus.ui.medicacao.proximaToma
 import upca.example.healthsolutions.ulsplus.ui.medicacao.proximasTomas
@@ -16,6 +17,7 @@ import upca.example.healthsolutions.ulsplus.ui.medicacao.textoDias
 import upca.example.healthsolutions.ulsplus.ui.medicacao.textoParaDias
 import upca.example.healthsolutions.ulsplus.ui.medicacao.textoProximaToma
 import upca.example.healthsolutions.ulsplus.ui.medicacao.validarMedicacao
+import com.google.firebase.Timestamp
 import java.util.Calendar
 
 // ROADMAP M5.1 / M5.3 / M6.1: horário das tomas
@@ -87,5 +89,40 @@ class TomasTest {
         assertEquals("1 comprimido", m.dose)
         assertEquals(listOf("08:00", "20:00"), m.horarios)
         assertEquals("1111111", m.diasSemana)
+    }
+
+    // ROADMAP M5.3: a passagem da meia-noite
+    @Test
+    fun meiaNoite_tomaDasZeroHorasEDoDiaSeguinte() {
+        val m = Medicacao(id = "1", nome = "A", horarios = listOf("00:00"))
+        val quaseMeiaNoite = segunda10h().apply { set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59) }
+        val c = proximaToma(m, quaseMeiaNoite)!!
+        assertEquals(29, c.get(Calendar.DAY_OF_MONTH))
+        assertEquals("00:00", hm(c))
+        assertEquals("Próxima toma amanhã às 00:00", textoProximaToma(m, quaseMeiaNoite))
+        // um minuto depois da meia-noite a toma das 00:00 de hoje já passou
+        val depois = segunda10h().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 1) }
+        assertEquals(29, proximaToma(m, depois)!!.get(Calendar.DAY_OF_MONTH))
+    }
+
+    // ROADMAP M5.3: as tomas renovam-se a partir de «agora», mesmo muitos dias depois do início
+    @Test
+    fun renovacao_depoisDosSeteDias_continuaACriarTomas() {
+        val inicio = segunda10h()
+        val m = Medicacao(id = "1", nome = "A", horarios = listOf("09:00"), dataInicio = Timestamp(inicio.time))
+        val dezDiasDepois = segunda10h().apply { add(Calendar.DAY_OF_YEAR, 10) }
+        val datas = datasDasTomas(m, dezDiasDepois)
+        assertEquals(7, datas.size)
+        assertTrue(datas.all { it.after(dezDiasDepois.time) })
+    }
+
+    // ROADMAP M6.1: depois do último dia do tratamento não há mais tomas
+    @Test
+    fun dataFinal_paraAsTomas() {
+        val fim = segunda10h().apply { add(Calendar.DAY_OF_YEAR, 2) }
+        val m = Medicacao(id = "1", nome = "A", horarios = listOf("09:00", "21:00"), dataFim = Timestamp(fim.time))
+        // segunda 21:00, terça 09:00 e 21:00, quarta 09:00 e 21:00
+        assertEquals(5, proximasTomas(m, segunda10h()).size)
+        assertNull(proximaToma(m, segunda10h().apply { add(Calendar.DAY_OF_YEAR, 3) }))
     }
 }

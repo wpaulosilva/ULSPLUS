@@ -73,10 +73,14 @@ class LembreteReceiver : BroadcastReceiver() {
             .addOnSuccessListener { result ->
                 // só mexe em tomas ainda por confirmar (evita confirmar duas vezes — ROADMAP M5.3)
                 val pendentes = setOf(EstadoToma.agendada.name, EstadoToma.notificada.name, EstadoToma.adiada.name)
-                result.documents
-                    .firstOrNull { (it.getTimestamp("dataHora")?.toDate()?.time ?: -1L) == quando }
-                    ?.takeIf { it.getString("estado") in pendentes }
-                    ?.reference?.update(campos)
+                val doc = result.documents.firstOrNull { (it.getTimestamp("dataHora")?.toDate()?.time ?: -1L) == quando }
+                if (doc != null) {
+                    if (doc.getString("estado") in pendentes) doc.reference.update(campos)
+                } else if (quando > 0) {
+                    // ROADMAP M5.3: a toma ainda não estava criada (tomas além dos 7 dias); cria-a agora
+                    val nova = result.query.firestore.collection("users").document(uid).collection("tomas").document()
+                    nova.set(mapOf("id" to nova.id, "idMedicacao" to id, "dataHora" to Timestamp(Date(quando))) + campos)
+                }
                 pendente.finish()
             }
             .addOnFailureListener { pendente.finish() }

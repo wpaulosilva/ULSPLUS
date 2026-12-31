@@ -12,12 +12,14 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.qualifiers.ApplicationContext
 import upca.example.healthsolutions.ulsplus.MainActivity
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import java.util.Calendar
+import java.util.Date
 import javax.inject.Inject
 
 // ROADMAP M6.1: lembretes locais (AlarmManager + notificação). Cada medicação tem um alarme
@@ -43,6 +45,8 @@ class Lembretes @Inject constructor(
         const val EXTRA_HORARIOS = "horarios"
         const val EXTRA_DIAS = "dias"
         const val EXTRA_QUANDO = "quando"
+        // ROADMAP M6.1: último dia do tratamento, para o alarme seguinte não passar dele
+        const val EXTRA_FIM = "fim"
         const val EXTRA_UID = "uid"
         // ROADMAP M6.1: a notificação abre o ecrã onde se confirma a toma
         const val EXTRA_ABRIR = "abrir"
@@ -98,6 +102,7 @@ class Lembretes @Inject constructor(
                 .putExtra(EXTRA_HORARIOS, m.horarios.toTypedArray())
                 .putExtra(EXTRA_DIAS, m.diasSemana)
                 .putExtra(EXTRA_QUANDO, quando)
+                .putExtra(EXTRA_FIM, m.dataFim?.toDate()?.time ?: -1L)
                 // de quem é o lembrete: se outra pessoa entrar neste telemóvel, não vê a medicação
                 .putExtra(EXTRA_UID, FirebaseAuth.getInstance().currentUser?.uid)
 
@@ -106,7 +111,8 @@ class Lembretes @Inject constructor(
             nome = intent.getStringExtra(EXTRA_NOME),
             dose = intent.getStringExtra(EXTRA_DOSE),
             horarios = intent.getStringArrayExtra(EXTRA_HORARIOS)?.toList() ?: emptyList(),
-            diasSemana = intent.getStringExtra(EXTRA_DIAS)
+            diasSemana = intent.getStringExtra(EXTRA_DIAS),
+            dataFim = intent.getLongExtra(EXTRA_FIM, -1L).takeIf { it > 0 }?.let { Timestamp(Date(it)) }
         )
 
         private fun marcarAlarme(context: Context, intent : Intent, quando : Long, codigo : Int) {
