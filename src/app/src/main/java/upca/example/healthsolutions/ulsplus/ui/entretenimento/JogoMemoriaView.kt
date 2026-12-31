@@ -24,6 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import upca.example.healthsolutions.ulsplus.ui.pontos.ATIVIDADE_JOGO
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosGanhos
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,12 +58,19 @@ fun JogoMemoriaView(
     onQuizzes : () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    // ROADMAP M7.2: acabar o jogo dá pontos (uma vez)
+    val pontosViewModel : PontosViewModel = hiltViewModel()
+    val pontosState by pontosViewModel.uiState.collectAsState()
+    LaunchedEffect(uiState.jogo.terminado) {
+        if (uiState.jogo.terminado) pontosViewModel.ganhar(ATIVIDADE_JOGO)
+    }
     JogoMemoriaContent(
         modifier = modifier,
         uiState = uiState,
         onCarta = viewModel::virar,
         onRecomecar = viewModel::recomecar,
-        onQuizzes = onQuizzes
+        onQuizzes = onQuizzes,
+        pontosGanhos = pontosState.ganhos
     )
 }
 
@@ -69,7 +80,8 @@ fun JogoMemoriaContent(
     uiState : JogoMemoriaViewState = JogoMemoriaViewState(),
     onCarta : (Int) -> Unit = {},
     onRecomecar : () -> Unit = {},
-    onQuizzes : () -> Unit = {}
+    onQuizzes : () -> Unit = {},
+    pontosGanhos : Long = 0
 ) {
     val jogo = uiState.jogo
     Column(
@@ -112,6 +124,7 @@ fun JogoMemoriaContent(
             }
         }
         if (jogo.terminado) {
+            PontosGanhos(pontos = pontosGanhos)
             Button(
                 onClick = onRecomecar,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),

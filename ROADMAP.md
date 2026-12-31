@@ -72,8 +72,8 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 ## M7 — Aprender
 
 - [x] **M7.1 · P0 · RF24** Dois quizzes locais com três perguntas, áudio, explicação, resultado e repetição. Obter a aprovação da ULSBE para as perguntas e explicações e completar os desafios práticos e teóricos. Feito: a ULSBE não vai validar as perguntas. No Aprender, os quizzes são a parte teórica e há «Desafios práticos», que abrem a checklist da casa e o jogo da memória.
-- [ ] **M7.2 · P1 · RF14, RF25, RF27** Pontos protegidos no perfil. Implementar atribuição validada uma vez por atividade, progresso por conta e sincronização. Testar repetição, dois dispositivos e ausência de pontos por tomas.
-- [ ] **M7.3 · P1 · RF15** Implementar medalhas, níveis e troca de pontos com histórico e validação de saldo.
+- [x] **M7.2 · P1 · RF14, RF25, RF27** Pontos protegidos no perfil. Implementar atribuição validada uma vez por atividade, progresso por conta e sincronização. Testar repetição, dois dispositivos e ausência de pontos por tomas. Feito: os quizzes, a checklist da casa e o jogo dão pontos uma vez, guardados na conta (por isso aparecem em qualquer telemóvel). As regras do Firestore só deixam somar os pontos certos de uma atividade nova; tomar medicação não dá pontos. Há 15 casos de teste das regras no emulador local (`firebase/regras.test.cjs`). Ver [Pontos e parceiros](docs/PONTOS_E_PARCEIROS.md). Falta publicar as regras novas na consola do Firebase (a chave de serviço não tem permissão para isso).
+- [x] **M7.3 · P1 · RF15** Implementar medalhas, níveis e troca de pontos com histórico e validação de saldo. Feito: «Os meus pontos» no Perfil mostra o saldo, 4 níveis, 6 medalhas, os parceiros e as trocas com código. A troca por descontos de parceiros só passa com saldo, confirmado pelas regras. Os parceiros são criados pela ULS na consola do Firebase; a app não traz parceiros inventados. Os descontos não podem ser em medicamentos.
 
 ## M8 — Cuidadores
 
@@ -87,6 +87,6 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M10 — Validação e entrega
 
-- [ ] **M10.1 · P0 · RNF03, RNF07** Em 31/12/2026 passaram 109 testes unitários Android, 23 dos importadores e 195 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
+- [ ] **M10.1 · P0 · RNF03, RNF07** Em 31/12/2026 passaram 114 testes unitários Android, 23 dos importadores, 15 casos das regras do Firestore e 205 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
 - [ ] **M10.2 · P0 · RF30, RNF06, RNF09** A app pede nova autenticação e elimina documentos, subcoleções e conta. Testar limpeza local, interrupção e retoma, alarmes, acesso de um segundo utente, região UE, App Check e revisão de segurança. Em curso: ao sair ou apagar a conta, a app apaga a foto da caixa, o PDF da lista e as notificações à vista.
 - [ ] **M10.3 · P1 · RNF01, RNF10** Documentar os resultados, declaração de acessibilidade, versões, titularidade e entrega de código, conteúdos, serviços e contas à ULSBE.

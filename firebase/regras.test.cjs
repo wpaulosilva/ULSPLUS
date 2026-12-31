@@ -1,0 +1,115 @@
+// ROADMAP M7.2 / M7.3: testes das regras dos pontos, trocas e parceiros.
+// Corre só no emulador local (projeto demo-ulsplus), sem dados reais:
+//   npx firebase-tools emulators:exec --project demo-ulsplus --config firebase/demo.json --only firestore "node firebase/regras.test.cjs"
+const assert = require("node:assert/strict");
+
+const projeto = "demo-ulsplus";
+const base = "http://127.0.0.1:8080/v1/projects/" + projeto + "/databases/(default)/documents";
+
+// token sem assinatura, aceite apenas pelo emulador
+function token(uid) {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const agora = Math.floor(Date.now() / 1000);
+    return b64({alg: "none", typ: "JWT"}) + "." + b64({
+        iss: "https://securetoken.google.com/" + projeto, aud: projeto, iat: agora, exp: agora + 3600,
+        auth_time: agora, sub: uid, user_id: uid, firebase: {sign_in_provider: "password", identities: {}}
+    }) + ".";
+}
+
+function valor(v) {
+    if (v === "__agora__") return null;
+    if (typeof v === "number") return {integerValue: String(v)};
+    if (typeof v === "boolean") return {booleanValue: v};
+    if (typeof v === "string") return {stringValue: v};
+    if (v instanceof Date) return {timestampValue: v.toISOString()};
+    return {mapValue: {fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valor(x)]).filter(([, x]) => x))}};
+}
+
+// escreve com um commit, para poder usar a hora do servidor (como o FieldValue da app)
+async function escrever(uid, caminho, campos, {agora = [], incrementos = {}, mascara = null} = {}) {
+    const nome = "projects/" + projeto + "/databases/(default)/documents/" + caminho;
+    const write = {update: {name: nome, fields: valor(campos).mapValue.fields}};
+    if (mascara) write.updateMask = {fieldPaths: mascara};
+    const transforms = [
+        ...agora.map((f) => ({fieldPath: f, setToServerValue: "REQUEST_TIME"})),
+        ...Object.entries(incrementos).map(([f, n]) => ({fieldPath: f, increment: {integerValue: String(n)}}))
+    ];
+    if (transforms.length) write.updateTransforms = transforms;
+    const headers = {"Content-Type": "application/json", Authorization: "Bearer " + (uid ? token(uid) : "owner")};
+    const r = await fetch(base + ":commit", {method: "POST", headers, body: JSON.stringify({writes: [write]})});
+    return r.ok;
+}
+
+async function ler(uid, caminho) {
+    const r = await fetch(base + "/" + caminho, {headers: {Authorization: "Bearer " + token(uid)}});
+    return r.ok;
+}
+
+const consentimento = new Date("2026-12-31T10:00:00Z");
+async function novaConta(uid) {
+    assert.ok(await escrever(uid, "users/" + uid,
+        {id: uid, nome: "Teste", prazoConfirmacao: 30, pontosAcumulados: 0, consentimentoEm: consentimento}));
+}
+
+const ganhar = (uid, atividade, pontos) => escrever(uid, "users/" + uid, {},
+    {mascara: ["atividades.`" + atividade + "`"], agora: ["atividades.`" + atividade + "`"], incrementos: {pontosAcumulados: pontos}});
+
+const trocar = (uid, id, parceiro, pontos) => escrever(uid, "users/" + uid,
+    {trocas: {[id]: {parceiro, pontos}}},
+    {mascara: ["trocas.`" + id + "`"], agora: ["trocas.`" + id + "`.em"], incrementos: {pontosGastos: pontos}});
+
+async function main() {
+    if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080") throw new Error("Só no emulador local.");
+    const resultados = [];
+    async function caso(nome, f) {
+        try { await f(); resultados.push("ok  " + nome); }
+        catch (e) { resultados.push("FALHOU " + nome + ": " + e.message); process.exitCode = 1; }
+    }
+
+    // parceiros inventados, só para o teste (a ULS cria os verdadeiros na consola)
+    assert.ok(await escrever(null, "parceiros/teste-a", {nome: "Parceiro de teste A", descricao: "10% de desconto", pontos: 30, ativo: true}));
+    assert.ok(await escrever(null, "parceiros/teste-inativo", {nome: "Parceiro inativo", descricao: "x", pontos: 10, ativo: false}));
+
+    await caso("criar conta como antes (0 pontos)", () => novaConta("ana"));
+    await caso("ganhar pontos de uma atividade", async () => assert.ok(await ganhar("ana", "quiz-quedas", 20)));
+    await caso("a mesma atividade não conta duas vezes", async () => assert.equal(await ganhar("ana", "quiz-quedas", 20), false));
+    await caso("não pode dar mais pontos do que a atividade vale", async () => assert.equal(await ganhar("ana", "quiz-medicacao", 500), false));
+    await caso("atividade que não existe não dá pontos", async () => assert.equal(await ganhar("ana", "tomar-medicacao", 20), false));
+    await caso("não pode mudar os pontos à mão", async () =>
+        assert.equal(await escrever("ana", "users/ana", {pontosAcumulados: 999}, {mascara: ["pontosAcumulados"]}), false));
+    await caso("não pode ganhar pontos na conta de outra pessoa", async () => {
+        await novaConta("rui");
+        assert.equal(await escrever("ana", "users/rui", {}, {mascara: ["atividades.`jogo-memoria`"], agora: ["atividades.`jogo-memoria`"], incrementos: {pontosAcumulados: 10}}), false);
+    });
+    await caso("mudar o nome continua a funcionar", async () =>
+        assert.ok(await escrever("ana", "users/ana", {nome: "Ana", prazoConfirmacao: 60}, {mascara: ["nome", "prazoConfirmacao"]})));
+    await caso("trocar sem pontos suficientes é recusado", async () => assert.equal(await trocar("ana", "t1", "teste-a", 30), false));
+    await caso("trocar com pontos suficientes", async () => {
+        assert.ok(await ganhar("ana", "quiz-medicacao", 20));
+        assert.ok(await trocar("ana", "t1", "teste-a", 30));
+    });
+    await caso("não pode gastar menos do que o parceiro pede", async () => {
+        assert.ok(await ganhar("ana", "checklist-casa-segura", 20));
+        assert.equal(await trocar("ana", "t2", "teste-a", 1), false);
+    });
+    await caso("parceiro inativo ou inexistente é recusado", async () => {
+        assert.equal(await trocar("ana", "t3", "teste-inativo", 10), false);
+        assert.equal(await trocar("ana", "t4", "nao-existe", 0), false);
+    });
+    // 60 ganhos e 30 gastos: dá para mais uma troca de 30 e depois não
+    await caso("o saldo não fica negativo", async () => {
+        assert.ok(await trocar("ana", "t5", "teste-a", 30));
+        assert.equal(await trocar("ana", "t6", "teste-a", 30), false);
+    });
+    await caso("a troca feita não se pode apagar nem mudar", async () =>
+        assert.equal(await escrever("ana", "users/ana", {trocas: {t1: {parceiro: "teste-a", pontos: 0}}}, {mascara: ["trocas"]}), false));
+    await caso("parceiros: a app lê mas não escreve", async () => {
+        assert.ok(await ler("ana", "parceiros/teste-a"));
+        assert.equal(await escrever("ana", "parceiros/meu", {nome: "x", descricao: "x", pontos: 0, ativo: true}), false);
+    });
+
+    console.log(resultados.join("\n"));
+    console.log(resultados.filter((r) => r.startsWith("ok")).length + " de " + resultados.length + " casos passaram");
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

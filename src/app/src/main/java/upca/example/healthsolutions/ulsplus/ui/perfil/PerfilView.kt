@@ -1,5 +1,9 @@
 package upca.example.healthsolutions.ulsplus.ui.perfil
 
+import upca.example.healthsolutions.ulsplus.models.PontosDoUtente
+import upca.example.healthsolutions.ulsplus.ui.pontos.textoPontos
+import upca.example.healthsolutions.ulsplus.ui.pontos.nivelDe
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewModel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,10 +91,17 @@ fun PerfilView(
     val context = LocalContext.current
     val pontualidade = remember { lerPontualidade(context) }
 
+    // ROADMAP M7.2: saldo de pontos
+    val pontosViewModel : PontosViewModel = hiltViewModel()
+    val pontosState by pontosViewModel.uiState.collectAsState()
+    LaunchedEffect(Unit) { pontosViewModel.fetchPontos() }
+
     PerfilContent(
         modifier = modifier,
         uiState = uiState,
         pontualidade = pontualidade,
+        pontos = pontosState.pontos,
+        onPontos = { navController.navigate(Screen.Pontos.route) },
         onContactos = { navController.navigate(Screen.Contactos.route) },
         onCuidadores = { navController.navigate(Screen.Cuidadores.route) },
         onSair = { viewModel.pedirSair() },
@@ -111,6 +122,8 @@ fun PerfilContent(
     modifier: Modifier = Modifier,
     uiState : PerfilViewState = PerfilViewState(),
     pontualidade : ResumoPontualidade = ResumoPontualidade(),
+    pontos : PontosDoUtente = PontosDoUtente(),
+    onPontos: () -> Unit = {},
     onContactos: () -> Unit = {},
     onCuidadores: () -> Unit = {},
     onSair: () -> Unit = {},
@@ -191,6 +204,14 @@ fun PerfilContent(
             }
         }
 
+        // ROADMAP M7.2 / M7.3
+        MyLinkRow(
+            modifier = Modifier.padding(bottom = 12.dp),
+            titulo = "Os meus pontos",
+            subtitulo = "${textoPontos(pontos.saldo)} · nível ${nivelDe(pontos.acumulados).numero} · medalhas e descontos",
+            icon = R.drawable.ic_star,
+            onClick = onPontos
+        )
         MyLinkRow(
             titulo = "Contactos úteis",
             subtitulo = "112, SNS 24, ULSBE e Gabinete do Cidadão",

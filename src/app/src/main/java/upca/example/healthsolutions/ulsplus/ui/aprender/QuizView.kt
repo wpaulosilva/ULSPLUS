@@ -1,5 +1,8 @@
 package upca.example.healthsolutions.ulsplus.ui.aprender
 
+import upca.example.healthsolutions.ulsplus.ui.pontos.atividadeDoQuiz
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosGanhos
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewModel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,6 +79,13 @@ fun QuizView(
         viewModel.abrir(quizId)
     }
 
+    // ROADMAP M7.2: acabar o quiz dá pontos (uma vez)
+    val pontosViewModel : PontosViewModel = hiltViewModel()
+    val pontosState by pontosViewModel.uiState.collectAsState()
+    LaunchedEffect(uiState.terminado) {
+        if (uiState.terminado) pontosViewModel.ganhar(atividadeDoQuiz(uiState.quiz.id))
+    }
+
     QuizContent(
         modifier = modifier,
         uiState = uiState,
@@ -84,7 +94,8 @@ fun QuizView(
         onRepetir = { viewModel.repetir() },
         onSair = { navController.popBackStack() },
         onOuvir = { speaker.speak(it) },
-        onGuia = { abrirLink(context, uiState.quiz.guia.pdf) }
+        onGuia = { abrirLink(context, uiState.quiz.guia.pdf) },
+        pontosGanhos = pontosState.ganhos
     )
 }
 
@@ -97,7 +108,8 @@ fun QuizContent(
     onRepetir: () -> Unit = {},
     onSair: () -> Unit = {},
     onOuvir: (String) -> Unit = {},
-    onGuia: () -> Unit = {}
+    onGuia: () -> Unit = {},
+    pontosGanhos: Long = 0
 ){
     Column(
         modifier = modifier
@@ -108,7 +120,7 @@ fun QuizContent(
             .padding(top = 7.dp, bottom = 28.dp)
     ){
         if (uiState.terminado) {
-            Resultado(uiState = uiState, onRepetir = onRepetir, onSair = onSair, onGuia = onGuia)
+            Resultado(uiState = uiState, onRepetir = onRepetir, onSair = onSair, onGuia = onGuia, pontosGanhos = pontosGanhos)
         } else {
             Pergunta(uiState = uiState, onEscolher = onEscolher, onSeguinte = onSeguinte, onOuvir = onOuvir)
         }
@@ -275,7 +287,8 @@ fun Resultado(
     uiState : QuizViewState,
     onRepetir : () -> Unit,
     onSair : () -> Unit,
-    onGuia : () -> Unit
+    onGuia : () -> Unit,
+    pontosGanhos : Long = 0
 ){
     val total = uiState.quiz.perguntas.size
     Column(
@@ -309,6 +322,7 @@ fun Resultado(
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
             textAlign = TextAlign.Center
         )
+        PontosGanhos(pontos = pontosGanhos, modifier = Modifier.padding(top = 10.dp))
         Text(
             if (uiState.acertos == total) "Muito bem! Já sabe mais sobre como cuidar da sua saúde com segurança."
             else "Pode repetir o quiz e ler o guia da ULSBE para saber mais.",

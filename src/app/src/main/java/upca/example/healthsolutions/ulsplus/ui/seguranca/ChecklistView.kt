@@ -1,5 +1,8 @@
 package upca.example.healthsolutions.ulsplus.ui.seguranca
 
+import upca.example.healthsolutions.ulsplus.ui.pontos.ATIVIDADE_CHECKLIST
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosGanhos
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewModel
 import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,6 +70,14 @@ fun ChecklistView(
         viewModel.fetchVerificados()
     }
 
+    // ROADMAP M7.2: verificar a casa toda dá pontos (uma vez)
+    val pontosViewModel : PontosViewModel = hiltViewModel()
+    val pontosState by pontosViewModel.uiState.collectAsState()
+    val completa = uiState.pontos.isNotEmpty() && uiState.feitos == uiState.pontos.size && !uiState.isLoading
+    LaunchedEffect(completa) {
+        if (completa) pontosViewModel.ganhar(ATIVIDADE_CHECKLIST)
+    }
+
     ChecklistContent(
         modifier = modifier,
         uiState = uiState,
@@ -75,7 +86,8 @@ fun ChecklistView(
         onOuvir = {
             speaker.speak("A minha casa é segura? Verifique: " + uiState.pontos.joinToString(". ") + ".")
         },
-        onGuia = { abrirLink(context, temaSeguranca(TEMA_QUEDAS).guia.pdf) }
+        onGuia = { abrirLink(context, temaSeguranca(TEMA_QUEDAS).guia.pdf) },
+        pontosGanhos = pontosState.ganhos
     )
 }
 
@@ -86,7 +98,8 @@ fun ChecklistContent(
     onTrocar: (Int) -> Unit = {},
     onRecomecar: () -> Unit = {},
     onOuvir: () -> Unit = {},
-    onGuia: () -> Unit = {}
+    onGuia: () -> Unit = {},
+    pontosGanhos: Long = 0
 ){
     val total = uiState.pontos.size
     Column(
@@ -183,6 +196,7 @@ fun ChecklistContent(
                     .background(Color(0xFFDFF1E6), RoundedCornerShape(15.dp))
                     .padding(14.dp)
             )
+            PontosGanhos(pontos = pontosGanhos)
         }
         if (uiState.error != null) {
             Text(uiState.error, style = MaterialTheme.typography.bodyLarge, color = UlsRed)

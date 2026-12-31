@@ -137,4 +137,9 @@ class TabletTest {
         upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaContent(
             uiState = upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaViewState(jogo = jogo))
     }
+    @Test fun pontos() = ecra("pontos") {
+        upca.example.healthsolutions.ulsplus.ui.pontos.PontosContent(uiState = upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewState(
+            pontos = upca.example.healthsolutions.ulsplus.models.PontosDoUtente(acumulados = 30, atividades = mapOf("quiz-quedas" to null)),
+            parceiros = listOf(upca.example.healthsolutions.ulsplus.models.Parceiro(id = "a", nome = "Parceiro de teste", descricao = "Desconto de teste", pontos = 20, ativo = true))))
+    }
 }

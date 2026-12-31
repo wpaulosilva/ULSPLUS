@@ -9,6 +9,59 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    // ROADMAP M7.2: pontos de cada atividade (cada uma só conta uma vez).
+    // Tem de ser igual a PONTOS_ATIVIDADES na app. Tomar medicação não dá pontos.
+    function pontosDasAtividades() {
+      return {
+        'quiz-medicacao': 20,
+        'quiz-quedas': 20,
+        'checklist-casa-segura': 20,
+        'jogo-memoria': 10
+      };
+    }
+
+    // a única chave nova de um mapa (lista vazia se não há)
+    function chavesNovas(antes, depois) {
+      return depois.keys().removeAll(antes.keys());
+    }
+
+    // ganhar pontos: junta uma atividade nova e soma exatamente os pontos dela
+    function ganharPontos() {
+      let antes = resource.data.get('atividades', {});
+      let depois = request.resource.data.atividades;
+      let novas = chavesNovas(antes, depois);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['atividades', 'pontosAcumulados'])
+          && depois is map
+          && depois.diff(antes).changedKeys().size() == 0
+          && depois.diff(antes).removedKeys().size() == 0
+          && novas.size() == 1
+          && novas[0] in pontosDasAtividades()
+          && depois[novas[0]] == request.time
+          && request.resource.data.pontosAcumulados == resource.data.pontosAcumulados + pontosDasAtividades()[novas[0]];
+    }
+
+    // ROADMAP M7.3: trocar pontos por um desconto de um parceiro ativo, se houver saldo
+    function trocarPontos() {
+      let antes = resource.data.get('trocas', {});
+      let depois = request.resource.data.trocas;
+      let novas = chavesNovas(antes, depois);
+      let troca = depois[novas[0]];
+      let parceiro = get(/databases/$(database)/documents/parceiros/$(troca.parceiro)).data;
+      let gastos = request.resource.data.pontosGastos;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocas', 'pontosGastos'])
+          && depois is map
+          && depois.diff(antes).changedKeys().size() == 0
+          && depois.diff(antes).removedKeys().size() == 0
+          && novas.size() == 1
+          && troca.keys().hasOnly(['parceiro', 'pontos', 'em'])
+          && troca.parceiro is string
+          && parceiro.ativo == true
+          && troca.pontos == parceiro.pontos
+          && troca.em == request.time
+          && gastos == resource.data.get('pontosGastos', 0) + troca.pontos
+          && gastos <= resource.data.pontosAcumulados;
+    }
+
     // Cada utente só lê e escreve o seu próprio documento.
     match /users/{userId} {
       allow read: if isOwner(userId);
@@ -22,12 +75,14 @@ service cloud.firestore {
                     && request.resource.data.pontosAcumulados == 0
                     && request.resource.data.consentimentoEm is timestamp;
 
-      // Os pontos e o consentimento não podem ser mudados pelo utente.
+      // O consentimento não muda. Os pontos só mudam ao ganhar ou trocar (funções acima).
       allow update: if isOwner(userId)
-                    && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['nome', 'prazoConfirmacao'])
-                    && request.resource.data.prazoConfirmacao is int
-                    && request.resource.data.prazoConfirmacao >= 30;
+                    && ((request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['nome', 'prazoConfirmacao'])
+                         && request.resource.data.prazoConfirmacao is int
+                         && request.resource.data.prazoConfirmacao >= 30)
+                        || ganharPontos()
+                        || trocarPontos());
 
       // UC27 Apagar a minha conta
       allow delete: if isOwner(userId);
@@ -37,6 +92,12 @@ service cloud.firestore {
         allow read, write: if isOwner(userId)
                            && subcolecao in ['medicacoes', 'tomas', 'perguntas', 'cuidadores', 'checklist'];
       }
+    }
+
+    // ROADMAP M7.3: parceiros com descontos. Só a ULS os acrescenta ou muda (consola do Firebase).
+    match /parceiros/{parceiroId} {
+      allow read: if request.auth != null;
+      allow write: if false;
     }
 
     // Catálogo de medicamentos: só leitura na aplicação.

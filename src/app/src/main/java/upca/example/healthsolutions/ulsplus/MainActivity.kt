@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus
 
+import upca.example.healthsolutions.ulsplus.ui.pontos.PontosView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -286,6 +287,15 @@ class MainActivity : ComponentActivity() {
                                 navController = navController
                             )
                         }
+                        composable(route = Screen.Pontos.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Os meus pontos"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            PontosView()
+                        }
                         composable(route = Screen.Perguntas.route) {
                             showTopBar = true
                             showBottomBar = true
@@ -469,6 +479,7 @@ sealed class Screen(val route: String) {
     object NoticiaDetail : Screen("noticias/{noticiaId}")
     object Contactos : Screen("contactos")
     object Perfil : Screen("perfil")
+    object Pontos : Screen("perfil/pontos")
     object Perguntas : Screen("perguntas")
     object Tema : Screen("tema/{temaId}")
     object Cartoes : Screen("tema/{temaId}/cartoes/{cartao}")
