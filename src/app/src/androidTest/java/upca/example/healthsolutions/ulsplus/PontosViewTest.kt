@@ -35,18 +35,18 @@ class PontosViewTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val barato = Parceiro(id = "a", nome = "Parceiro de teste A", descricao = "Desconto de teste", pontos = 20, ativo = true)
+    private val barato = Parceiro(id = "a", nome = "Parceiro de teste A", descricao = "Desconto de teste", pontos = 15, ativo = true)
     private val caro = Parceiro(id = "b", nome = "Parceiro de teste B", descricao = "Outro desconto", pontos = 500, ativo = true)
-    private val pontos = PontosDoUtente(acumulados = 30, atividades = mapOf("quiz-quedas" to Date(), "jogo-memoria" to Date()))
+    private val pontos = PontosDoUtente(acumulados = 15, atividades = mapOf("quiz_quedas_0" to Date(), "jogo-memoria" to Date()))
 
     @Test
     fun mostraSaldoNivelEMedalhas() {
         composeTestRule.setContent { ULSPLUSTheme { PontosContent(uiState = PontosViewState(pontos = pontos)) } }
-        composeTestRule.onNodeWithText("30 pontos").assertIsDisplayed()
+        composeTestRule.onNodeWithText("15 pontos").assertIsDisplayed()
         composeTestRule.onNodeWithText("Nível 2: Aprendiz").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Medalha Sem quedas: Fazer o quiz das quedas. Ganha").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Medalha Resposta certa: Acertar uma pergunta de um quiz. Ganha").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Medalha Casa segura: Verificar a casa toda. Ainda não ganha").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Quiz: Medicação: 20 pontos, por fazer").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Cada resposta certa num quiz: 5 pontos, 1 certas").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Tomar a medicação não dá pontos", substring = true).performScrollTo().assertIsDisplayed()
     }
 
@@ -63,8 +63,8 @@ class PontosViewTest {
             ULSPLUSTheme { PontosContent(uiState = PontosViewState(pontos = pontos, parceiros = listOf(barato, caro)), onTrocar = { pedido = it }) }
         }
         composeTestRule.onNodeWithText("Trocar por 500 pontos").performScrollTo().assertIsNotEnabled()
-        composeTestRule.onNodeWithText("Faltam 470 pontos.").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Trocar por 20 pontos").performScrollTo().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Faltam 485 pontos.").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Trocar por 15 pontos").performScrollTo().assertIsEnabled().performClick()
         assertEquals("a", pedido?.id)
     }
 
@@ -74,7 +74,7 @@ class PontosViewTest {
         composeTestRule.setContent {
             ULSPLUSTheme { PontosContent(uiState = PontosViewState(pontos = pontos, parceiros = listOf(barato), aTrocar = barato), onConfirmarTroca = { confirmou++ }) }
         }
-        composeTestRule.onNodeWithText("Trocar 20 pontos?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Trocar 15 pontos?").assertIsDisplayed()
         composeTestRule.onNodeWithText("a troca não se pode desfazer", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Trocar").performClick()
         assertEquals(1, confirmou)
@@ -82,9 +82,9 @@ class PontosViewTest {
 
     @Test
     fun trocaFeita_mostraCodigo() {
-        val troca = Troca("ab12cd34ef56", "a", 20, Date())
+        val troca = Troca("ab12cd34ef56", "a", 15, Date())
         composeTestRule.setContent {
-            ULSPLUSTheme { PontosContent(uiState = PontosViewState(pontos = pontos.copy(gastos = 20, trocas = listOf(troca)), parceiros = listOf(barato), trocaFeita = troca)) }
+            ULSPLUSTheme { PontosContent(uiState = PontosViewState(pontos = pontos.copy(gastos = 15, trocas = listOf(troca)), parceiros = listOf(barato), trocaFeita = troca)) }
         }
         composeTestRule.onNodeWithText("Troca feita!").assertIsDisplayed()
         composeTestRule.onNodeWithText("Mostre este código em Parceiro de teste A:").assertIsDisplayed()
@@ -97,13 +97,13 @@ class PontosViewTest {
         composeTestRule.setContent {
             ULSPLUSTheme {
                 androidx.compose.foundation.layout.Column {
-                    PontosGanhos(pontos = 20)
+                    PontosGanhos(pontos = 5)
                     PerfilContent(pontos = pontos, onPontos = { abriu++ })
                 }
             }
         }
-        composeTestRule.onNodeWithText("Ganhou 20 pontos! Veja-os no seu perfil.").assertIsDisplayed()
-        composeTestRule.onNodeWithText("30 pontos · nível 2", substring = true).performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Ganhou 5 pontos! Veja-os no seu perfil.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("15 pontos · nível 2", substring = true).performScrollTo().performClick()
         assertEquals(1, abriu)
     }
 
@@ -114,14 +114,14 @@ class PontosViewTest {
         val db = FirestoreDeTeste.db
         db.collection("users").document(conta).set(mapOf("id" to conta, "pontosAcumulados" to 0L))
         val repo = PontosRepository(db) { conta }
-        assertEquals(20L, repo.ganhar("quiz-quedas"))
-        assertEquals(0L, repo.ganhar("quiz-quedas"))
+        assertEquals(5L, repo.ganhar("quiz_quedas_0"))
+        assertEquals(0L, repo.ganhar("quiz_quedas_0"))
         assertEquals(0L, repo.ganhar("tomar-medicacao"))
         assertEquals(10L, repo.ganhar("jogo-memoria"))
         val lidos = withTimeout(10_000) {
-            (repo.fetchPontos().first { it is ResultWrapper.Success && it.data?.acumulados == 30L } as ResultWrapper.Success).data!!
+            (repo.fetchPontos().first { it is ResultWrapper.Success && it.data?.acumulados == 15L } as ResultWrapper.Success).data!!
         }
-        assertEquals(setOf("quiz-quedas", "jogo-memoria"), lidos.atividades.keys)
-        assertEquals(30L, lidos.saldo)
+        assertEquals(setOf("quiz_quedas_0", "jogo-memoria"), lidos.atividades.keys)
+        assertEquals(15L, lidos.saldo)
     }
 }

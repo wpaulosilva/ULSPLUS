@@ -78,3 +78,29 @@ val quizzes = listOf(
 )
 
 fun quiz(id : String) : Quiz = quizzes.firstOrNull { it.id == id } ?: quizzes.first()
+
+// ROADMAP M7.1 / M9.1: quiz escrito pela ULS no portal (coleção «quizzes» do Firestore).
+// Devolve null se faltar alguma coisa; perguntas com erros ficam de fora.
+fun quizDoFirestore(id : String, dados : Map<String, Any?>?) : Quiz? {
+    if (dados == null || dados["ativo"] != true) return null
+    val titulo = (dados["titulo"] as? String)?.trim().takeUnless { it.isNullOrEmpty() } ?: return null
+    val perguntas = (dados["perguntas"] as? List<*>).orEmpty().mapNotNull { p ->
+        val m = p as? Map<*, *> ?: return@mapNotNull null
+        val pergunta = (m["pergunta"] as? String)?.trim().takeUnless { it.isNullOrEmpty() } ?: return@mapNotNull null
+        val respostas = (m["respostas"] as? List<*>).orEmpty().mapNotNull { (it as? String)?.trim()?.takeIf { r -> r.isNotEmpty() } }
+        val certa = (m["certa"] as? Number)?.toInt() ?: return@mapNotNull null
+        if (respostas.size !in 2..4 || certa !in respostas.indices) return@mapNotNull null
+        PerguntaQuiz(pergunta, respostas, certa, (m["explicacao"] as? String)?.trim().orEmpty())
+    }
+    if (perguntas.isEmpty()) return null
+    return Quiz(
+        id = id,
+        titulo = titulo,
+        ilustracao = Ilustracao.entries.firstOrNull { it.name == dados["ilustracao"] } ?: Ilustracao.CASA,
+        guia = guiaLiteracia(dados["guia"] as? String ?: ""),
+        perguntas = perguntas
+    )
+}
+
+// o quiz incluído na app com este id (para quando não há internet)
+fun quizIncluido(id : String) : Quiz? = quizzes.firstOrNull { it.id == id }

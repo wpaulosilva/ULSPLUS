@@ -41,7 +41,7 @@ import upca.example.healthsolutions.ulsplus.ui.medicacao.NOVA_MEDICACAO
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentoDetailView
 import upca.example.healthsolutions.ulsplus.ui.medicamentos.MedicamentosView
 import upca.example.healthsolutions.ulsplus.ui.aprender.QuizView
-import upca.example.healthsolutions.ulsplus.ui.aprender.quiz
+import upca.example.healthsolutions.ulsplus.ui.aprender.quizIncluido
 import upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasView
 import upca.example.healthsolutions.ulsplus.ui.contactos.ContactosView
 import upca.example.healthsolutions.ulsplus.ui.perfil.PerfilView
@@ -441,7 +441,7 @@ class MainActivity : ComponentActivity() {
                             showTopBar = true
                             showBottomBar = true
                             isBaseScreen = false
-                            title = quiz(quizId).titulo
+                            title = quizIncluido(quizId)?.titulo ?: "Quiz"
                             topBarActions = {}
                             backgroundColor = UlsSafetyBackground
                             QuizView(

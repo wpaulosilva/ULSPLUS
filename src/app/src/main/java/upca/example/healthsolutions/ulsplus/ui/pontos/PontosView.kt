@@ -113,7 +113,7 @@ fun PontosContent(
         }
 
         Titulo("As minhas medalhas")
-        medalhas(pontos.atividades.keys).chunked(2).forEach { linha ->
+        medalhas(pontos.atividades.keys, pontos.acumulados).chunked(2).forEach { linha ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 linha.forEach { MedalhaCard(medalha = it, modifier = Modifier.weight(1f)) }
                 if (linha.size == 1) Spacer(modifier = Modifier.weight(1f))
@@ -129,6 +129,12 @@ fun PontosContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            LinhaComoGanhar(
+                nome = "Cada resposta certa num quiz",
+                valor = PONTOS_POR_PERGUNTA,
+                estado = "${respostasCertas(pontos.atividades.keys)} certas",
+                feita = false
+            )
             PONTOS_ATIVIDADES.forEach { (id, valor) ->
                 val feita = id in pontos.atividades
                 Row(
@@ -383,5 +389,27 @@ fun PontosPreview() {
             pontos = PontosDoUtente(acumulados = 30, atividades = mapOf("quiz-quedas" to null, "jogo-memoria" to null)),
             parceiros = listOf(Parceiro(id = "demo", nome = "Parceiro de demonstração", descricao = "Desconto de exemplo", pontos = 40, ativo = true))
         ))
+    }
+}
+
+@Composable
+private fun LinhaComoGanhar(nome : String, valor : Long, estado : String, feita : Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "$nome: ${textoPontos(valor)}, $estado"
+        }
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(nome, style = MaterialTheme.typography.bodyLarge)
+            Text(estado, style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary)
+        }
+        Text("+$valor",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (feita) UlsGreenDark else Color(0xFF654600),
+            modifier = Modifier
+                .background(if (feita) VerdeClaro else AmareloClaro, RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }

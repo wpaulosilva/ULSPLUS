@@ -22,6 +22,7 @@ function valor(v) {
     if (typeof v === "boolean") return {booleanValue: v};
     if (typeof v === "string") return {stringValue: v};
     if (v instanceof Date) return {timestampValue: v.toISOString()};
+    if (Array.isArray(v)) return {arrayValue: {values: v.map(valor)}};
     return {mapValue: {fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valor(x)]).filter(([, x]) => x))}};
 }
 
@@ -70,10 +71,24 @@ async function main() {
     assert.ok(await escrever(null, "parceiros/teste-a", {nome: "Parceiro de teste A", descricao: "10% de desconto", pontos: 30, ativo: true}));
     assert.ok(await escrever(null, "parceiros/teste-inativo", {nome: "Parceiro inativo", descricao: "x", pontos: 10, ativo: false}));
 
+    // quiz e administrador inventados, só para o teste
+    const quiz = {titulo: "Quiz de teste", ativo: true, perguntas: [
+        {pergunta: "P1", respostas: ["a", "b"], certa: 0, explicacao: "x"},
+        {pergunta: "P2", respostas: ["a", "b"], certa: 1, explicacao: "x"}]};
+    assert.ok(await escrever(null, "quizzes/teste", quiz));
+    assert.ok(await escrever(null, "admins/uls", {nome: "Administrador de teste"}));
+
     await caso("criar conta como antes (0 pontos)", () => novaConta("ana"));
-    await caso("ganhar pontos de uma atividade", async () => assert.ok(await ganhar("ana", "quiz-quedas", 20)));
-    await caso("a mesma atividade não conta duas vezes", async () => assert.equal(await ganhar("ana", "quiz-quedas", 20), false));
-    await caso("não pode dar mais pontos do que a atividade vale", async () => assert.equal(await ganhar("ana", "quiz-medicacao", 500), false));
+    await caso("resposta certa dá 5 pontos", async () => assert.ok(await ganhar("ana", "quiz_teste_0", 5)));
+    await caso("a mesma pergunta não conta duas vezes", async () => assert.equal(await ganhar("ana", "quiz_teste_0", 5), false));
+    await caso("pergunta que não existe no quiz não dá pontos", async () => {
+        assert.equal(await ganhar("ana", "quiz_teste_9", 5), false);
+        assert.equal(await ganhar("ana", "quiz_naoexiste_0", 5), false);
+    });
+    await caso("não pode dar mais pontos do que vale", async () => {
+        assert.equal(await ganhar("ana", "quiz_teste_1", 50), false);
+        assert.equal(await ganhar("ana", "jogo-memoria", 500), false);
+    });
     await caso("atividade que não existe não dá pontos", async () => assert.equal(await ganhar("ana", "tomar-medicacao", 20), false));
     await caso("não pode mudar os pontos à mão", async () =>
         assert.equal(await escrever("ana", "users/ana", {pontosAcumulados: 999}, {mascara: ["pontosAcumulados"]}), false));
@@ -83,29 +98,42 @@ async function main() {
     });
     await caso("mudar o nome continua a funcionar", async () =>
         assert.ok(await escrever("ana", "users/ana", {nome: "Ana", prazoConfirmacao: 60}, {mascara: ["nome", "prazoConfirmacao"]})));
+    // ana tem 5 pontos; o parceiro pede 30
     await caso("trocar sem pontos suficientes é recusado", async () => assert.equal(await trocar("ana", "t1", "teste-a", 30), false));
     await caso("trocar com pontos suficientes", async () => {
-        assert.ok(await ganhar("ana", "quiz-medicacao", 20));
+        assert.ok(await ganhar("ana", "checklist-casa-segura", 20));
+        assert.ok(await ganhar("ana", "quiz_teste_1", 5));
         assert.ok(await trocar("ana", "t1", "teste-a", 30));
     });
     await caso("não pode gastar menos do que o parceiro pede", async () => {
-        assert.ok(await ganhar("ana", "checklist-casa-segura", 20));
+        assert.ok(await ganhar("ana", "jogo-memoria", 10));
         assert.equal(await trocar("ana", "t2", "teste-a", 1), false);
     });
     await caso("parceiro inativo ou inexistente é recusado", async () => {
         assert.equal(await trocar("ana", "t3", "teste-inativo", 10), false);
         assert.equal(await trocar("ana", "t4", "nao-existe", 0), false);
     });
-    // 60 ganhos e 30 gastos: dá para mais uma troca de 30 e depois não
-    await caso("o saldo não fica negativo", async () => {
-        assert.ok(await trocar("ana", "t5", "teste-a", 30));
-        assert.equal(await trocar("ana", "t6", "teste-a", 30), false);
-    });
+    // 40 ganhos e 30 gastos: sobram 10, não chega para outra troca de 30
+    await caso("o saldo não fica negativo", async () => assert.equal(await trocar("ana", "t5", "teste-a", 30), false));
     await caso("a troca feita não se pode apagar nem mudar", async () =>
         assert.equal(await escrever("ana", "users/ana", {trocas: {t1: {parceiro: "teste-a", pontos: 0}}}, {mascara: ["trocas"]}), false));
-    await caso("parceiros: a app lê mas não escreve", async () => {
+    await caso("utente: lê parceiros e quizzes mas não escreve", async () => {
         assert.ok(await ler("ana", "parceiros/teste-a"));
-        assert.equal(await escrever("ana", "parceiros/meu", {nome: "x", descricao: "x", pontos: 0, ativo: true}), false);
+        assert.ok(await ler("ana", "quizzes/teste"));
+        assert.equal(await escrever("ana", "parceiros/meu", {nome: "x", descricao: "x", pontos: 10, ativo: true}), false);
+        assert.equal(await escrever("ana", "quizzes/meu", quiz), false);
+        assert.equal(await escrever("ana", "admins/ana", {nome: "x"}), false);
+    });
+    await caso("administrador da ULS escreve parceiros e quizzes", async () => {
+        assert.ok(await escrever("uls", "parceiros/novo", {nome: "Parceiro novo", descricao: "x", pontos: 15, ativo: true}));
+        assert.ok(await escrever("uls", "quizzes/novo", quiz));
+        assert.ok(await ler("uls", "admins/uls"));
+        assert.equal(await ler("ana", "admins/uls"), false);
+    });
+    await caso("administrador não grava dados errados", async () => {
+        assert.equal(await escrever("uls", "parceiros/mau", {nome: "x", pontos: -5, ativo: true}), false);
+        assert.equal(await escrever("uls", "quizzes/Mau_Id", quiz), false);
+        assert.equal(await escrever("uls", "quizzes/vazio", {titulo: "x", ativo: true, perguntas: []}), false);
     });
 
     console.log(resultados.join("\n"));

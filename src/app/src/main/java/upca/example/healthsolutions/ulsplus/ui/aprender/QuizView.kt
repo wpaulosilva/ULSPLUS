@@ -1,6 +1,7 @@
 package upca.example.healthsolutions.ulsplus.ui.aprender
 
-import upca.example.healthsolutions.ulsplus.ui.pontos.atividadeDoQuiz
+import androidx.compose.material3.CircularProgressIndicator
+import upca.example.healthsolutions.ulsplus.ui.pontos.atividadePergunta
 import upca.example.healthsolutions.ulsplus.ui.pontos.PontosGanhos
 import upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewModel
 import androidx.compose.foundation.BorderStroke
@@ -75,15 +76,28 @@ fun QuizView(
     val context = LocalContext.current
     val speaker = rememberSpeaker()
 
-    LaunchedEffect(quizId) {
-        viewModel.abrir(quizId)
+    // ROADMAP M9.1: o quiz vem do portal da ULS (ou da app, sem internet)
+    val quizzesViewModel : QuizzesViewModel = hiltViewModel()
+    val quizzesState by quizzesViewModel.uiState.collectAsState()
+    LaunchedEffect(Unit) { quizzesViewModel.fetchQuizzes() }
+    // espera pela lista do Firestore (ou da cache) antes de abrir, para mostrar a versão da ULS
+    val escolhido = quizzesState.quizzes.firstOrNull { it.id == quizId }.takeUnless { quizzesState.isLoading }
+    LaunchedEffect(escolhido) {
+        escolhido?.let { viewModel.abrir(it) }
     }
 
-    // ROADMAP M7.2: acabar o quiz dá pontos (uma vez)
+    // ROADMAP M7.2: cada resposta certa dá pontos (uma vez por pergunta)
     val pontosViewModel : PontosViewModel = hiltViewModel()
     val pontosState by pontosViewModel.uiState.collectAsState()
-    LaunchedEffect(uiState.terminado) {
-        if (uiState.terminado) pontosViewModel.ganhar(atividadeDoQuiz(uiState.quiz.id))
+    LaunchedEffect(uiState.indice, uiState.escolha) {
+        if (uiState.respondeu && uiState.acertou) {
+            pontosViewModel.ganhar(atividadePergunta(uiState.quiz.id, uiState.indice))
+        }
+    }
+
+    if (escolhido == null) {
+        QuizIndisponivel(aCarregar = quizzesState.isLoading, onSair = { navController.popBackStack() })
+        return
     }
 
     QuizContent(
@@ -91,12 +105,34 @@ fun QuizView(
         uiState = uiState,
         onEscolher = { viewModel.escolher(it) },
         onSeguinte = { viewModel.seguinte() },
-        onRepetir = { viewModel.repetir() },
+        onRepetir = { viewModel.repetir(); pontosViewModel.recomecarSessao() },
         onSair = { navController.popBackStack() },
         onOuvir = { speaker.speak(it) },
         onGuia = { abrirLink(context, uiState.quiz.guia.pdf) },
-        pontosGanhos = pontosState.ganhos
+        pontosGanhos = pontosState.ganhosSessao,
+        pontosPergunta = if (pontosState.ultimaGanha == atividadePergunta(uiState.quiz.id, uiState.indice)) pontosState.ganhos else 0
     )
+}
+
+// o quiz ainda está a carregar, ou a ULS retirou-o
+@Composable
+fun QuizIndisponivel(aCarregar : Boolean, onSair : () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().fundoSeguranca().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (aCarregar) {
+            CircularProgressIndicator(color = UlsGreen)
+        } else {
+            Text("Este quiz já não está disponível.", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Button(
+                onClick = onSair,
+                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = UlsGreen)
+            ) { Text("Voltar", style = MaterialTheme.typography.titleMedium) }
+        }
+    }
 }
 
 @Composable
@@ -109,7 +145,8 @@ fun QuizContent(
     onSair: () -> Unit = {},
     onOuvir: (String) -> Unit = {},
     onGuia: () -> Unit = {},
-    pontosGanhos: Long = 0
+    pontosGanhos: Long = 0,
+    pontosPergunta: Long = 0
 ){
     Column(
         modifier = modifier
@@ -122,7 +159,7 @@ fun QuizContent(
         if (uiState.terminado) {
             Resultado(uiState = uiState, onRepetir = onRepetir, onSair = onSair, onGuia = onGuia, pontosGanhos = pontosGanhos)
         } else {
-            Pergunta(uiState = uiState, onEscolher = onEscolher, onSeguinte = onSeguinte, onOuvir = onOuvir)
+            Pergunta(uiState = uiState, onEscolher = onEscolher, onSeguinte = onSeguinte, onOuvir = onOuvir, pontosPergunta = pontosPergunta)
         }
     }
 }
@@ -132,7 +169,8 @@ fun Pergunta(
     uiState : QuizViewState,
     onEscolher : (Int) -> Unit,
     onSeguinte : () -> Unit,
-    onOuvir : (String) -> Unit
+    onOuvir : (String) -> Unit,
+    pontosPergunta : Long = 0
 ){
     val total = uiState.quiz.perguntas.size
 
@@ -253,6 +291,7 @@ fun Pergunta(
                 )
             }
         }
+        PontosGanhos(pontos = pontosPergunta, modifier = Modifier.padding(top = 10.dp))
     }
 
     Button(

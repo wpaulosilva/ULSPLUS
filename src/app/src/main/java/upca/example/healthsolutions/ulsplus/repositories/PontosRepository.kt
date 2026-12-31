@@ -15,7 +15,7 @@ import upca.example.healthsolutions.ulsplus.models.Parceiro
 import upca.example.healthsolutions.ulsplus.models.PontosDoUtente
 import upca.example.healthsolutions.ulsplus.models.Troca
 import upca.example.healthsolutions.ulsplus.models.lerPontos
-import upca.example.healthsolutions.ulsplus.ui.pontos.PONTOS_ATIVIDADES
+import upca.example.healthsolutions.ulsplus.ui.pontos.pontosDaAtividade
 import upca.example.healthsolutions.ulsplus.ui.pontos.novoIdDeTroca
 import javax.inject.Inject
 
@@ -47,7 +47,7 @@ class PontosRepository(
 
     // devolve os pontos ganhos agora (0 se a atividade já contou). Sem await: sem rede fica na fila.
     suspend fun ganhar(atividade: String): Long {
-        val pontos = PONTOS_ATIVIDADES[atividade] ?: return 0
+        val pontos = pontosDaAtividade(atividade) ?: return 0
         val uid = uidAtual() ?: return 0
         val doc = db.collection("users").document(uid)
         return try {

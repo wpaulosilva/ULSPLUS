@@ -98,3 +98,4 @@ venv/
 .coverage
 htmlcov/
 /dados/medicamentos/cache/
+

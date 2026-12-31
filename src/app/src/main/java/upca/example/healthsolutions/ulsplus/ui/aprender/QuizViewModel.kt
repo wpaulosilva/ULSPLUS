@@ -24,7 +24,7 @@ data class QuizViewState(
 }
 
 // ROADMAP M7.1: uma pergunta de cada vez, com a resposta certa logo a seguir.
-// Os pontos ficam para o M7.2 (as regras ainda não estão definidas).
+// ROADMAP M7.2: cada resposta certa dá pontos (no QuizView, com o PontosViewModel).
 @HiltViewModel
 class QuizViewModel @Inject constructor() : ViewModel() {
 
@@ -34,9 +34,14 @@ class QuizViewModel @Inject constructor() : ViewModel() {
     private var aberto = false
 
     fun abrir(quizId : String){
+        abrir(quiz(quizId))
+    }
+
+    // ROADMAP M9.1: o quiz pode vir do portal da ULS
+    fun abrir(quiz : Quiz){
         if (aberto) return
         aberto = true
-        _uiState.value = QuizViewState(quiz = quiz(quizId))
+        _uiState.value = QuizViewState(quiz = quiz)
     }
 
     // só conta a primeira escolha de cada pergunta

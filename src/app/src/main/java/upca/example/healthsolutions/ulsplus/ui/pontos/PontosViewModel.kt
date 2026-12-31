@@ -30,7 +30,9 @@ data class PontosViewState(
     val trocaFeita : Troca? = null,
     val erroTroca : String? = null,
     // pontos ganhos agora, para mostrar no fim de uma atividade
-    val ganhos : Long = 0
+    val ganhos : Long = 0,
+    val ultimaGanha : String? = null,
+    val ganhosSessao : Long = 0
 )
 
 fun textoErroTroca(mensagem : String?) : String = when (mensagem) {
@@ -76,13 +78,20 @@ class PontosViewModel @Inject constructor(
     // no fim de uma atividade; cada atividade só conta uma vez
     fun ganhar(atividade : String) {
         if (!pedidas.add(atividade)) {
-            _uiState.value = _uiState.value.copy(ganhos = 0)
+            _uiState.value = _uiState.value.copy(ganhos = 0, ultimaGanha = null)
             return
         }
         viewModelScope.launch {
             val ganhos = pontosRepository.ganhar(atividade)
-            _uiState.value = _uiState.value.copy(ganhos = ganhos)
+            val e = _uiState.value
+            _uiState.value = e.copy(ganhos = ganhos, ultimaGanha = atividade.takeIf { ganhos > 0 },
+                ganhosSessao = e.ganhosSessao + ganhos)
         }
+    }
+
+    // ao repetir um quiz, o total volta a zero (as perguntas já certas não contam outra vez)
+    fun recomecarSessao() {
+        _uiState.value = _uiState.value.copy(ganhos = 0, ultimaGanha = null, ganhosSessao = 0)
     }
 
     fun pedirTroca(parceiro : Parceiro?) {

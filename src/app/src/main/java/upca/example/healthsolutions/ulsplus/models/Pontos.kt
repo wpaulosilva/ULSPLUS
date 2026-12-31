@@ -3,14 +3,16 @@ package upca.example.healthsolutions.ulsplus.models
 import com.google.firebase.Timestamp
 import java.util.Date
 
-// ROADMAP M7.3: parceiro com desconto. Só a ULS os cria, em parceiros/{id} (consola do Firebase).
+// ROADMAP M7.3: parceiro com desconto. Só a ULS os cria, em parceiros/{id} (portal da ULS ou consola).
 data class Parceiro(
     var id : String = "",
     var nome : String? = null,
     var descricao : String? = null,
     var localidade : String? = null,
     var pontos : Long = 0,
-    var ativo : Boolean = false
+    var ativo : Boolean = false,
+    // parceiro inventado para experimentar a troca (o portal marca-o)
+    var teste : Boolean = false
 )
 
 data class Troca(

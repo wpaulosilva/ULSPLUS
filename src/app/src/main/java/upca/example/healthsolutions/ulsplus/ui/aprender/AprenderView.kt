@@ -1,5 +1,9 @@
 package upca.example.healthsolutions.ulsplus.ui.aprender
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,8 +57,14 @@ fun AprenderView(
     modifier: Modifier = Modifier,
     navController: NavController = rememberNavController()
 ){
+    // ROADMAP M7.1 / M9.1: quizzes da ULS (ou os da app sem internet)
+    val quizzesViewModel : QuizzesViewModel = hiltViewModel()
+    val quizzesState by quizzesViewModel.uiState.collectAsState()
+    LaunchedEffect(Unit) { quizzesViewModel.fetchQuizzes() }
+
     AprenderContent(
         modifier = modifier,
+        quizzes = quizzesState.quizzes,
         onLiteracia = { navController.navigate(Screen.Literacia.route) },
         onQuiz = { navController.navigate(Screen.Quiz.route.replace("{quizId}", it.id)) },
         onChecklist = { navController.navigate(Screen.Checklist.route) },
@@ -65,6 +75,7 @@ fun AprenderView(
 @Composable
 fun AprenderContent(
     modifier: Modifier = Modifier,
+    quizzes: List<Quiz> = upca.example.healthsolutions.ulsplus.ui.aprender.quizzes,
     onLiteracia: () -> Unit = {},
     onQuiz: (Quiz) -> Unit = {},
     onChecklist: () -> Unit = {},

@@ -9,15 +9,30 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    // ROADMAP M9.1: quem a ULS marcou como administrador (admins/{uid}, criado na consola)
+    function isAdmin() {
+      return request.auth != null
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     // ROADMAP M7.2: pontos de cada atividade (cada uma só conta uma vez).
     // Tem de ser igual a PONTOS_ATIVIDADES na app. Tomar medicação não dá pontos.
     function pontosDasAtividades() {
       return {
-        'quiz-medicacao': 20,
-        'quiz-quedas': 20,
         'checklist-casa-segura': 20,
         'jogo-memoria': 10
       };
+    }
+
+    // cada resposta certa num quiz vale PONTOS_POR_PERGUNTA, uma vez por pergunta: quiz_{quizId}_{n}
+    function pontosPorPergunta() {
+      return 5;
+    }
+
+    function perguntaDeQuiz(id) {
+      let partes = id.split('_');
+      return id.matches('^quiz_[a-z0-9-]+_[0-9]{1,2}$')
+          && int(partes[2]) < get(/databases/$(database)/documents/quizzes/$(partes[1])).data.perguntas.size();
     }
 
     // a única chave nova de um mapa (lista vazia se não há)
@@ -35,9 +50,11 @@ service cloud.firestore {
           && depois.diff(antes).changedKeys().size() == 0
           && depois.diff(antes).removedKeys().size() == 0
           && novas.size() == 1
-          && novas[0] in pontosDasAtividades()
           && depois[novas[0]] == request.time
-          && request.resource.data.pontosAcumulados == resource.data.pontosAcumulados + pontosDasAtividades()[novas[0]];
+          && ((novas[0] in pontosDasAtividades()
+               && request.resource.data.pontosAcumulados == resource.data.pontosAcumulados + pontosDasAtividades()[novas[0]])
+              || (perguntaDeQuiz(novas[0])
+               && request.resource.data.pontosAcumulados == resource.data.pontosAcumulados + pontosPorPergunta()));
     }
 
     // ROADMAP M7.3: trocar pontos por um desconto de um parceiro ativo, se houver saldo
@@ -94,9 +111,33 @@ service cloud.firestore {
       }
     }
 
-    // ROADMAP M7.3: parceiros com descontos. Só a ULS os acrescenta ou muda (consola do Firebase).
+    // ROADMAP M7.3: parceiros com descontos. Só a ULS os acrescenta ou muda (portal ou consola).
     match /parceiros/{parceiroId} {
       allow read: if request.auth != null;
+      allow write: if isAdmin()
+                   && request.resource.data.keys().hasOnly(['nome', 'descricao', 'localidade', 'pontos', 'ativo', 'teste'])
+                   && request.resource.data.nome is string
+                   && request.resource.data.pontos is int
+                   && request.resource.data.pontos > 0
+                   && request.resource.data.ativo is bool;
+    }
+
+    // ROADMAP M7.1 / M9.1: quizzes escritos pela ULS no portal; a app só lê
+    match /quizzes/{quizId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin()
+                   && quizId.matches('^[a-z0-9-]+$')
+                   && request.resource.data.keys().hasOnly(['titulo', 'ilustracao', 'guia', 'ordem', 'ativo', 'perguntas', 'atualizadoEm'])
+                   && request.resource.data.titulo is string
+                   && request.resource.data.ativo is bool
+                   && request.resource.data.perguntas is list
+                   && request.resource.data.perguntas.size() >= 1
+                   && request.resource.data.perguntas.size() <= 20;
+    }
+
+    // administradores do portal: cada um vê se é administrador; só a consola os cria
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
     }
 

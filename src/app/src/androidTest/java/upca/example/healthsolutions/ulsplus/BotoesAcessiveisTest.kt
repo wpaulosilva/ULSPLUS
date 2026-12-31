@@ -163,7 +163,7 @@ class BotoesAcessiveisTest {
     }
     @Test fun pontos() = ecra("pontos") {
         upca.example.healthsolutions.ulsplus.ui.pontos.PontosContent(uiState = upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewState(
-            pontos = upca.example.healthsolutions.ulsplus.models.PontosDoUtente(acumulados = 30, atividades = mapOf("quiz-quedas" to null)),
+            pontos = upca.example.healthsolutions.ulsplus.models.PontosDoUtente(acumulados = 30, atividades = mapOf("quiz_quedas_0" to null)),
             parceiros = listOf(upca.example.healthsolutions.ulsplus.models.Parceiro(id = "a", nome = "Parceiro de teste", descricao = "Desconto de teste", pontos = 20, ativo = true))))
     }
 }
