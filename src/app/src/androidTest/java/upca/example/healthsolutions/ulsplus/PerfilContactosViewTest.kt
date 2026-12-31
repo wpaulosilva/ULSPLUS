@@ -34,6 +34,18 @@ class PerfilContactosViewTest {
         assertEquals(listOf("112", "808 24 24 24"), ligados)
     }
 
+    // ROADMAP M2.3: o Gabinete do Cidadão aparece com a morada e liga para o número certo
+    @Test
+    fun contactos_gabineteDoCidadao() {
+        val ligados = mutableListOf<String>()
+        composeTestRule.setContent {
+            ULSPLUSTheme { ContactosContent(onLigar = { ligados.add(it.numero) }) }
+        }
+        composeTestRule.onNodeWithText("Morada: Rua Dr. Abel Varzim, 4750-253 Barcelos").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Ligar para Gabinete do Cidadão, 253 808 307").performScrollTo().performClick()
+        assertEquals(listOf("253 808 307"), ligados)
+    }
+
     @Test
     fun perfil_mostraDados_ePedeConfirmacaoParaSair() {
         composeTestRule.setContent {
@@ -43,6 +55,18 @@ class PerfilContactosViewTest {
         }
         composeTestRule.onNodeWithText("Maria Teste").assertIsDisplayed()
         composeTestRule.onNodeWithText("Sair da conta").assertIsDisplayed()
+    }
+
+    // ROADMAP M6.3: o perfil mostra se os lembretes tocam a horas
+    @Test
+    fun perfil_mostraPontualidadeDosLembretes() {
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                PerfilContent(uiState = PerfilViewState(nome = "Maria Teste"),
+                    pontualidade = upca.example.healthsolutions.ulsplus.ui.medicacao.resumirPontualidade(listOf(0L, 5_000L)))
+            }
+        }
+        composeTestRule.onNodeWithText("2 lembretes · 100% tocaram até 1 minuto depois da hora.").performScrollTo().assertIsDisplayed()
     }
 
     @Test

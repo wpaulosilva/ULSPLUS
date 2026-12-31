@@ -34,6 +34,8 @@ class LembreteReceiver : BroadcastReceiver() {
             Lembretes.ACAO_TOCAR -> {
                 Lembretes.mostrarNotificacao(context, intent)
                 if (!intent.getBooleanExtra("adiado", false)) {
+                    // ROADMAP M6.3: atraso em relação à hora marcada (os adiados não contam)
+                    registarPontualidade(context, intent.getLongExtra(Lembretes.EXTRA_QUANDO, -1L), System.currentTimeMillis())
                     Lembretes.agendar(context, Lembretes.medicacaoDoIntent(intent))
                 }
             }

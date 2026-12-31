@@ -25,6 +25,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import upca.example.healthsolutions.ulsplus.ui.medicacao.textoPontualidade
+import upca.example.healthsolutions.ulsplus.ui.medicacao.lerPontualidade
+import upca.example.healthsolutions.ulsplus.ui.medicacao.ResumoPontualidade
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,9 +83,14 @@ fun PerfilView(
         }
     }
 
+    // ROADMAP M6.3: lido quando o ecrã abre (fica só neste telemóvel)
+    val context = LocalContext.current
+    val pontualidade = remember { lerPontualidade(context) }
+
     PerfilContent(
         modifier = modifier,
         uiState = uiState,
+        pontualidade = pontualidade,
         onContactos = { navController.navigate(Screen.Contactos.route) },
         onCuidadores = { navController.navigate(Screen.Cuidadores.route) },
         onSair = { viewModel.pedirSair() },
@@ -101,6 +110,7 @@ fun PerfilView(
 fun PerfilContent(
     modifier: Modifier = Modifier,
     uiState : PerfilViewState = PerfilViewState(),
+    pontualidade : ResumoPontualidade = ResumoPontualidade(),
     onContactos: () -> Unit = {},
     onCuidadores: () -> Unit = {},
     onSair: () -> Unit = {},
@@ -183,7 +193,7 @@ fun PerfilContent(
 
         MyLinkRow(
             titulo = "Contactos úteis",
-            subtitulo = "112, SNS 24 e ULSBE",
+            subtitulo = "112, SNS 24, ULSBE e Gabinete do Cidadão",
             icon = R.drawable.ic_phone,
             onClick = onContactos
         )
@@ -194,6 +204,22 @@ fun PerfilContent(
             icon = R.drawable.ic_heart,
             onClick = onCuidadores
         )
+
+        // ROADMAP M6.3: medição dos lembretes neste telemóvel
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White, RoundedCornerShape(22.dp))
+                .border(2.dp, UlsCardBorder, RoundedCornerShape(22.dp))
+                .padding(16.dp)
+        ) {
+            Text("Os lembretes estão a tocar a horas?", style = MaterialTheme.typography.titleMedium)
+            Text(textoPontualidade(pontualidade),
+                style = MaterialTheme.typography.bodyMedium,
+                color = UlsTextSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
 
         OutlinedButton(
             modifier = Modifier

@@ -251,7 +251,7 @@ fun AjudaContent(
         MyLinkRow(
             modifier = Modifier.padding(top = 16.dp),
             titulo = "Contactos úteis",
-            subtitulo = "112, SNS 24 e ULSBE",
+            subtitulo = "112, SNS 24, ULSBE e Gabinete do Cidadão",
             icon = R.drawable.ic_phone,
             onClick = onContactos
         )

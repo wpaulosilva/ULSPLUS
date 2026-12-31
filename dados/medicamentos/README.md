@@ -71,6 +71,19 @@ python -m unittest
 - Os dados **não vão para o Git**, porque o repositório é público e os termos do Infomed pedem autorização para os reproduzir. Ficam em `infomed/` e no Firestore. O âmbito da resposta do CIMI fica registado em M4.0.
 - Fonte a citar: «Infomed – base de dados de medicamentos do Infarmed, consultada em extranet.infarmed.pt/INFOMED-fo/index.xhtml (acedida em dia/mês/ano)».
 
+### Atualizar o catálogo (ROADMAP M4.7)
+
+Uma vez por mês, ou quando o Infarmed avisar de mudanças, quem tem a chave da conta de serviço faz:
+
+1. Guarda a pasta `infomed/` antiga com a data no nome (por exemplo, `infomed_2026-12-31/`). É a versão anterior, para comparar ou voltar atrás.
+2. Corre `python infomed.py buscar` e `python infomed.py preparar`. Cada ficha fica com a data da consulta em `atualizadoEm`.
+3. Corre `python enviar.py ID-DO-PROJETO --ficheiro infomed/medicamentos_infomed.json` **sem** `--confirmar`. Mostra quantas fichas são novas, quantas vão ser substituídas e quais estão no Firestore mas já não estão no ficheiro.
+4. Se os números fizerem sentido, corre outra vez com `--confirmar`.
+
+- O envio **não apaga** fichas: uma caixa que deixou de se vender continua no Firestore, para quem já a tem na lista. A lista do passo 3 diz quais são.
+- Cada campo vem de uma só origem, escrita em `fonte` e `fonteUrl`: o Infomed para as caixas portuguesas e a EMA para as europeias. A app mostra a fonte e a data na ficha.
+- Ninguém muda fichas à mão no Firestore. Uma correção faz-se na origem (aqui ou em `correspondencias_pt.csv`) e volta a enviar-se, para não se perder na próxima atualização.
+
 ## Verificações
 
 - Uma apresentação só entra se os números da dosagem e da embalagem forem iguais na versão portuguesa e na inglesa da EMA.

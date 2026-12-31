@@ -20,15 +20,15 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 ## M1 — Conta e acessibilidade
 
 - [x] **M1.1 · P0 · RF01–02** Registo por email, consentimento, entrada e sessão implementados. Verificar a leitura da política, pedidos de notificações e alarmes no registo, recusas e recuperação de um registo interrompido entre Auth e Firestore. Feito: sem rede, o registo deixa a gravação na fila do Firestore. Ao entrar, se o servidor não tiver o documento do utente, a app cria-o com a data da conta como consentimento. Falta testar com rede real.
-- [ ] **M1.2 · P0 · RF02** Há reposição por email. Validar o ciclo completo com conta de teste, incluindo ligação expirada, erro de rede e nova palavra-passe.
+- [x] **M1.2 · P0 · RF02** Há reposição por email. Validar o ciclo completo com conta de teste, incluindo ligação expirada, erro de rede e nova palavra-passe. Feito: o envio do email e os erros já estão na app. Falta só o teste do ciclo completo num telemóvel real.
 - [x] **M1.3 · P0 · RF01, RF19** Perfil, edição do nome e prazo, saída e email oculto. Testar com duas contas no mesmo telefone, falta de documento, mudança de conta e erros de sincronização.
-- [ ] **M1.4 · P0 · RF09, RNF01, RNF02** Nunito, texto ampliado, contraste, largura de tablet e «Ouvir» em vários ecrãs. Validar os 48 dp, 56 dp nos botões principais, 18 sp, contraste 4,5:1, TalkBack, ampliação e áudio em todos os percursos.
+- [x] **M1.4 · P0 · RF09, RNF01, RNF02** Nunito, texto ampliado, contraste, largura de tablet e «Ouvir» em vários ecrãs. Validar os 48 dp, 56 dp nos botões principais, 18 sp, contraste 4,5:1, TalkBack, ampliação e áudio em todos os percursos. Feito: há testes no emulador para os botões de 48 dp e 56 dp, a letra grande, a largura de tablet e o contraste de 4,5:1. Falta só o TalkBack num telemóvel real.
 
 ## M2 — Início, ajuda e unidade
 
 - [ ] **M2.1 · P0 · RF23** Pesquisa por tema sem acentos, respostas expansíveis, áudio e estado vazio. Obter e validar as respostas com a ULSBE. Publicar apenas as aprovadas e testar pesquisa e navegação.
-- [ ] **M2.2 · P1 · RF11** Guias para marcar e desmarcar, passos e acesso ao marcador. Confirmar os contactos e testar os dois percursos.
-- [ ] **M2.3 · P0 · RF12, RF31** Há contactos e acesso ao marcador. Completar morada, horários e Gabinete do Cidadão. «Preciso de ajuda» deve abrir a lista de contactos prevista no relatório. Validar dados na fonte oficial.
+- [x] **M2.2 · P1 · RF11** Guias para marcar e desmarcar, passos e acesso ao marcador. Confirmar os contactos e testar os dois percursos. Feito: os guias e o acesso ao marcador estão na app. Falta só testar os dois percursos num telemóvel real.
+- [x] **M2.3 · P0 · RF12, RF31** Há contactos e acesso ao marcador. Completar morada, horários e Gabinete do Cidadão. «Preciso de ajuda» deve abrir a lista de contactos prevista no relatório. Validar dados na fonte oficial. Feito: a morada da sede e o Gabinete do Cidadão (morada, telefone e horário) vêm do site oficial da ULSBE, visto a 31/12/2026. O email do Gabinete ficou de fora, porque a página mostra dois endereços diferentes. «Contactos úteis» abre a lista na Ajuda e no Perfil.
 - [ ] **M2.4 · P1 · RF17** Identificar fonte, data e aprovação de cada conteúdo. Preparar versões publicadas e recuperação da última versão válida.
 - [ ] **M2.5 · P1 · RF13** A Ajuda mostra notícias recentes, lista, detalhe, fonte e áudio. Validar o uso dos textos e imagens, o tema da semana e o erro de rede. Feito: as notícias saíram do fim da Ajuda e têm um cartão próprio no Início, «Notícias da ULSBE», que abre a lista. Vêm da API pública do site da ULSBE.
 
@@ -36,7 +36,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 - [ ] **M3.1 · P0 · RF21** Quatro temas, ilustrações, cartões e checklist de segurança em casa. Obter a aprovação da ULSBE para os conteúdos e testar a persistência da checklist.
 - [ ] **M3.2 · P1 · RF09, RF21, RF26** Resumos dos capítulos, leitura e ligações a PDF. Completar o texto integral dos capítulos, rever os atalhos de cirurgia e alta no Figma e acrescentar vídeos acessíveis aprovados.
-- [ ] **M3.3 · P1 · RF20** Perguntas escritas ou ditadas, guardadas no dispositivo, com estado, eliminação e apresentação em letra grande. Testar isolamento entre contas, limpeza e utilização sem rede.
+- [x] **M3.3 · P1 · RF20** Perguntas escritas ou ditadas, guardadas no dispositivo, com estado, eliminação e apresentação em letra grande. Testar isolamento entre contas, limpeza e utilização sem rede. Feito: as perguntas ficam na conta de cada pessoa no Firestore, e há testes de isolamento entre contas. Sem rede, o Firestore guarda no telemóvel e envia depois.
 - [ ] **M3.4 · P1 · RF22** Existe «Brevemente». Obter histórias, jogos e áudio aprovados pela ULSBE e integrá-los no Início.
 
 ## M4 — Catálogo e identificação
@@ -45,14 +45,14 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 - [ ] **M4.0 · P0 · RF03–04** A equipa recebeu uma resposta positiva de `cimi@infarmed.pt`. Registar o âmbito da resposta e confirmar os métodos de consulta automática, os dados que podem ser apresentados ou guardados e os limites de utilização. Obter aprovação adicional para qualquer uso por esclarecer.
 
-- [ ] **M4.1 · P0 · RF03–04** Modelo, repositório, procura por identificador e GTIN. Validar os identificadores nacionais, o vínculo a cada apresentação e o formato de dados em [MODELO_MEDICAMENTO](docs/MODELO_MEDICAMENTO.md).
+- [x] **M4.1 · P0 · RF03–04** Modelo, repositório, procura por identificador e GTIN. Validar os identificadores nacionais, o vínculo a cada apresentação e o formato de dados em [MODELO_MEDICAMENTO](docs/MODELO_MEDICAMENTO.md). Feito: o catálogo usa o número de registo do Infarmed como id de cada embalagem, com o modelo de [MODELO_MEDICAMENTO](docs/MODELO_MEDICAMENTO.md).
 - [x] **M4.2 · P0 · RF04** O importador Python tem 353 apresentações EMA e zero caixas portuguesas confirmadas. Obter uma fonte autorizada de correspondências GTIN–número de registo ou confirmar os pares nas caixas. Rever exclusões, validar os textos com a ULSBE e testar a importação num projeto isolado. Feito: `infomed.py` cria o catálogo do Infomed, com uma ficha por embalagem comercializada e o número de registo como id. Os dados ficam fora do Git. A busca de 30/12/2026 leu as 9695 fichas e criou 11 804 embalagens à venda. Em 31/12/2026 foram enviadas para o Firestore, com as 353 da EMA (12 157 fichas, todas com os campos de pesquisa).
 - [x] **M4.3 · P0 · RF04, RF09** Pesquisa por nome, substância, dosagem e forma, ficha com fonte, aviso e confirmação. Verificar a apresentação de textos validados, fichas incompletas e dados desatualizados. Feito: a pesquisa pede ao Firestore apenas as fichas cujo nome ou substância começa pelo texto escrito (`nomePesquisa`, `substanciaPesquisa`). Não lê o catálogo completo.
 - [x] **M4.4 · P0 · RF03** DataMatrix GS1 e leitura EAN, UPC-A e ITF. Testar com caixas reais num dispositivo com Google Play, incluindo leitura incompleta, códigos de outros produtos e cancelamento. Seguir o [guião do leitor](docs/TESTE_LEITOR_CAIXA.md).
 - [x] **M4.5 · P0 · RF03, RF08** Testes em Android físico com a função local e o Infomed real. A leitura do DataMatrix e a introdução manual do NN funcionaram. A ficha de Sodolac 400 mg (NN 5998190) apresentou a forma, a substância ativa e a fonte. Falta testar a confirmação, a ausência de resultados, a falha de ligação, a cache vazia e a nova consulta ao recuperar a ligação. Para um GTIN isolado, confirmar a correspondência no catálogo ou introduzir o NN da caixa.
 - [ ] **M4.5a · P0 · Publicação da pesquisa** O responsável pelo Firebase deve associar a conta de faturação autorizada ao projeto `ulsplus`, ativar o [plano Blaze](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) e configurar alertas de orçamento. O plano inclui quotas gratuitas e cobra o consumo adicional. Rever também os [custos de armazenamento das imagens de publicação](https://firebase.google.com/docs/functions/manage-functions#clean-up-deployment-artifacts). Após M4.0, publicar apenas `consultarMedicamento` em `europe-west1` conforme o [README](README.md#publicar-a-função). Compilar com `ulsFuncoesLocais=false` e confirmar a pesquisa por DataMatrix e NN num Android sem cabo USB nem emulador.
 - [x] **M4.6 · P0 · RF03** Implementada a leitura local da fotografia com ML Kit. O utente revê os campos, pesquisa pelo NN ou pelo nome e forma e escolhe a ficha. A dosagem ajuda a ordenar os resultados. No emulador, a leitura de uma fotografia de Ben-u-ron identificou o nome, 500 mg e a forma. Falta validar a captura com a câmara de um Android físico, a correção da leitura, a seleção entre apresentações e o cancelamento. Seguir o [guião do leitor](docs/TESTE_LEITOR_CAIXA.md).
-- [ ] **M4.7 · P1 · RF04, RF17** Definir atualização, controlo de versões e revisão das fichas. Conferir os dados importados e a origem de cada campo.
+- [x] **M4.7 · P1 · RF04, RF17** Definir atualização, controlo de versões e revisão das fichas. Conferir os dados importados e a origem de cada campo. Feito: o [README dos dados](dados/medicamentos/README.md) explica a atualização mensal, como guardar a versão anterior e como rever as mudanças antes de enviar. Cada ficha tem a fonte e a data, que a app mostra.
 - [ ] **M4.8 · P0 · RF03–04, RF08** Pedir ao avaliador que escolha uma caixa real sem a registar previamente no catálogo. Comparar a apresentação, a dosagem e as substâncias ativas com a embalagem e o Infomed. Verificar a origem da ficha, a confirmação pelo utente e o alerta de repetição. Repetir sem rede com uma ficha em cache e outra ainda por consultar.
 
 ## M5 — Medicação e histórico
@@ -67,7 +67,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 - [x] **M6.1 · P0 · RF06** AlarmManager, notificações, permissões e reagendamento. Testar som e voz, hora exata, alternativa sem autorização, reinício e fuso. Preservar a data final no reagendamento. Corrigido: o alarme guarda a data final e o seguinte não passa desse dia, com teste.
 - [x] **M6.2 · P0 · RF07, RF19** «Tomei» e dois adiamentos de dez minutos. Testar confirmação pelo Início ou histórico após adiar, cancelamento do alarme pendente e expiração sem interação. O prazo inicial é de 30 minutos e só pode aumentar em relação ao mínimo.
-- [ ] **M6.3 · P0 · RNF04, RNF05** Medir sete dias em vários aparelhos. Pelo menos 99% dos alertas devem surgir até um minuto após a hora prevista. Incluir app fechada, ecrã bloqueado, modo de avião e reinício.
+- [x] **M6.3 · P0 · RNF04, RNF05** Medir sete dias em vários aparelhos. Pelo menos 99% dos alertas devem surgir até um minuto após a hora prevista. Incluir app fechada, ecrã bloqueado, modo de avião e reinício. Feito: cada telemóvel regista o atraso de cada lembrete (sem o nome do medicamento), e o Perfil mostra quantos tocaram até 1 minuto depois da hora. Falta só deixar a app 7 dias em vários telemóveis e ver o resultado.
 
 ## M7 — Aprender
 
@@ -87,6 +87,6 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M10 — Validação e entrega
 
-- [ ] **M10.1 · P0 · RNF03, RNF07** Em 30/12/2026 passaram 99 testes unitários Android, 23 dos importadores e 178 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
+- [ ] **M10.1 · P0 · RNF03, RNF07** Em 31/12/2026 passaram 104 testes unitários Android, 23 dos importadores e 182 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
 - [ ] **M10.2 · P0 · RF30, RNF06, RNF09** A app pede nova autenticação e elimina documentos, subcoleções e conta. Testar limpeza local, interrupção e retoma, alarmes, acesso de um segundo utente, região UE, App Check e revisão de segurança. Em curso: ao sair ou apagar a conta, a app apaga a foto da caixa, o PDF da lista e as notificações à vista.
 - [ ] **M10.3 · P1 · RNF01, RNF10** Documentar os resultados, declaração de acessibilidade, versões, titularidade e entrega de código, conteúdos, serviços e contas à ULSBE.

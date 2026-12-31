@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -13,6 +14,8 @@ import org.junit.runner.RunWith
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.ui.medicacao.LembreteReceiver
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
+import upca.example.healthsolutions.ulsplus.ui.medicacao.lerPontualidade
+import upca.example.healthsolutions.ulsplus.ui.medicacao.registarPontualidade
 import upca.example.healthsolutions.ulsplus.ui.perfil.PASTAS_PRIVADAS
 import upca.example.healthsolutions.ulsplus.ui.perfil.limparDadosLocais
 import java.io.File
@@ -55,5 +58,20 @@ class LimpezaECancelarTest {
 
         assertNull(alarme(codigo))
         assertNull(alarme(codigo + 1))
+    }
+
+    // M6.3: o atraso fica registado no telemóvel e sai ao sair da conta
+    @Test
+    fun pontualidade_registaELimpa() {
+        limparDadosLocais(context)
+        val agora = System.currentTimeMillis()
+        registarPontualidade(context, agora - 10_000, agora)
+        registarPontualidade(context, agora - 120_000, agora)
+        val r = lerPontualidade(context)
+        assertEquals(2, r.total)
+        assertEquals(1, r.aTempo)
+
+        limparDadosLocais(context)
+        assertEquals(0, lerPontualidade(context).total)
     }
 }

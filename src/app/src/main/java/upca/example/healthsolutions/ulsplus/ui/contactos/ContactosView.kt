@@ -113,6 +113,13 @@ fun ContactoCard(
             color = UlsTextSecondary,
             modifier = Modifier.padding(top = 6.dp)
         )
+        contacto.morada?.let {
+            Text("Morada: $it",
+                style = MaterialTheme.typography.labelMedium,
+                color = UlsTextSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
         Row(
             modifier = Modifier
                 .padding(top = 12.dp)
