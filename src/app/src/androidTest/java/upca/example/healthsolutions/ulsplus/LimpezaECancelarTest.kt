@@ -1,0 +1,59 @@
+package upca.example.healthsolutions.ulsplus
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.ui.medicacao.LembreteReceiver
+import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
+import upca.example.healthsolutions.ulsplus.ui.perfil.PASTAS_PRIVADAS
+import upca.example.healthsolutions.ulsplus.ui.perfil.limparDadosLocais
+import java.io.File
+
+// ROADMAP M10.2 e M5.1 (dados inventados)
+@RunWith(AndroidJUnit4::class)
+class LimpezaECancelarTest {
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun alarme(codigo : Int) : PendingIntent? = PendingIntent.getBroadcast(context, codigo,
+        Intent(context, LembreteReceiver::class.java).setAction(Lembretes.ACAO_TOCAR),
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+
+    // M10.2: ao sair ou apagar a conta, a foto da caixa e o PDF deixam de estar no telemóvel
+    @Test
+    fun limpar_apagaFotoEPdf() {
+        val ficheiros = PASTAS_PRIVADAS.map { File(context.cacheDir, "$it/teste.txt") }
+        ficheiros.forEach { it.parentFile?.mkdirs(); it.writeText("teste") }
+        val outro = File(context.cacheDir, "outro-teste.txt").apply { writeText("fica") }
+
+        limparDadosLocais(context)
+
+        ficheiros.forEach { assertFalse(it.exists()) }
+        assertTrue(outro.exists())
+        outro.delete()
+    }
+
+    // M5.1: remover ou pausar cancela o alarme seguinte e também o alarme adiado
+    @Test
+    fun cancelar_tiraOAlarmeEOAdiado() {
+        val m = Medicacao(id = "teste-cancelar", nome = "Medicamento A", horarios = listOf("09:00"), diasSemana = "1111111")
+        val codigo = Lembretes.codigo(m.id!!)
+        Lembretes.agendar(context, m)
+        Lembretes.adiar(context, Lembretes.intentDaMedicacao(context, m, System.currentTimeMillis()))
+        assertNotNull(alarme(codigo))
+        assertNotNull(alarme(codigo + 1))
+
+        Lembretes.cancelar(context, m.id!!)
+
+        assertNull(alarme(codigo))
+        assertNull(alarme(codigo + 1))
+    }
+}

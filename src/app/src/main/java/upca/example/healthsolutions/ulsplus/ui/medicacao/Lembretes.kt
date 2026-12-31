@@ -83,7 +83,7 @@ class Lembretes @Inject constructor(
             val am = context.getSystemService(AlarmManager::class.java)
             listOf(codigo(id), codigo(id) + 1).forEach { c ->
                 PendingIntent.getBroadcast(context, c, Intent(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR),
-                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it) }
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it); it.cancel() }
             }
             NotificationManagerCompat.from(context).cancel(codigo(id))
         }

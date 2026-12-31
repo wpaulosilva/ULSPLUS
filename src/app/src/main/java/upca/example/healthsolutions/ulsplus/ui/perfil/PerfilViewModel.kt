@@ -52,7 +52,8 @@ data class PerfilViewState(
 class PerfilViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
     private val lembretes: Lembretes,
-    private val medicacaoRepository: MedicacaoRepository
+    private val medicacaoRepository: MedicacaoRepository,
+    private val limpezaLocal: LimpezaLocal
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PerfilViewState())
@@ -154,6 +155,7 @@ class PerfilViewModel @Inject constructor(
                 }
                 is ResultWrapper.Success -> {
                     resultWrapper.data?.forEach { lembretes.cancelar(it) }
+                    limpezaLocal.limpar()
                     _uiState.value = _uiState.value.copy(aApagar = false, confirmarApagar = false,
                         palavraPasse = "", saiu = true)
                 }
@@ -172,6 +174,7 @@ class PerfilViewModel @Inject constructor(
                 }
                 lista?.data?.forEach { m -> m.id?.let { lembretes.cancelar(it) } }
             }
+            limpezaLocal.limpar()
             loginRepository.logout()
             _uiState.value = _uiState.value.copy(confirmarSair = false, saiu = true)
         }
