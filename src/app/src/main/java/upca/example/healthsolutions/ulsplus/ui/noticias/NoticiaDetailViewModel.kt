@@ -41,10 +41,10 @@ class NoticiaDetailViewModel @Inject constructor(
                     )
                 }
                 is ResultWrapper.Error -> {
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = result.message
-                    )
+                    // ROADMAP M2.5: sem internet, abre a notícia guardada, se houver
+                    _uiState.value = result.data?.let {
+                        _uiState.value.copy(noticia = it, isLoading = false, error = null)
+                    } ?: _uiState.value.copy(isLoading = false, error = result.message)
                 }
             }
         }.launchIn(viewModelScope)

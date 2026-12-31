@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -27,6 +28,9 @@ object AppModule {
     // ROADMAP M2.5: pedidos HTTP (notícias da ULSBE)
     @Provides
     @Singleton
-    fun okHttpClient() : OkHttpClient = OkHttpClient()
+    // sem rede, desiste ao fim de 10 segundos (as notícias guardadas já estão no ecrã)
+    fun okHttpClient() : OkHttpClient = OkHttpClient.Builder()
+        .callTimeout(10, TimeUnit.SECONDS)
+        .build()
 
 }

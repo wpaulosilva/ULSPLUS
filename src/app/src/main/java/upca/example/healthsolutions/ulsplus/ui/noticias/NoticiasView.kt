@@ -87,6 +87,14 @@ fun NoticiasContent(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            uiState.guardadasEm?.let { quando ->
+                item {
+                    NoticiaErro(
+                        texto = textoNoticiasGuardadas(quando),
+                        onTentarOutraVez = onTentarOutraVez
+                    )
+                }
+            }
             itemsIndexed(
                 items = uiState.noticias
             ) { _, noticia ->
@@ -103,6 +111,12 @@ fun NoticiasContent(
             }
         }
     }
+}
+
+// ROADMAP M2.5: aviso por cima das notícias guardadas
+fun textoNoticiasGuardadas(quando : Long) : String {
+    val data = java.text.SimpleDateFormat("d/M 'às' HH:mm", java.util.Locale("pt", "PT")).format(java.util.Date(quando))
+    return "Estas são as notícias guardadas em $data."
 }
 
 // a carregar, erro ou sem notícias (usado na lista e no ecrã Ajuda)

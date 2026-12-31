@@ -16,7 +16,9 @@ import javax.inject.Inject
 data class NoticiasViewState (
     val noticias : List<Noticia> = emptyList(),
     val error : String? = null,
-    val isLoading : Boolean = false
+    val isLoading : Boolean = false,
+    // ROADMAP M2.5: sem internet, mostra as últimas notícias guardadas (hora em milissegundos)
+    val guardadasEm : Long? = null
 )
 
 @HiltViewModel
@@ -31,20 +33,27 @@ class NoticiasViewModel @Inject constructor(
         noticiaRepository.fetchNoticias().onEach { result ->
             when (result) {
                 is ResultWrapper.Loading -> {
-                    _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+                    val guardadas = result.data.orEmpty()
+                    _uiState.value = if (_uiState.value.noticias.isEmpty() && guardadas.isNotEmpty())
+                        _uiState.value.copy(isLoading = true, error = null, noticias = guardadas)
+                    else _uiState.value.copy(isLoading = true, error = null)
                 }
                 is ResultWrapper.Success -> {
                     _uiState.value = _uiState.value.copy(
                         noticias = result.data ?: emptyList(),
                         isLoading = false,
-                        error = null
+                        error = null,
+                        guardadasEm = null
                     )
                 }
                 is ResultWrapper.Error -> {
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = result.message
-                    )
+                    val guardadas = result.data.orEmpty()
+                    _uiState.value = if (guardadas.isNotEmpty()) {
+                        _uiState.value.copy(noticias = guardadas, isLoading = false, error = null,
+                            guardadasEm = noticiaRepository.guardadasEm())
+                    } else {
+                        _uiState.value.copy(isLoading = false, error = result.message)
+                    }
                 }
             }
         }.launchIn(viewModelScope)
