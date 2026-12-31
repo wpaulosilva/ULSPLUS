@@ -60,6 +60,22 @@ class LimpezaECancelarTest {
         assertNull(alarme(codigo + 1))
     }
 
+    // M6.2: abrir a app volta a marcar os alarmes, mas o adiado continua
+    @Test
+    fun reagendar_naoTiraOAdiado() {
+        val m = Medicacao(id = "teste-adiado", nome = "Medicamento A", horarios = listOf("09:00"), diasSemana = "1111111")
+        val codigo = Lembretes.codigo(m.id!!)
+        Lembretes.adiar(context, Lembretes.intentDaMedicacao(context, m, System.currentTimeMillis()))
+        Lembretes.agendar(context, m)
+        assertNotNull(alarme(codigo))
+        assertNotNull(alarme(codigo + 1))
+
+        // em pausa tira os dois
+        Lembretes.agendar(context, m.copy(suspensa = true))
+        assertNull(alarme(codigo))
+        assertNull(alarme(codigo + 1))
+    }
+
     // M6.3: o atraso fica registado no telemóvel e sai ao sair da conta
     @Test
     fun pontualidade_registaELimpa() {

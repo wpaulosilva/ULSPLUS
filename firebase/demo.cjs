@@ -27,6 +27,20 @@ function field(value) {
     throw new Error("Tipo inesperado no catálogo");
 }
 
+// igual ao dados/medicamentos/pesquisa.py: sem estes campos «Escolher da lista» não encontra nada
+function textoParaPesquisar(texto) {
+    return (texto || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/-/g, "")
+        .replace(/(\d)\.(\d)/g, "$1,$2").replace(/(\d)([a-z])/g, "$1 $2")
+        .split(/[\s/;()+]+|,(?!\d)/).filter(p => p.trim()).join(" ");
+}
+
+function camposDePesquisa(ficha) {
+    return {
+        nomePesquisa: textoParaPesquisar([ficha.nome, ficha.dosagem, ficha.forma].filter(Boolean).join(" ")),
+        substanciaPesquisa: textoParaPesquisar((ficha.substanciasAtivas || []).join(" + "))
+    };
+}
+
 async function main() {
     if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080" ||
         process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099") {
@@ -35,7 +49,7 @@ async function main() {
     const file = path.join(__dirname, "../dados/medicamentos/medicamentos.json");
     const {medicamentos} = JSON.parse(fs.readFileSync(file, "utf8"));
     const writes = medicamentos.map(({codigo, atualizadoEm, ...data}) => {
-        const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, field(v)]));
+        const fields = Object.fromEntries(Object.entries({...data, ...camposDePesquisa(data)}).map(([k, v]) => [k, field(v)]));
         fields.atualizadoEm = {timestampValue: atualizadoEm + "T00:00:00Z"};
         return {update: {name: "projects/" + project + "/databases/(default)/documents/medicamentos/" + codigo, fields}};
     });

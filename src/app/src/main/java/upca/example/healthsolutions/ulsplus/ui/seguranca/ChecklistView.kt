@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -45,10 +44,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
-import upca.example.healthsolutions.ulsplus.ui.components.abrirLink
+import upca.example.healthsolutions.ulsplus.ui.components.MyFonte
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import upca.example.healthsolutions.ulsplus.ui.literacia.abrirGuia
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
@@ -59,11 +61,11 @@ import upca.example.healthsolutions.ulsplus.ui.theme.UlsTextSecondary
 // ROADMAP M3.1 / M3.2: «A minha casa é segura?» (no Figma: /temas/quedas/checklist)
 @Composable
 fun ChecklistView(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    navController: NavController = rememberNavController()
 ){
     val viewModel : ChecklistViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
     val speaker = rememberSpeaker()
 
     LaunchedEffect(Unit) {
@@ -86,7 +88,7 @@ fun ChecklistView(
         onOuvir = {
             speaker.speak("A minha casa é segura? Verifique: " + uiState.pontos.joinToString(". ") + ".")
         },
-        onGuia = { abrirLink(context, temaSeguranca(TEMA_QUEDAS).guia.pdf) },
+        onGuia = { abrirGuia(navController, temaSeguranca(TEMA_QUEDAS).guia) },
         pontosGanhos = pontosState.ganhos
     )
 }
@@ -212,6 +214,7 @@ fun ChecklistContent(
             subtitulo = temaSeguranca(TEMA_QUEDAS).guia.titulo,
             onClick = onGuia
         )
+        MyFonte()
     }
 }
 

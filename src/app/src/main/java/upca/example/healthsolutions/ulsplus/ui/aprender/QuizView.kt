@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -54,7 +53,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
-import upca.example.healthsolutions.ulsplus.ui.components.abrirLink
+import upca.example.healthsolutions.ulsplus.ui.literacia.abrirGuia
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
 import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirButton
 import upca.example.healthsolutions.ulsplus.ui.seguranca.fundoSeguranca
@@ -73,7 +72,6 @@ fun QuizView(
 ){
     val viewModel : QuizViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
     val speaker = rememberSpeaker()
 
     // ROADMAP M9.1: o quiz vem do portal da ULS (ou da app, sem internet)
@@ -108,7 +106,7 @@ fun QuizView(
         onRepetir = { viewModel.repetir(); pontosViewModel.recomecarSessao() },
         onSair = { navController.popBackStack() },
         onOuvir = { speaker.speak(it) },
-        onGuia = { abrirLink(context, uiState.quiz.guia.pdf) },
+        onGuia = { abrirGuia(navController, uiState.quiz.guia) },
         pontosGanhos = pontosState.ganhosSessao,
         pontosPergunta = if (pontosState.ultimaGanha == atividadePergunta(uiState.quiz.id, uiState.indice)) pontosState.ganhos else 0
     )

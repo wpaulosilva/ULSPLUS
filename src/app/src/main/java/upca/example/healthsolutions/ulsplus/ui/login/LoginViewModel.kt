@@ -81,7 +81,7 @@ class LoginViewModel @Inject constructor(
                 is ResultWrapper.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = "Email ou palavra-passe errados."
+                        error = result.message
                     )
                 }
             }

@@ -1,8 +1,8 @@
 package upca.example.healthsolutions.ulsplus.ui.seguranca
 
-import androidx.compose.ui.platform.LocalContext
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
-import upca.example.healthsolutions.ulsplus.ui.components.abrirLink
+import upca.example.healthsolutions.ulsplus.ui.components.MyFonte
+import upca.example.healthsolutions.ulsplus.ui.literacia.abrirGuia
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,10 +56,9 @@ fun QuedasView(
     modifier: Modifier = Modifier,
     navController: NavController = rememberNavController()
 ){
-    val context = LocalContext.current
     QuedasContent(
         modifier = modifier,
-        onGuia = { abrirLink(context, it) },
+        onGuia = { abrirGuia(navController, temaSeguranca(TEMA_QUEDAS).guia) },
         onChecklist = { navController.navigate(Screen.Checklist.route) },
         onQuadrado = { indice ->
             navController.navigate(
@@ -79,7 +78,7 @@ fun QuedasContent(
     modifier: Modifier = Modifier,
     onQuadrado: (Int) -> Unit = {},
     onChecklist: () -> Unit = {},
-    onGuia: (String) -> Unit = {}
+    onGuia: () -> Unit = {}
 ){
     Column(
         modifier = modifier
@@ -167,8 +166,9 @@ fun QuedasContent(
             modifier = Modifier.padding(top = 6.dp),
             titulo = "Guia da ULSBE",
             subtitulo = temaSeguranca(TEMA_QUEDAS).guia.titulo,
-            onClick = { onGuia(temaSeguranca(TEMA_QUEDAS).guia.pdf) }
+            onClick = onGuia
         )
+        MyFonte(modifier = Modifier.padding(top = 16.dp))
     }
 }
 

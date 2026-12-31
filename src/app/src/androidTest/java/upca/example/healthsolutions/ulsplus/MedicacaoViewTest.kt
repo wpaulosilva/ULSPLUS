@@ -69,6 +69,48 @@ class MedicacaoViewTest {
     }
 
     @Test
+    fun lista_mostraSubstanciaRepetida() {
+        var ver = false
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                MedicacaoContent(
+                    uiState = MedicacaoViewState(medicacoes = listOf(
+                        Medicacao(id = "1", nome = "Aprovel", horarios = listOf("08:00"), substanciasAtivas = listOf("Irbesartan")),
+                        Medicacao(id = "2", nome = "CoAprovel", horarios = listOf("08:00"), substanciasAtivas = listOf("Irbesartan", "Hidroclorotiazida"))
+                    )),
+                    agora = segunda10h,
+                    onVerSubstancias = { ver = it }
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("Atenção: 2 medicamentos têm a mesma substância").performScrollTo().performClick()
+        assertEquals(true, ver)
+    }
+
+    @Test
+    fun formulario_mesmaSubstanciaDeixaCancelarOuContinuar() {
+        var cancelou = false
+        var continuou = false
+        var ouvido = ""
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                MedicamentoFormContent(
+                    uiState = MedicamentoFormViewState(avisoRepetido = "Têm a mesma substância ativa: irbesartan.", mesmaSubstancia = true),
+                    onFecharRepetido = { cancelou = true },
+                    onGuardarRepetido = { continuou = true },
+                    onOuvirAviso = { ouvido = it }
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("Ouvir o aviso").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Cancelar").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Continuar").performScrollTo().performClick()
+        assertEquals(true, ouvido.contains("irbesartan"))
+        assertEquals(true, cancelou)
+        assertEquals(true, continuou)
+    }
+
+    @Test
     fun formulario_frequencia_dias_eApagar() {
         var vezes = -1
         var dia = -1

@@ -38,7 +38,8 @@ class HistoricoViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
     private val medicacaoRepository: MedicacaoRepository,
     private val tomaRepository: TomaRepository,
-    private val cuidadoresRepository: CuidadoresRepository
+    private val cuidadoresRepository: CuidadoresRepository,
+    private val lembretes: Lembretes
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoricoViewState())
@@ -104,6 +105,7 @@ class HistoricoViewModel @Inject constructor(
     fun confirmar(toma : Toma){
         val uid = loginRepository.uidAtual() ?: return
         val id = toma.id ?: return
+        lembretes.fecharNotificacao(toma)
         tomaRepository.confirmar(uid, id).launchIn(viewModelScope)
     }
 }

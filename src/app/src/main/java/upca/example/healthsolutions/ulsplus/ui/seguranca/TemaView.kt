@@ -1,9 +1,9 @@
 package upca.example.healthsolutions.ulsplus.ui.seguranca
 
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
-import upca.example.healthsolutions.ulsplus.ui.components.abrirLink
+import upca.example.healthsolutions.ulsplus.ui.components.MyFonte
+import upca.example.healthsolutions.ulsplus.ui.literacia.abrirGuia
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,13 +61,12 @@ fun TemaView(
     navController: NavController = rememberNavController(),
     temaId : String
 ){
-    val context = LocalContext.current
     val speaker = rememberSpeaker()
     val tema = temaSeguranca(temaId)
 
     TemaContent(
         modifier = modifier,
-        onGuia = { abrirLink(context, it) },
+        onGuia = { abrirGuia(navController, tema.guia) },
         tema = tema,
         onOuvir = { speaker.speak(it) },
         onCartoes = {
@@ -86,7 +85,7 @@ fun TemaContent(
     tema : TemaSeguranca = temasSeguranca[1],
     onOuvir: (String) -> Unit = {},
     onCartoes: () -> Unit = {},
-    onGuia: (String) -> Unit = {}
+    onGuia: () -> Unit = {}
 ){
     val textoOuvir = "${tema.titulo}. ${tema.resumo} " +
             tema.cartoes.joinToString(" ") { "${it.pergunta}. ${it.resposta}" }
@@ -218,8 +217,9 @@ fun TemaContent(
             modifier = Modifier.padding(top = 12.dp),
             titulo = "Guia da ULSBE",
             subtitulo = tema.guia.titulo,
-            onClick = { onGuia(tema.guia.pdf) }
+            onClick = onGuia
         )
+        MyFonte(modifier = Modifier.padding(top = 16.dp))
     }
 }
 

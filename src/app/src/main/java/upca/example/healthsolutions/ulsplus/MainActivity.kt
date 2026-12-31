@@ -48,6 +48,7 @@ import upca.example.healthsolutions.ulsplus.ui.perfil.PerfilView
 import upca.example.healthsolutions.ulsplus.ui.perguntas.PerguntasView
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import javax.inject.Inject
+import upca.example.healthsolutions.ulsplus.ui.literacia.GuiaDetailView
 import upca.example.healthsolutions.ulsplus.ui.literacia.LiteraciaView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.CartoesView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.ChecklistView
@@ -224,7 +225,21 @@ class MainActivity : ComponentActivity() {
                             title = "Literacia em Saúde"
                             topBarActions = {}
                             backgroundColor = UlsInicioBackground
-                            LiteraciaView()
+                            LiteraciaView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.GuiaDetail.route) { backStateEntry ->
+                            val guiaId = backStateEntry.arguments?.getString("guiaId")!!
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Literacia em Saúde"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            GuiaDetailView(
+                                guiaId = guiaId
+                            )
                         }
                         composable(route = Screen.Noticias.route) {
                             showTopBar = true
@@ -274,7 +289,9 @@ class MainActivity : ComponentActivity() {
                             title = "A minha casa é segura?"
                             topBarActions = {}
                             backgroundColor = UlsSafetyBackground
-                            ChecklistView()
+                            ChecklistView(
+                                navController = navController
+                            )
                         }
                         composable(route = Screen.Perfil.route) {
                             showTopBar = true
@@ -475,6 +492,7 @@ sealed class Screen(val route: String) {
     object Ajuda : Screen("ajuda")
     object Consultas : Screen("consultas")
     object Literacia : Screen("literacia")
+    object GuiaDetail : Screen("literacia/{guiaId}")
     object Noticias : Screen("noticias")
     object NoticiaDetail : Screen("noticias/{noticiaId}")
     object Contactos : Screen("contactos")

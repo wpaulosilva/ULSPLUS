@@ -63,6 +63,7 @@ data class MedicamentoFormViewState(
     val substancias : List<String> = emptyList(),
     // ROADMAP M5.2: o medicamento da lista que parece ser o mesmo (pede confirmação antes de guardar)
     val avisoRepetido : String? = null,
+    val mesmaSubstancia : Boolean = false,
     // campos do modelo que este ecrã não mostra (para não se perderem ao editar)
     val original : Medicacao? = null
 ) {
@@ -364,7 +365,10 @@ class MedicamentoFormViewModel @Inject constructor(
         }
         val repetido = medicamentoRepetido(medicacao, lista)
         if (repetido != null && !mesmoRepetido) {
-            _uiState.value = _uiState.value.copy(avisoRepetido = textoAvisoRepetido(repetido, medicacao))
+            _uiState.value = _uiState.value.copy(
+                avisoRepetido = textoAvisoRepetido(repetido, medicacao),
+                mesmaSubstancia = repetidoPelaSubstancia(repetido, medicacao)
+            )
             return
         }
         _uiState.value = _uiState.value.copy(avisoRepetido = null)
@@ -378,6 +382,8 @@ class MedicamentoFormViewModel @Inject constructor(
                 }
                 is ResultWrapper.Success -> {
                     val guardada = resultWrapper.data ?: return@onEach
+                    // o horário pode ter mudado: tira também o adiado
+                    lembretes.cancelar(guardada.id!!)
                     lembretes.agendar(guardada)
                     tomaRepository.agendarTomas(uid, guardada.id!!, datasDasTomas(guardada)).launchIn(viewModelScope)
                     _uiState.value = _uiState.value.copy(isLoading = false, terminado = true)

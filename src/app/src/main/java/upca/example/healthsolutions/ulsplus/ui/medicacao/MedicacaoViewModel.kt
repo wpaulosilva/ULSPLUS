@@ -25,8 +25,11 @@ data class MedicacaoViewState(
     val horaExata : Boolean = true,
     // ROADMAP M5.3: «Só se precisar» — última toma registada e confirmação de «Tomei agora»
     val ultimas : Map<String, Date> = emptyMap(),
-    val confirmarTomei : Medicacao? = null
-)
+    val confirmarTomei : Medicacao? = null,
+    val verSubstancias : Boolean = false
+) {
+    val repetidas : Map<String, List<String>> = substanciasRepetidas(medicacoes)
+}
 
 // ROADMAP M5.1: lista «A minha medicação»
 @HiltViewModel
@@ -83,6 +86,10 @@ class MedicacaoViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun abrirSubstancias(abrir : Boolean){
+        _uiState.value = _uiState.value.copy(verSubstancias = abrir)
     }
 
     fun pedirTomei(m : Medicacao?){

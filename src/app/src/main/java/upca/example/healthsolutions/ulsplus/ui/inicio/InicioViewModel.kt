@@ -142,7 +142,9 @@ class InicioViewModel @Inject constructor(
 
     fun confirmarToma(){
         val uid = loginRepository.uidAtual() ?: return
-        val tomaId = _uiState.value.proximaToma?.id ?: return
+        val toma = _uiState.value.proximaToma ?: return
+        val tomaId = toma.id ?: return
+        lembretes.fecharNotificacao(toma)
         tomaRepository.confirmar(uid, tomaId).onEach { resultWrapper ->
             if (resultWrapper is ResultWrapper.Error) {
                 _uiState.value = _uiState.value.copy(

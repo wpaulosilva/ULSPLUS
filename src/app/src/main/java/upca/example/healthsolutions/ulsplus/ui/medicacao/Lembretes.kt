@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -18,6 +19,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import upca.example.healthsolutions.ulsplus.MainActivity
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.models.Toma
 import java.util.Calendar
 import java.util.Date
 import javax.inject.Inject
@@ -29,6 +31,7 @@ class Lembretes @Inject constructor(
 ) {
     fun agendar(medicacao : Medicacao) = agendar(context, medicacao)
     fun cancelar(medicacaoId : String) = cancelar(context, medicacaoId)
+    fun fecharNotificacao(toma : Toma) = fecharNotificacao(context, toma)
     fun agendarTodas(medicacoes : List<Medicacao>) = medicacoes.forEach { agendar(context, it) }
     fun podeNotificar() : Boolean = podeNotificar(context)
     fun horaExata() : Boolean = horaExata(context)
@@ -64,7 +67,12 @@ class Lembretes @Inject constructor(
 
         fun agendar(context: Context, m : Medicacao) {
             val id = m.id ?: return
-            cancelar(context, id)
+            if (m.suspensa) {
+                cancelar(context, id)
+                return
+            }
+            // aqui só cancela o alarme da toma seguinte, a notificação e o adiado ficam
+            cancelarAlarme(context, codigo(id))
             val quando = proximaToma(m, Calendar.getInstance()) ?: return
             marcarAlarme(context, intentDaMedicacao(context, m, quando.timeInMillis), quando.timeInMillis, codigo(id))
         }
@@ -80,12 +88,25 @@ class Lembretes @Inject constructor(
         }
 
         fun cancelar(context: Context, id : String) {
-            val am = context.getSystemService(AlarmManager::class.java)
-            listOf(codigo(id), codigo(id) + 1).forEach { c ->
-                PendingIntent.getBroadcast(context, c, Intent(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR),
-                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it); it.cancel() }
-            }
+            cancelarAlarme(context, codigo(id))
+            cancelarAlarme(context, codigo(id) + 1)
             NotificationManagerCompat.from(context).cancel(codigo(id))
+        }
+
+        private fun cancelarAlarme(context: Context, codigo : Int) {
+            val am = context.getSystemService(AlarmManager::class.java)
+            PendingIntent.getBroadcast(context, codigo, Intent(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it); it.cancel() }
+        }
+
+        // a toma foi confirmada na app: fecha a notificação dessa hora
+        fun fecharNotificacao(context: Context, toma : Toma) {
+            val codigo = codigo(toma.idMedicacao ?: return)
+            val quando = toma.dataHora?.toDate()?.time ?: return
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (nm.activeNotifications.any { it.id == codigo && it.notification.extras.getLong(EXTRA_QUANDO) == quando }) {
+                nm.cancel(codigo)
+            }
         }
 
         // o lembrete é desta conta? (lembretes antigos, sem uid, contam como sendo)
@@ -159,6 +180,7 @@ class Lembretes @Inject constructor(
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
+                .addExtras(Bundle().apply { putLong(EXTRA_QUANDO, quando.timeInMillis) })
                 .addAction(R.drawable.ic_check, "Tomei", acao(ACAO_TOMEI, 3))
             // ROADMAP M6.2: depois de MAX_ADIAMENTOS já não se pode adiar
             if (podeAdiar(adiamentos)) builder.addAction(R.drawable.ic_clock, "Adiar $MINUTOS_ADIAR minutos", acao(ACAO_ADIAR, 5))

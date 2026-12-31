@@ -9,6 +9,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import upca.example.healthsolutions.ulsplus.models.EstadoToma
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import java.util.Date
@@ -32,8 +33,10 @@ class LembreteReceiver : BroadcastReceiver() {
         }
         when (intent.action) {
             Lembretes.ACAO_TOCAR -> {
-                Lembretes.mostrarNotificacao(context, intent)
-                if (!intent.getBooleanExtra("adiado", false)) {
+                if (intent.getBooleanExtra("adiado", false)) {
+                    mostrarAdiado(uid, context, intent)
+                } else {
+                    Lembretes.mostrarNotificacao(context, intent)
                     // ROADMAP M6.3: atraso em relação à hora marcada (os adiados não contam)
                     registarPontualidade(context, intent.getLongExtra(Lembretes.EXTRA_QUANDO, -1L), System.currentTimeMillis())
                     Lembretes.agendar(context, Lembretes.medicacaoDoIntent(intent))
@@ -56,6 +59,24 @@ class LembreteReceiver : BroadcastReceiver() {
                 ))
             }
         }
+    }
+
+    // o adiado só aparece se a toma ainda não foi confirmada na app
+    private fun mostrarAdiado(uid: String, context: Context, intent: Intent) {
+        val quando = intent.getLongExtra(Lembretes.EXTRA_QUANDO, 0L)
+        val pendente = goAsync()
+        FirebaseFirestore.getInstance()
+            .collection("users").document(uid).collection("tomas")
+            .whereEqualTo("idMedicacao", intent.getStringExtra(Lembretes.EXTRA_ID))
+            .get(Source.CACHE)
+            .addOnCompleteListener { tarefa ->
+                val tomas = if (tarefa.isSuccessful) tarefa.result.documents else emptyList()
+                val tomada = tomas.any {
+                    it.getTimestamp("dataHora")?.toDate()?.time == quando && it.getString("estado") == EstadoToma.tomada.name
+                }
+                if (!tomada) Lembretes.mostrarNotificacao(context, intent)
+                pendente.finish()
+            }
     }
 
     private fun fecharNotificacao(context: Context, intent: Intent) {

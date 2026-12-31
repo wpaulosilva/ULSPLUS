@@ -76,6 +76,7 @@ import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.Screen
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
+import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
@@ -101,6 +102,7 @@ fun MedicamentoFormView(
     val viewModel : MedicamentoFormViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val speaker = rememberSpeaker()
     val fotografar = rememberFotografarCaixa(viewModel::lerFoto) { viewModel.erroLeitura() }
     val ligado = rememberTemInternet()
     LaunchedEffect(ligado) {
@@ -191,6 +193,7 @@ fun MedicamentoFormView(
         onGuardar = { viewModel.guardar() },
         onGuardarRepetido = { viewModel.guardar(mesmoRepetido = true) },
         onFecharRepetido = { viewModel.fecharAvisoRepetido() },
+        onOuvirAviso = { speaker.speak(it) },
         onPedirApagar = { viewModel.pedirApagar(it) },
         onApagar = { viewModel.apagar() }
     )
@@ -219,6 +222,7 @@ fun MedicamentoFormContent(
     onGuardar: () -> Unit = {},
     onGuardarRepetido: () -> Unit = {},
     onFecharRepetido: () -> Unit = {},
+    onOuvirAviso: (String) -> Unit = {},
     onPedirApagar: (Boolean) -> Unit = {},
     onApagar: () -> Unit = {}
 ){
@@ -503,7 +507,14 @@ fun MedicamentoFormContent(
         )
     }
 
-    uiState.avisoRepetido?.let { aviso ->
+    if (uiState.mesmaSubstancia && uiState.avisoRepetido != null) {
+        AvisoSubstanciaDialog(
+            texto = uiState.avisoRepetido,
+            onOuvir = onOuvirAviso,
+            onCancelar = onFecharRepetido,
+            onContinuar = onGuardarRepetido
+        )
+    } else uiState.avisoRepetido?.let { aviso ->
         AlertDialog(
             onDismissRequest = onFecharRepetido,
             title = { Text("Este medicamento já está na lista", style = MaterialTheme.typography.titleLarge) },

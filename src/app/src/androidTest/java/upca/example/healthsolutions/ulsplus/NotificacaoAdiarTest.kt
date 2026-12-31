@@ -4,15 +4,20 @@ import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.firebase.Timestamp
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import upca.example.healthsolutions.ulsplus.models.Medicacao
+import upca.example.healthsolutions.ulsplus.models.Toma
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MAX_ADIAMENTOS
+import java.util.Date
 
 // ROADMAP M6.2/M6.3: a notificação verdadeira tem «Tomei» e «Adiar» e, depois do limite, só «Tomei».
 // Dados de demonstração; a notificação é apagada no fim.
@@ -30,7 +35,7 @@ class NotificacaoAdiarTest {
     }
 
     @After
-    fun limpar() = nm.cancel(Lembretes.codigo(id))
+    fun limpar() = Lembretes.cancelar(context, id)
 
     private fun mostrar(adiamentos : Int) : List<String> {
         Lembretes.mostrarNotificacao(context, Intent()
@@ -52,6 +57,37 @@ class NotificacaoAdiarTest {
     @Test
     fun primeiraVez_tomeiEAdiar() {
         assertEquals(listOf("Tomei", "Adiar ${Lembretes.MINUTOS_ADIAR} minutos"), mostrar(0))
+    }
+
+    private fun estaVisivel() : Boolean = nm.activeNotifications.any { it.id == Lembretes.codigo(id) }
+
+    @Test
+    fun reagendar_naoApagaANotificacao() {
+        mostrar(0)
+        Lembretes.agendar(context, Medicacao(id = id, nome = "Medicamento A", horarios = listOf("13:00")))
+        Thread.sleep(2000)
+        assertTrue("a notificação desapareceu", estaVisivel())
+    }
+
+    @Test
+    fun confirmarNaApp_fechaSoANotificacaoDessaHora() {
+        mostrar(0)
+        val quando = nm.activeNotifications.first { it.id == Lembretes.codigo(id) }
+            .notification.extras.getLong(Lembretes.EXTRA_QUANDO)
+        Lembretes.fecharNotificacao(context, Toma(idMedicacao = id, dataHora = Timestamp(Date(quando - 3_600_000L))))
+        Thread.sleep(1000)
+        assertTrue(estaVisivel())
+        Lembretes.fecharNotificacao(context, Toma(idMedicacao = id, dataHora = Timestamp(Date(quando))))
+        Thread.sleep(1000)
+        assertFalse(estaVisivel())
+    }
+
+    @Test
+    fun cancelar_apagaANotificacao() {
+        mostrar(0)
+        Lembretes.cancelar(context, id)
+        Thread.sleep(2000)
+        assertFalse(estaVisivel())
     }
 
     @Test

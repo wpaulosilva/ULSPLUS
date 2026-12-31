@@ -8,8 +8,13 @@ import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.ui.medicacao.MedicamentoFormViewState
 import upca.example.healthsolutions.ulsplus.ui.medicacao.medicamentoRepetido
 import upca.example.healthsolutions.ulsplus.ui.medicacao.nomeParaComparar
+import upca.example.healthsolutions.ulsplus.ui.medicacao.repetidoPelaSubstancia
+import upca.example.healthsolutions.ulsplus.ui.medicacao.substanciaParaComparar
 import upca.example.healthsolutions.ulsplus.ui.medicacao.substanciasEmComum
+import upca.example.healthsolutions.ulsplus.ui.medicacao.substanciasRepetidas
 import upca.example.healthsolutions.ulsplus.ui.medicacao.textoAvisoRepetido
+import upca.example.healthsolutions.ulsplus.ui.medicacao.textoSubstanciasDaLista
+import upca.example.healthsolutions.ulsplus.ui.medicacao.tituloSubstancias
 
 // ROADMAP M5.2 (primeira parte): o mesmo medicamento duas vezes na lista
 class RepetidosTest {
@@ -90,6 +95,34 @@ class RepetidosTest {
     fun semSubstancias_comparaSoONome() {
         assertNull(medicamentoRepetido(Medicacao(nome = "Marca G"), comSubstancia))
         assertTrue(textoAvisoRepetido(comSubstancia[0], Medicacao(nome = "marca a")).startsWith("Já tem «Marca A 500 mg»"))
+    }
+
+    @Test
+    fun oSalNaoConta() {
+        assertEquals("metformina", substanciaParaComparar("Cloridrato de metformina"))
+        assertEquals("acido acetilsalicilico", substanciaParaComparar("Ácido acetilsalicílico"))
+        assertEquals(listOf("Metformina"), substanciasEmComum(listOf("Metformina"), listOf("Cloridrato de metformina")))
+    }
+
+    @Test
+    fun avisoDaSubstancia_soQuandoSaoMedicamentosDiferentes() {
+        val outra = comSubstancia[0]
+        assertTrue(repetidoPelaSubstancia(outra, Medicacao(nome = "Marca C", substanciasAtivas = listOf("Substância X"))))
+        assertTrue(!repetidoPelaSubstancia(outra, Medicacao(nome = "Marca A 1 g", substanciasAtivas = listOf("Substância X"))))
+    }
+
+    @Test
+    fun lista_mostraOsQueTemAMesmaSubstancia() {
+        val lista = comSubstancia + listOf(
+            Medicacao(id = "6", nome = "Marca D", substanciasAtivas = listOf("substancia x", "Substância Y")),
+            Medicacao(id = "7", nome = "Marca E", substanciasAtivas = listOf("Substância W"))
+        )
+        // a Marca B está em pausa, por isso a substância Y não conta
+        val repetidas = substanciasRepetidas(lista)
+        assertEquals(setOf("4", "6"), repetidas.keys)
+        assertEquals("Atenção: 2 medicamentos têm a mesma substância", tituloSubstancias(repetidas))
+        assertEquals("Marca A 500 mg e Marca D têm a mesma substância ativa: substância x.", textoSubstanciasDaLista(lista, repetidas))
+        assertTrue(substanciasRepetidas(listOf(lista[0])).isEmpty())
     }
 
     @Test

@@ -56,6 +56,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.Screen
+import upca.example.healthsolutions.ulsplus.ui.components.MyFonte
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
@@ -256,11 +257,7 @@ fun AjudaContent(
             onClick = onContactos
         )
 
-        Text("Conteúdo de demonstração, a validar pela ULSBE.",
-            style = MaterialTheme.typography.labelMedium,
-            color = UlsPlaceholder,
-            modifier = Modifier.padding(top = 16.dp)
-        )
+        MyFonte(modifier = Modifier.padding(top = 16.dp))
     }
 }
 

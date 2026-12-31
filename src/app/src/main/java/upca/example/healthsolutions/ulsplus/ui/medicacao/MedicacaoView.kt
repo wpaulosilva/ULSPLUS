@@ -119,7 +119,12 @@ fun MedicacaoView(
         onTomeiAgora = { viewModel.pedirTomei(it) },
         onConfirmarTomei = { viewModel.tomeiAgora() },
         onCancelarTomei = { viewModel.pedirTomei(null) },
-        onOuvir = { m -> speaker.speak(listOfNotNull(m.nome, m.dose, textoProximaToma(m, Calendar.getInstance()), textoHorario(m)).joinToString(". ")) },
+        onOuvir = { m ->
+            val repetida = uiState.repetidas[m.id]?.let { "Substância repetida: ${it.joinToString(", ")}" }
+            speaker.speak(listOfNotNull(m.nome, m.dose, repetida, textoProximaToma(m, Calendar.getInstance()), textoHorario(m)).joinToString(". "))
+        },
+        onVerSubstancias = { viewModel.abrirSubstancias(it) },
+        onOuvirAviso = { speaker.speak(it) },
         onHoraCerta = {
             if (Build.VERSION.SDK_INT >= 31) {
                 context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
@@ -151,8 +156,18 @@ fun MedicacaoContent(
     onConfirmarTomei: () -> Unit = {},
     onCancelarTomei: () -> Unit = {},
     onLigarLembretes: () -> Unit = {},
-    onHoraCerta: () -> Unit = {}
+    onHoraCerta: () -> Unit = {},
+    onVerSubstancias: (Boolean) -> Unit = {},
+    onOuvirAviso: (String) -> Unit = {}
 ){
+    if (uiState.verSubstancias && uiState.repetidas.isNotEmpty()) {
+        AvisoSubstanciaDialog(
+            texto = textoSubstanciasDaLista(uiState.medicacoes, uiState.repetidas),
+            onOuvir = onOuvirAviso,
+            onCancelar = { onVerSubstancias(false) }
+        )
+    }
+
     uiState.confirmarTomei?.let { m ->
         AlertDialog(
             onDismissRequest = onCancelarTomei,
@@ -186,6 +201,9 @@ fun MedicacaoContent(
                 .padding(top = 7.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (uiState.repetidas.isNotEmpty()) {
+                AvisoSubstanciaCard(texto = tituloSubstancias(uiState.repetidas), onClick = { onVerSubstancias(true) })
+            }
             if (!uiState.podeNotificar && uiState.medicacoes.isNotEmpty()) {
                 AvisoLembretes(onLigar = onLigarLembretes)
             } else if (!uiState.horaExata && uiState.medicacoes.any { !it.seNecessario && !it.suspensa }) {
@@ -221,6 +239,7 @@ fun MedicacaoContent(
                         agora = agora,
                         cores = coresIcone[minOf(i, coresIcone.lastIndex)],
                         ultimaVez = m.id?.let { uiState.ultimas[it] }?.let { textoUltimaVez(it, agora.time) },
+                        repetidas = uiState.repetidas[m.id].orEmpty(),
                         onTomeiAgora = { onTomeiAgora(m) },
                         onClick = { onAbrir(m) },
                         onOuvir = { onOuvir(m) }
@@ -349,6 +368,7 @@ fun MedicacaoCard(
     agora : Calendar,
     cores : Pair<Color, Color>,
     ultimaVez : String? = null,
+    repetidas : List<String> = emptyList(),
     onTomeiAgora : () -> Unit = {},
     onClick : () -> Unit,
     onOuvir : () -> Unit
@@ -364,6 +384,7 @@ fun MedicacaoCard(
             )
             .clip(RoundedCornerShape(22.dp))
             .background(Color.White)
+            .then(if (repetidas.isNotEmpty()) Modifier.border(2.dp, UlsRed, RoundedCornerShape(22.dp)) else Modifier)
             .clickable(role = Role.Button, onClickLabel = "editar") { onClick() }
             .padding(horizontal = 15.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -383,6 +404,9 @@ fun MedicacaoCard(
             Text(titulo,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Black)
             )
+            if (repetidas.isNotEmpty()) {
+                EtiquetaSubstancia(texto = repetidas.joinToString(", "))
+            }
             Row(modifier = Modifier.padding(top = 7.dp)) {
                 Icon(painter = painterResource(R.drawable.ic_clock), contentDescription = null,
                     tint = UlsTextSecondary, modifier = Modifier.padding(top = 2.dp).size(17.dp))

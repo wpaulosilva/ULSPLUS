@@ -3,6 +3,7 @@ package upca.example.healthsolutions.ulsplus.repositories
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -21,11 +22,14 @@ import upca.example.healthsolutions.ulsplus.models.Utente
 import javax.inject.Inject
 
 const val ERRO_APAGAR_PALAVRA_PASSE = "A palavra-passe não está certa."
+const val ERRO_ENTRAR_DADOS = "Email ou palavra-passe errados."
+const val ERRO_ENTRAR = "Não foi possível entrar. Verifique a internet e tente outra vez."
 const val ERRO_APAGAR_SEM_REDE = "Sem internet não é possível apagar a conta. Tente quando tiver rede."
 const val ERRO_APAGAR = "Não foi possível apagar a conta. Tente outra vez."
 
 // tudo o que a app guarda em users/{uid}/... (as mesmas subcoleções das regras do Firestore)
-val SUBCOLECOES_DO_UTENTE = listOf("medicacoes", "tomas", "perguntas", "cuidadores", "checklist")
+// as medicações ficam para o fim: se falhar a meio, a segunda tentativa ainda sabe que alarmes cancelar
+val SUBCOLECOES_DO_UTENTE = listOf("tomas", "perguntas", "cuidadores", "checklist", "medicacoes")
 
 // ROADMAP M1.1: o registo foi interrompido entre o Auth e o Firestore (sem rede ou app fechada).
 // A conta só se cria depois de aceitar a política, por isso o consentimento é a data da conta.
@@ -51,10 +55,12 @@ class LoginRepository @Inject constructor(
                 garantirDocumento(user)
                 emit(ResultWrapper.Success(user))
             } else {
-                emit(ResultWrapper.Error("User is null"))
+                emit(ResultWrapper.Error(ERRO_ENTRAR))
             }
+        } catch (e: FirebaseAuthException) {
+            emit(ResultWrapper.Error(ERRO_ENTRAR_DADOS))
         } catch (e: Exception) {
-            emit(ResultWrapper.Error(e.localizedMessage ?: "Authentication failed"))
+            emit(ResultWrapper.Error(ERRO_ENTRAR))
         }
     }.flowOn(Dispatchers.IO)
 

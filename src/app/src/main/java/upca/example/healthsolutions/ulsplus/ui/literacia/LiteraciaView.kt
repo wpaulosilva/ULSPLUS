@@ -2,6 +2,8 @@ package upca.example.healthsolutions.ulsplus.ui.literacia
 
 import upca.example.healthsolutions.ulsplus.ui.components.letraGrande
 import androidx.compose.foundation.layout.FlowRow
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +41,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.Screen
+import upca.example.healthsolutions.ulsplus.ui.components.MyFonte
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.components.abrirLink
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
@@ -48,9 +52,15 @@ import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsTextSecondary
 
+// abre o capítulo na app
+fun abrirGuia(navController: NavController, guia: GuiaLiteracia) {
+    navController.navigate(Screen.GuiaDetail.route.replace("{guiaId}", guia.id))
+}
+
 @Composable
 fun LiteraciaView(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    navController: NavController = rememberNavController()
 ){
     val context = LocalContext.current
     val speaker = rememberSpeaker()
@@ -58,7 +68,8 @@ fun LiteraciaView(
     LiteraciaContent(
         modifier = modifier,
         onAbrir = { abrirLink(context, it) },
-        onOuvir = { speaker.speak("${it.titulo}. ${it.resumo}") }
+        onLer = { abrirGuia(navController, it) },
+        onOuvir = { speaker.speak(textoParaOuvir(it)) }
     )
 }
 
@@ -66,6 +77,7 @@ fun LiteraciaView(
 fun LiteraciaContent(
     modifier: Modifier = Modifier,
     onAbrir: (String) -> Unit = {},
+    onLer: (GuiaLiteracia) -> Unit = {},
     onOuvir: (GuiaLiteracia) -> Unit = {}
 ){
     Column(
@@ -79,7 +91,7 @@ fun LiteraciaContent(
         Text("Guia Prático para Melhorar a Sua Saúde",
             style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 26.sp)
         )
-        Text("Capítulos do e-book da ULS de Barcelos/Esposende. Toque em «Ler guia» para abrir o documento completo.",
+        Text("Capítulos do e-book da ULS de Barcelos/Esposende. Pode ler, ouvir ou abrir o PDF.",
             style = MaterialTheme.typography.bodyLarge,
             color = UlsTextSecondary
         )
@@ -87,7 +99,7 @@ fun LiteraciaContent(
         guiasLiteracia.forEach { guia ->
             GuiaLiteraciaCard(
                 guia = guia,
-                onAbrir = { onAbrir(guia.pdf) },
+                onAbrir = { onLer(guia) },
                 onOuvir = { onOuvir(guia) }
             )
         }
@@ -97,6 +109,7 @@ fun LiteraciaContent(
             subtitulo = "Literacia em Saúde",
             onClick = { onAbrir(PAGINA_LITERACIA_ULSBE) }
         )
+        MyFonte(texto = FONTE_LITERACIA)
     }
 }
 
