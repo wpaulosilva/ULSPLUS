@@ -181,7 +181,7 @@ fun PontosContent(
         AlertDialog(
             containerColor = Color.White,
             onDismissRequest = onCancelarTroca,
-            title = { Text("Trocar ${textoPontos(parceiro.pontos)}?", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text("Trocar ${textoPontos(parceiro.pontos)}?", style = MaterialTheme.typography.headlineMedium) },
             text = {
                 Text("Recebe: ${parceiro.descricao.orEmpty()} em ${parceiro.nome.orEmpty()}. " +
                     "Os pontos saem do seu saldo e a troca não se pode desfazer.",
@@ -206,7 +206,7 @@ fun PontosContent(
 
 @Composable
 private fun Titulo(texto : String) {
-    Text(texto, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp))
+    Text(texto, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
@@ -243,7 +243,8 @@ fun CartaoSaldo(pontos : PontosDoUtente) {
                 progress = { ((pontos.acumulados - nivel.desde).toFloat() / (proximo.desde - nivel.desde)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 color = Amarelo,
-                trackColor = Color.White.copy(alpha = 0.3f)
+                trackColor = Color.White.copy(alpha = 0.3f),
+                drawStopIndicator = {}
             )
         }
         Text(textoProximoNivel(pontos.acumulados), style = MaterialTheme.typography.bodyLarge, color = Color.White)
@@ -268,7 +269,7 @@ fun MedalhaCard(medalha : Medalha, modifier : Modifier = Modifier) {
             tint = if (medalha.ganha) Color(0xFF9A6B00) else Color(0xFFB7C4BD), modifier = Modifier.size(32.dp))
         Text(medalha.nome, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
             color = if (medalha.ganha) Color(0xFF3D2B00) else UlsTextSecondary)
-        Text(if (medalha.ganha) medalha.descricao else "Por ganhar: ${medalha.descricao.lowercase()}",
+        Text(if (medalha.ganha) "Ganha!" else medalha.descricao,
             style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = UlsTextSecondary)
     }
 }

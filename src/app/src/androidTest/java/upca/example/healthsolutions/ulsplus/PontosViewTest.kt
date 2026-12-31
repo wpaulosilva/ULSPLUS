@@ -44,8 +44,8 @@ class PontosViewTest {
         composeTestRule.setContent { ULSPLUSTheme { PontosContent(uiState = PontosViewState(pontos = pontos)) } }
         composeTestRule.onNodeWithText("30 pontos").assertIsDisplayed()
         composeTestRule.onNodeWithText("Nível 2: Aprendiz").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Medalha Sem quedas: Fez o quiz das quedas. Ganha").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Medalha Casa segura: Verificou a casa toda. Ainda não ganha").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Medalha Sem quedas: Fazer o quiz das quedas. Ganha").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Medalha Casa segura: Verificar a casa toda. Ainda não ganha").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Quiz: Medicação: 20 pontos, por fazer").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Tomar a medicação não dá pontos", substring = true).performScrollTo().assertIsDisplayed()
     }

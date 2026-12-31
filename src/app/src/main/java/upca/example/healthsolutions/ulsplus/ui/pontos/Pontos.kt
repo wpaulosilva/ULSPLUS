@@ -43,12 +43,12 @@ data class Medalha(val nome : String, val descricao : String, val ganha : Boolea
 
 // ROADMAP M7.3: medalhas pelas atividades feitas
 fun medalhas(feitas : Set<String>) : List<Medalha> = listOf(
-    Medalha("Primeiro passo", "Fez a primeira atividade", feitas.isNotEmpty()),
-    Medalha("Medicação segura", "Fez o quiz da medicação", atividadeDoQuiz("medicacao") in feitas),
-    Medalha("Sem quedas", "Fez o quiz das quedas", atividadeDoQuiz("quedas") in feitas),
-    Medalha("Casa segura", "Verificou a casa toda", ATIVIDADE_CHECKLIST in feitas),
-    Medalha("Boa memória", "Acabou o jogo da memória", ATIVIDADE_JOGO in feitas),
-    Medalha("Tudo feito", "Fez todas as atividades", feitas.containsAll(PONTOS_ATIVIDADES.keys))
+    Medalha("Primeiro passo", "Fazer a primeira atividade", feitas.isNotEmpty()),
+    Medalha("Medicação segura", "Fazer o quiz da medicação", atividadeDoQuiz("medicacao") in feitas),
+    Medalha("Sem quedas", "Fazer o quiz das quedas", atividadeDoQuiz("quedas") in feitas),
+    Medalha("Casa segura", "Verificar a casa toda", ATIVIDADE_CHECKLIST in feitas),
+    Medalha("Boa memória", "Acabar o jogo da memória", ATIVIDADE_JOGO in feitas),
+    Medalha("Tudo feito", "Fazer todas as atividades", feitas.containsAll(PONTOS_ATIVIDADES.keys))
 )
 
 fun novoIdDeTroca() : String = UUID.randomUUID().toString().replace("-", "").take(12)
