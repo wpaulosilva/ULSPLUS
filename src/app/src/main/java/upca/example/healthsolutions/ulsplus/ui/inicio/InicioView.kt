@@ -44,6 +44,13 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsTextSecondary
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +104,8 @@ fun InicioView (
     val viewModel : InicioViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    // ROADMAP M2.3: o botão 112 pede confirmação, para um toque sem querer não chegar ao telefone
+    var confirmarEmergencia by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.fetchProximaToma()
@@ -111,9 +120,17 @@ fun InicioView (
         onNavigate = { route ->
             navController.navigate(route)
         },
-        onEmergencia = {
+        confirmarEmergencia = confirmarEmergencia,
+        onEmergencia = { confirmarEmergencia = true },
+        onLigar112 = {
+            confirmarEmergencia = false
             ligar(context, "112")
-        }
+        },
+        onLigarSns24 = {
+            confirmarEmergencia = false
+            ligar(context, "808 24 24 24")
+        },
+        onCancelarEmergencia = { confirmarEmergencia = false }
     )
 }
 
@@ -123,8 +140,16 @@ fun InicioContent(
     uiState: InicioViewState = InicioViewState(),
     onTomei: () -> Unit = {},
     onNavigate: (String) -> Unit = {},
-    onEmergencia: () -> Unit = {}
+    onEmergencia: () -> Unit = {},
+    confirmarEmergencia: Boolean = false,
+    onLigar112: () -> Unit = {},
+    onLigarSns24: () -> Unit = {},
+    onCancelarEmergencia: () -> Unit = {}
 ){
+    if (confirmarEmergencia) {
+        ConfirmarEmergencia(onLigar112 = onLigar112, onLigarSns24 = onLigarSns24, onCancelar = onCancelarEmergencia)
+    }
+
     val items = listOf(
         InfoItem(R.drawable.ic_book, "Literacia em Saúde", UlsGreen, Color(0xFFDFF3E5), Screen.Literacia.route),
         InfoItem(R.drawable.ic_question_message, "Perguntas ao profissional", Color(0xFFA66A00), Color(0xFFFFF0C8), Screen.Perguntas.route),
@@ -226,7 +251,7 @@ fun InicioContent(
                 contentColor = Color.White
             ),
             onClick = {
-                // abre o telefone com o 112 já escrito (o utente confirma a chamada)
+                // pergunta primeiro; depois abre o telefone com o 112 já escrito
                 onEmergencia()
             }
         ) {
@@ -377,6 +402,50 @@ fun InfoCard(
             textAlign = TextAlign.Center
         )
     }
+}
+
+// ROADMAP M2.3: antes de ligar para o 112, uma frase curta e a alternativa do SNS 24
+@Composable
+fun ConfirmarEmergencia(
+    onLigar112 : () -> Unit = {},
+    onLigarSns24 : () -> Unit = {},
+    onCancelar : () -> Unit = {}
+){
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        containerColor = Color.White,
+        title = { Text("Ligar para o 112?", style = MaterialTheme.typography.headlineMedium) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Perigo de vida? Diga onde está, o que aconteceu e não desligue.",
+                    style = MaterialTheme.typography.bodyLarge)
+                Button(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = UlsRed, contentColor = Color.White),
+                    onClick = onLigar112
+                ) {
+                    Icon(painter = painterResource(R.drawable.ic_phone), contentDescription = null, modifier = Modifier.size(28.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Ligar 112", style = MaterialTheme.typography.titleLarge)
+                }
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(2.dp, UlsGreen),
+                    onClick = onLigarSns24
+                ) {
+                    Text("Não é urgente? Ligar SNS\u00A024", style = MaterialTheme.typography.titleMedium,
+                        color = UlsGreen, textAlign = TextAlign.Center)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onCancelar) {
+                Text("Cancelar", style = MaterialTheme.typography.titleMedium, color = UlsGreen)
+            }
+        }
+    )
 }
 
 // cartão largo, no estilo dos cartões de «Informações»
