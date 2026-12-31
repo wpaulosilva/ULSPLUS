@@ -30,7 +30,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 - [ ] **M2.2 · P1 · RF11** Guias para marcar e desmarcar, passos e acesso ao marcador. Confirmar os contactos e testar os dois percursos.
 - [ ] **M2.3 · P0 · RF12, RF31** Há contactos e acesso ao marcador. Completar morada, horários e Gabinete do Cidadão. «Preciso de ajuda» deve abrir a lista de contactos prevista no relatório. Validar dados na fonte oficial.
 - [ ] **M2.4 · P1 · RF17** Identificar fonte, data e aprovação de cada conteúdo. Preparar versões publicadas e recuperação da última versão válida.
-- [ ] **M2.5 · P1 · RF13** A Ajuda mostra notícias recentes, lista, detalhe, fonte e áudio. Validar o uso dos textos e imagens, o tema da semana e o erro de rede.
+- [ ] **M2.5 · P1 · RF13** A Ajuda mostra notícias recentes, lista, detalhe, fonte e áudio. Validar o uso dos textos e imagens, o tema da semana e o erro de rede. Feito: as notícias saíram do fim da Ajuda e têm um cartão próprio no Início, «Notícias da ULSBE», que abre a lista. Vêm da API pública do site da ULSBE.
 
 ## M3 — Segurança, literacia e perguntas
 

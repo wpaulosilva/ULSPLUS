@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import upca.example.healthsolutions.ulsplus.ui.theme.UlsTextSecondary
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -202,7 +204,10 @@ fun InicioContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(3.dp))
+        // ROADMAP M2.5: as notícias têm o seu próprio acesso (antes estavam no fim da Ajuda)
+        NoticiasCard(onClick = { onNavigate(Screen.Noticias.route) })
+
+        Spacer(modifier = Modifier.height(14.dp))
         Button(
             modifier = Modifier
                 .fillMaxWidth()
@@ -370,6 +375,60 @@ fun InfoCard(
                 localeList = LocaleList("pt-PT")
             ),
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+// cartão largo, no estilo dos cartões de «Informações»
+@Composable
+fun NoticiasCard(
+    modifier: Modifier = Modifier,
+    onClick : () -> Unit = {}
+){
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .dropShadow(
+                shape = RoundedCornerShape(22.dp),
+                shadow = Shadow(
+                    radius = 24.dp,
+                    color = UlsShadow.copy(alpha = 0.07f),
+                    offset = DpOffset(0.dp, 8.dp)
+                )
+            )
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White)
+            .border(0.8.dp, UlsCardBorder, RoundedCornerShape(22.dp))
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .background(Color(0xFFE3ECFA), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_news),
+                contentDescription = null,
+                tint = Color(0xFF2F5FA8),
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Notícias da ULSBE",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black))
+            Text("Novidades do site oficial",
+                style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary)
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron),
+            contentDescription = null,
+            tint = UlsGreen,
+            modifier = Modifier.size(24.dp)
         )
     }
 }

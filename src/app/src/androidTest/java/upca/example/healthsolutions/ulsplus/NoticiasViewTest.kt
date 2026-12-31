@@ -13,7 +13,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import upca.example.healthsolutions.ulsplus.models.Noticia
+import upca.example.healthsolutions.ulsplus.Screen
 import upca.example.healthsolutions.ulsplus.ui.ajuda.AjudaContent
+import upca.example.healthsolutions.ulsplus.ui.inicio.InicioContent
 import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiaDetailContent
 import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiaDetailViewState
 import upca.example.healthsolutions.ulsplus.ui.noticias.NoticiasContent
@@ -66,24 +68,25 @@ class NoticiasViewTest {
         assertEquals("original.jpg", noticia.imagem)
     }
 
+    // as notícias têm um cartão próprio no Início e saíram do fim da Ajuda
     @Test
-    fun ajuda_mostraAsDuasMaisRecentes_eAbreTodas() {
-        var aberta : String? = null
-        var todas = false
+    fun inicio_cartaoAbreAsNoticias() {
+        var rota : String? = null
         composeTestRule.setContent {
             ULSPLUSTheme {
-                AjudaContent(
-                    noticiasState = NoticiasViewState(noticias = noticias),
-                    onNoticia = { aberta = it.id },
-                    onNoticias = { todas = true }
-                )
+                InicioContent(onNavigate = { rota = it })
             }
         }
-        composeTestRule.onNodeWithText("Notícia número 2").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Notícia número 3").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Ver todas as notícias").performScrollTo().performClick()
-        assertEquals("2", aberta)
-        assertEquals(true, todas)
+        composeTestRule.onNodeWithText("Notícias da ULSBE").performScrollTo().performClick()
+        assertEquals(Screen.Noticias.route, rota)
+    }
+
+    @Test
+    fun ajuda_jaNaoTemNoticias() {
+        composeTestRule.setContent {
+            ULSPLUSTheme { AjudaContent() }
+        }
+        composeTestRule.onNodeWithText("Notícias da ULSBE").assertDoesNotExist()
     }
 
     @Test
