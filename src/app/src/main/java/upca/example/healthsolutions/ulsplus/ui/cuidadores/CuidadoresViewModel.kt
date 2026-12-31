@@ -10,19 +10,23 @@ import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.models.Cuidador
 import upca.example.healthsolutions.ulsplus.repositories.textoDoErro
 import upca.example.healthsolutions.ulsplus.repositories.CuidadoresRepository
+import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
 import javax.inject.Inject
 
 // mensagens de erro do formulário (as mesmas do Figma)
 const val ERRO_CUIDADOR_NOME = "Escreva o nome do cuidador."
 const val ERRO_CUIDADOR_TELEFONE = "Escreva um número de telemóvel válido."
+// ROADMAP M8.1: o cuidador tem de saber de quem é o aviso
+const val ERRO_NOME_UTENTE = "Escreva o seu nome, para o cuidador saber de quem é o aviso."
 
 data class ErrosCuidador(
     val nome : String? = null,
-    val telefone : String? = null
+    val telefone : String? = null,
+    val nomeUtente : String? = null
 ) {
     val algum : Boolean
-        get() = nome != null || telefone != null
+        get() = nome != null || telefone != null || nomeUtente != null
 }
 
 // número português: 9 algarismos (pode ter +351 ou 00351 e espaços)
@@ -35,10 +39,16 @@ fun limparTelefone(telefone : String) : String {
     }
 }
 
-fun validarCuidador(nome : String, telefone : String) : ErrosCuidador = ErrosCuidador(
+// nomeUtente: só se pede ao juntar o primeiro cuidador, se o utente ainda não tem nome (null = não se pede)
+fun validarCuidador(nome : String, telefone : String, nomeUtente : String? = null) : ErrosCuidador = ErrosCuidador(
     nome = if (nome.isBlank()) ERRO_CUIDADOR_NOME else null,
     telefone = if (limparTelefone(telefone).length != 9) ERRO_CUIDADOR_TELEFONE else null,
+    nomeUtente = if (nomeUtente != null && nomeUtente.isBlank()) ERRO_NOME_UTENTE else null,
 )
+
+// ROADMAP M8.1: ao indicar o primeiro cuidador, o utente sem nome tem de o escrever
+fun pedirNomeDoUtente(cuidadores : List<Cuidador>, aEditar : Cuidador?, nomeGuardado : String?) : Boolean =
+    cuidadores.isEmpty() && aEditar == null && nomeGuardado.isNullOrBlank()
 
 // 912 345 678
 fun formatarTelefone(telefone : String) : String {
@@ -60,6 +70,9 @@ data class CuidadoresViewState(
     val aApagar : Cuidador? = null,
     // cuidador que se está a editar (null = novo)
     val aEditar : Cuidador? = null,
+    // ROADMAP M8.1: nome do utente, pedido no primeiro cuidador
+    val pedirNomeUtente : Boolean = false,
+    val nomeUtente : String = "",
     val isLoading : Boolean = false,
     val error : String? = null
 )
@@ -67,24 +80,40 @@ data class CuidadoresViewState(
 // ROADMAP M8.1: lista «Os meus cuidadores» e o formulário «Adicionar cuidador»
 @HiltViewModel
 class CuidadoresViewModel @Inject constructor(
-    private val cuidadoresRepository: CuidadoresRepository
+    private val cuidadoresRepository: CuidadoresRepository,
+    private val loginRepository: LoginRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CuidadoresViewState())
     val uiState : StateFlow<CuidadoresViewState> = _uiState
 
+    // nome e prazo do perfil (o prazo vai junto quando se guarda o nome)
+    private var nomeGuardado : String? = null
+    private var prazo : Long = 30
+
     fun fetchCuidadores(){
         cuidadoresRepository.fetchCuidadores().onEach { tratar(it) }.launchIn(viewModelScope)
+        loginRepository.fetchUtente().onEach { resultWrapper ->
+            if (resultWrapper is ResultWrapper.Success) {
+                nomeGuardado = resultWrapper.data?.nome
+                prazo = resultWrapper.data?.prazoConfirmacao ?: 30
+            }
+        }.launchIn(viewModelScope)
     }
 
     fun abrirFormulario(abrir : Boolean){
         _uiState.value = _uiState.value.copy(aAdicionar = abrir, nome = "", telefone = "",
-            erros = ErrosCuidador(), aEditar = null)
+            erros = ErrosCuidador(), aEditar = null, nomeUtente = "",
+            pedirNomeUtente = abrir && pedirNomeDoUtente(_uiState.value.cuidadores, null, nomeGuardado))
+    }
+
+    fun updateNomeUtente(nome : String){
+        _uiState.value = _uiState.value.copy(nomeUtente = nome, erros = _uiState.value.erros.copy(nomeUtente = null))
     }
 
     fun abrirEditar(cuidador : Cuidador){
         _uiState.value = _uiState.value.copy(aAdicionar = true, nome = cuidador.nome,
-            telefone = cuidador.telefone, erros = ErrosCuidador(), aEditar = cuidador)
+            telefone = cuidador.telefone, erros = ErrosCuidador(), aEditar = cuidador, pedirNomeUtente = false)
     }
 
     fun updateNome(nome : String){
@@ -97,10 +126,14 @@ class CuidadoresViewModel @Inject constructor(
 
     fun guardar(){
         val estado = _uiState.value
-        val erros = validarCuidador(estado.nome, estado.telefone)
+        val erros = validarCuidador(estado.nome, estado.telefone, estado.nomeUtente.takeIf { estado.pedirNomeUtente })
         if (erros.algum) {
             _uiState.value = estado.copy(erros = erros)
             return
+        }
+        if (estado.pedirNomeUtente) {
+            nomeGuardado = estado.nomeUtente.trim()
+            loginRepository.atualizarPerfil(estado.nomeUtente.trim(), prazo).launchIn(viewModelScope)
         }
         val novo = Cuidador(
             id = estado.aEditar?.id ?: System.currentTimeMillis().toString(),
@@ -108,7 +141,7 @@ class CuidadoresViewModel @Inject constructor(
             telefone = formatarTelefone(estado.telefone),
             concordou = true
         )
-        _uiState.value = estado.copy(aAdicionar = false, aEditar = null)
+        _uiState.value = estado.copy(aAdicionar = false, aEditar = null, pedirNomeUtente = false)
         cuidadoresRepository.guardarCuidadores(juntarOuTrocar(estado.cuidadores, novo)).onEach { tratar(it) }.launchIn(viewModelScope)
     }
 

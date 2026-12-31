@@ -19,7 +19,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M1 — Conta e acessibilidade
 
-- [ ] **M1.1 · P0 · RF01–02** Registo por email, consentimento, entrada e sessão implementados. Verificar a leitura da política, pedidos de notificações e alarmes no registo, recusas e recuperação de um registo interrompido entre Auth e Firestore.
+- [ ] **M1.1 · P0 · RF01–02** Registo por email, consentimento, entrada e sessão implementados. Verificar a leitura da política, pedidos de notificações e alarmes no registo, recusas e recuperação de um registo interrompido entre Auth e Firestore. Em curso: sem rede, o registo deixa a gravação na fila do Firestore. Ao entrar, se o servidor não tiver o documento do utente, a app cria-o com a data da conta como consentimento. Falta testar com rede real.
 - [ ] **M1.2 · P0 · RF02** Há reposição por email. Validar o ciclo completo com conta de teste, incluindo ligação expirada, erro de rede e nova palavra-passe.
 - [ ] **M1.3 · P0 · RF01, RF19** Perfil, edição do nome e prazo, saída e email oculto. Testar com duas contas no mesmo telefone, falta de documento, mudança de conta e erros de sincronização.
 - [ ] **M1.4 · P0 · RF09, RNF01, RNF02** Nunito, texto ampliado, contraste, largura de tablet e «Ouvir» em vários ecrãs. Validar os 48 dp, 56 dp nos botões principais, 18 sp, contraste 4,5:1, TalkBack, ampliação e áudio em todos os percursos.
@@ -60,7 +60,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 - [ ] **M5.1 · P0 · RF03, RF05, RF29** Adicionar, editar, pausar, remover, ajustar dias, dose e horários, fim de tratamento e «Só se precisar». Testar alterações nos alarmes e tomas futuras, incluindo tratamentos terminados.
 - [ ] **M5.2 · P0 · RF08** Hoje o alerta compara código ou nome normalizado. Cruzar as substâncias ativas das fichas, incluindo associações e marcas diferentes. Exibir «Ainda não verificado» quando faltarem dados, repetir com rede e testar um medicamento com dois princípios ativos. Em curso: a medicação guarda as substâncias ativas da ficha escolhida e o aviso compara-as, incluindo associações e marcas diferentes. Um nome escrito à mão mostra «Substância ativa ainda não verificada». Falta o teste com caixas reais.
 - [ ] **M5.3 · P0 · RF07, RF10** Próxima toma, histórico de sete dias, confirmação e registos pontuais. Testar a passagem da meia-noite, renovação de tomas para além de sete dias, confirmação única e prazo desde a primeira notificação. Em curso: há testes da meia-noite e da renovação. O Início também renova as tomas, e o «Tomei» da notificação cria a toma se ela ainda não existir. A confirmação na app só conta a primeira vez. Falta testar o prazo num Android físico.
-- [ ] **M5.4 · P0 · RF27, RNF04, RNF08** Firestore e cache local. Validar escrita sem rede, conflitos, troca de dispositivo, recuperação de dados e reagendamento. Testar falhas de gravação e saída da conta.
+- [ ] **M5.4 · P0 · RF27, RNF04, RNF08** Firestore e cache local. Validar escrita sem rede, conflitos, troca de dispositivo, recuperação de dados e reagendamento. Testar falhas de gravação e saída da conta. Em curso: ao sair, os alarmes da conta são cancelados e o Início volta a marcá-los quando a pessoa entra.
 - [ ] **M5.5 · P1 · RF28** Partilha atual em texto. Gerar PDF da lista, abrir e partilhar por escolha do utente, com teste de leitura e privacidade. Em curso: «Partilhar a lista» cria um PDF A4 na cache da app, com nome, dose, horário e substância ativa, e junta o texto para as aplicações que não abrem PDF. Falta abrir o PDF num Android físico e confirmar a leitura com TalkBack.
 
 ## M6 — Lembretes
@@ -77,7 +77,7 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M8 — Cuidadores
 
-- [ ] **M8.1 · P0 · RF18** Lista de contactos, edição, remoção e chamada. Exigir o nome do utente ao indicar o primeiro cuidador. Implementar apresentação inicial, consentimento e cancelamento por «PARAR».
+- [ ] **M8.1 · P0 · RF18** Lista de contactos, edição, remoção e chamada. Exigir o nome do utente ao indicar o primeiro cuidador. Implementar apresentação inicial, consentimento e cancelamento por «PARAR». Em curso: no primeiro cuidador, quem ainda não tem nome no perfil tem de o escrever, e o nome fica guardado no perfil. A apresentação, o consentimento e «PARAR» dependem do WhatsApp (M8.2).
 - [ ] **M8.2 · P0 · RF19, RNF04** Existe partilha manual. Obter acesso ao WhatsApp Business e a aprovação dos modelos de mensagem. Implementar o aviso automático. Enviar apenas nome e hora após o prazo. Testar fila sem rede, confirmação antes do envio, remoção de contacto e ausência de duplicados.
 
 ## M9 — Administração
@@ -87,6 +87,6 @@ Base de 30/12/2026. A [Proposta de Sistema G11](docs/Proposta_de_Sistema_G11.pdf
 
 ## M10 — Validação e entrega
 
-- [ ] **M10.1 · P0 · RNF03, RNF07** Em 30/12/2026 passaram 96 testes unitários Android, 23 dos importadores e 175 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
+- [ ] **M10.1 · P0 · RNF03, RNF07** Em 30/12/2026 passaram 99 testes unitários Android, 23 dos importadores e 176 instrumentados num emulador Android 17. Executar os testes instrumentados em aparelhos reais e os percursos reais em três modelos. Medir abertura abaixo de 3 segundos e lista de medicação abaixo de 2 segundos.
 - [ ] **M10.2 · P0 · RF30, RNF06, RNF09** A app pede nova autenticação e elimina documentos, subcoleções e conta. Testar limpeza local, interrupção e retoma, alarmes, acesso de um segundo utente, região UE, App Check e revisão de segurança.
 - [ ] **M10.3 · P1 · RNF01, RNF10** Documentar os resultados, declaração de acessibilidade, versões, titularidade e entrega de código, conteúdos, serviços e contas à ULSBE.

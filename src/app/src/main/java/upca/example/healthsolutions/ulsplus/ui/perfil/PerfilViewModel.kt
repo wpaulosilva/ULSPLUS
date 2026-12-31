@@ -6,7 +6,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
@@ -47,7 +51,8 @@ data class PerfilViewState(
 @HiltViewModel
 class PerfilViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
-    private val lembretes: Lembretes
+    private val lembretes: Lembretes,
+    private val medicacaoRepository: MedicacaoRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PerfilViewState())
@@ -156,8 +161,19 @@ class PerfilViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    // ROADMAP M5.4: ao sair, os alarmes desta conta deixam de tocar neste telemóvel
+    // (voltam a ser marcados quando a pessoa entrar outra vez, no Início)
     fun sair(){
-        loginRepository.logout()
-        _uiState.value = _uiState.value.copy(confirmarSair = false, saiu = true)
+        val uid = loginRepository.uidAtual()
+        viewModelScope.launch {
+            if (uid != null) {
+                val lista = withTimeoutOrNull(3_000) {
+                    medicacaoRepository.fetchMedicacoes(uid).first { it !is ResultWrapper.Loading }
+                }
+                lista?.data?.forEach { m -> m.id?.let { lembretes.cancelar(it) } }
+            }
+            loginRepository.logout()
+            _uiState.value = _uiState.value.copy(confirmarSair = false, saiu = true)
+        }
     }
 }

@@ -8,11 +8,15 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import com.google.firebase.Timestamp
+import java.util.Date
 import upca.example.healthsolutions.ulsplus.models.Utente
 import javax.inject.Inject
 
@@ -22,6 +26,17 @@ const val ERRO_APAGAR = "Não foi possível apagar a conta. Tente outra vez."
 
 // tudo o que a app guarda em users/{uid}/... (as mesmas subcoleções das regras do Firestore)
 val SUBCOLECOES_DO_UTENTE = listOf("medicacoes", "tomas", "perguntas", "cuidadores", "checklist")
+
+// ROADMAP M1.1: o registo foi interrompido entre o Auth e o Firestore (sem rede ou app fechada).
+// A conta só se cria depois de aceitar a política, por isso o consentimento é a data da conta.
+// Os campos são os que as regras do Firestore aceitam ao criar (prazo 30 e 0 pontos).
+fun utenteRecuperado(uid : String, contaCriadaEm : Long?) : Utente = Utente(
+    id = uid,
+    consentimentoEm = Timestamp(Date(contaCriadaEm?.takeIf { it > 0 } ?: System.currentTimeMillis()))
+)
+
+// tempo de espera pela gravação no registo; depois disso fica na fila do Firestore
+const val ESPERA_REGISTO_MS = 10_000L
 
 class LoginRepository @Inject constructor(
     private val auth: FirebaseAuth,
@@ -33,6 +48,7 @@ class LoginRepository @Inject constructor(
             val authResult = auth.signInWithEmailAndPassword(email, password).await()
             val user = authResult.user
             if (user != null) {
+                garantirDocumento(user)
                 emit(ResultWrapper.Success(user))
             } else {
                 emit(ResultWrapper.Error("User is null"))
@@ -49,10 +65,9 @@ class LoginRepository @Inject constructor(
             val user = authResult.user
             if (user != null) {
                 utente.id = user.uid
-                db.collection("users")
-                    .document(user.uid)
-                    .set(utente)
-                    .await()
+                // ROADMAP M1.1: sem rede a gravação fica na fila do Firestore e segue quando houver ligação
+                val gravacao = db.collection("users").document(user.uid).set(utente)
+                withTimeoutOrNull(ESPERA_REGISTO_MS) { gravacao.await() }
                 emit(ResultWrapper.Success(user))
             } else {
                 emit(ResultWrapper.Error("User is null"))
@@ -67,6 +82,19 @@ class LoginRepository @Inject constructor(
             emit(ResultWrapper.Error(mensagem))
         }
     }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M1.1: se faltar o documento do utente (registo interrompido), cria-o.
+    // Não impede a entrada: se não der para ver agora, tenta-se na próxima vez.
+    private suspend fun garantirDocumento(user: FirebaseUser) {
+        try {
+            val documento = db.collection("users").document(user.uid)
+            if (!documento.get(Source.SERVER).await().exists()) {
+                documento.set(utenteRecuperado(user.uid, user.metadata?.creationTimestamp))
+            }
+        } catch (e: Exception) {
+            // sem rede: o documento só se pode confirmar no servidor
+        }
+    }
 
     // ROADMAP M1.3: dados do utente em users/{uid}; se o documento não existir, devolve um utente vazio
     fun fetchUtente(): Flow<ResultWrapper<Utente>> = flow {

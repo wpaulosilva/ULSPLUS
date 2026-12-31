@@ -10,6 +10,9 @@ import upca.example.healthsolutions.ulsplus.ui.cuidadores.ERRO_CUIDADOR_TELEFONE
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.formatarTelefone
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.limparTelefone
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.validarCuidador
+import upca.example.healthsolutions.ulsplus.ui.cuidadores.ERRO_NOME_UTENTE
+import upca.example.healthsolutions.ulsplus.ui.cuidadores.pedirNomeDoUtente
+import upca.example.healthsolutions.ulsplus.models.Cuidador
 import upca.example.healthsolutions.ulsplus.ui.seguranca.ChecklistViewState
 
 // ROADMAP M8.1 (cuidadores) e checklist «A minha casa é segura?»
@@ -39,5 +42,17 @@ class CuidadoresChecklistTest {
         assertTrue(ChecklistRepository.lerVerificados(null).isEmpty())
         // índices que já não existem na lista não contam
         assertEquals(2, ChecklistViewState(verificados = setOf(0, 5, 9)).feitos)
+    }
+
+    // ROADMAP M8.1: o primeiro cuidador exige o nome do utente (dados inventados)
+    @Test
+    fun primeiroCuidador_semNomeDoUtente_pedeONome() {
+        assertTrue(pedirNomeDoUtente(emptyList(), null, null))
+        assertTrue(pedirNomeDoUtente(emptyList(), null, "  "))
+        assertFalse(pedirNomeDoUtente(emptyList(), null, "Ana"))
+        assertFalse(pedirNomeDoUtente(listOf(Cuidador("1", "Maria", "912 345 678", true)), null, null))
+        assertEquals(ERRO_NOME_UTENTE, validarCuidador("Maria", "912 345 678", "").nomeUtente)
+        assertFalse(validarCuidador("Maria", "912 345 678", "Ana").algum)
+        assertFalse(validarCuidador("Maria", "912 345 678", null).algum)
     }
 }

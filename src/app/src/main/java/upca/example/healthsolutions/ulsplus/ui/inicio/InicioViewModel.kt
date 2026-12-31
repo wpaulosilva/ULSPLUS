@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
 import upca.example.healthsolutions.ulsplus.ui.medicacao.datasDasTomas
 import upca.example.healthsolutions.ulsplus.currentGreeting
 import upca.example.healthsolutions.ulsplus.saudacaoComNome
@@ -39,7 +40,8 @@ class InicioViewModel @Inject constructor(
     private val tomaRepository: TomaRepository,
     private val medicacaoRepository: MedicacaoRepository,
     private val medicamentoRepository: MedicamentoRepository,
-    private val loginRepository: LoginRepository
+    private val loginRepository: LoginRepository,
+    private val lembretes: Lembretes
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InicioViewState())
@@ -86,12 +88,14 @@ class InicioViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    // ROADMAP M5.3: as tomas são criadas para 7 dias; quem só usa o Início também as renova
+    // ROADMAP M5.3: as tomas são criadas para 7 dias; quem só usa o Início também as renova.
+    // ROADMAP M5.4: e volta a marcar os alarmes (ao sair da conta foram cancelados)
     private fun renovarTomas(uid : String){
         if (tomasEmDia) return
         tomasEmDia = true
         viewModelScope.launch {
             val resultado = medicacaoRepository.fetchMedicacoes(uid).first { it !is ResultWrapper.Loading }
+            resultado.data?.let { lembretes.agendarTodas(it) }
             resultado.data?.forEach { m ->
                 m.id?.let { tomaRepository.agendarTomas(uid, it, datasDasTomas(m)).launchIn(viewModelScope) }
             }

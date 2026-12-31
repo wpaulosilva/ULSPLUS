@@ -84,6 +84,7 @@ fun CuidadoresView(
         onAdicionar = { viewModel.abrirFormulario(true) },
         onCancelar = { viewModel.abrirFormulario(false) },
         onNome = { viewModel.updateNome(it) },
+        onNomeUtente = { viewModel.updateNomeUtente(it) },
         onTelefone = { viewModel.updateTelefone(it) },
         onGuardar = { viewModel.guardar() },
         onLigar = { ligar(context, it.telefone) },
@@ -100,6 +101,7 @@ fun CuidadoresContent(
     onAdicionar: () -> Unit = {},
     onCancelar: () -> Unit = {},
     onNome: (String) -> Unit = {},
+    onNomeUtente: (String) -> Unit = {},
     onTelefone: (String) -> Unit = {},
     onGuardar: () -> Unit = {},
     onLigar: (Cuidador) -> Unit = {},
@@ -117,7 +119,7 @@ fun CuidadoresContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (uiState.aAdicionar) {
-            Formulario(uiState, onNome, onTelefone, onGuardar, onCancelar)
+            Formulario(uiState, onNome, onTelefone, onGuardar, onCancelar, onNomeUtente)
             return@Column
         }
 
@@ -265,10 +267,23 @@ fun Formulario(
     onNome : (String) -> Unit,
     onTelefone : (String) -> Unit,
     onGuardar : () -> Unit,
-    onCancelar : () -> Unit
+    onCancelar : () -> Unit,
+    onNomeUtente : (String) -> Unit = {}
 ){
     Text(if (uiState.aEditar != null) "Editar cuidador" else "Adicionar cuidador",
         style = MaterialTheme.typography.headlineMedium)
+
+    // ROADMAP M8.1: no primeiro cuidador, o nome do utente (se ainda não o escreveu no perfil)
+    if (uiState.pedirNomeUtente) {
+        Column {
+            Text("O cuidador tem de saber de quem é o aviso. O nome fica no seu perfil.",
+                style = MaterialTheme.typography.bodyLarge, color = UlsTextSecondary,
+                modifier = Modifier.padding(bottom = 8.dp))
+            Campo(rotulo = "O seu nome", valor = uiState.nomeUtente, exemplo = "Ex.: Ana Silva",
+                erro = uiState.erros.nomeUtente != null, onValor = onNomeUtente)
+            Erro(uiState.erros.nomeUtente)
+        }
+    }
 
     Column {
         Campo(rotulo = "Nome", valor = uiState.nome, exemplo = "Ex.: Maria (filha)",

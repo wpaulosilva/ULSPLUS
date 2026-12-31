@@ -61,6 +61,24 @@ class CuidadoresChecklistViewTest {
         assertEquals(ERRO_CUIDADOR_NOME, validarCuidador("", "").nome)
     }
 
+    // ROADMAP M8.1: no primeiro cuidador, pede o nome do utente
+    @Test
+    fun primeiroCuidador_pedeONomeDoUtente() {
+        var escrito = ""
+        composeTestRule.setContent {
+            ULSPLUSTheme {
+                CuidadoresContent(uiState = CuidadoresViewState(aAdicionar = true, pedirNomeUtente = true,
+                    erros = upca.example.healthsolutions.ulsplus.ui.cuidadores.ErrosCuidador(
+                        nomeUtente = upca.example.healthsolutions.ulsplus.ui.cuidadores.ERRO_NOME_UTENTE)),
+                    onNomeUtente = { escrito = it })
+            }
+        }
+        composeTestRule.onNodeWithText("O cuidador tem de saber de quem é o aviso", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Escreva o seu nome", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("O seu nome").performTextInput("Ana")
+        assertEquals("Ana", escrito)
+    }
+
     @Test
     fun checklist_marcarPontos() {
         val viewModelFalso = androidx.compose.runtime.mutableStateOf(ChecklistViewState())
