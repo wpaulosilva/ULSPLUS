@@ -46,6 +46,16 @@ class LerCaixaViewTest {
     }
 
     @Test
+    fun alternativaAoLeitor_fotografaCodigoSemAbrirLeitorDeTexto() {
+        var abriu = false
+        composeTestRule.setContent {
+            ULSPLUSTheme { MedicamentoFormContent(onFotoCodigo = { abriu = true }) }
+        }
+        composeTestRule.onNodeWithText("Fotografar o código").performClick()
+        assertEquals(true, abriu)
+    }
+
+    @Test
     fun numeroManual_soPesquisaComSeteAlgarismos() {
         var numero: String? = null
         composeTestRule.setContent {

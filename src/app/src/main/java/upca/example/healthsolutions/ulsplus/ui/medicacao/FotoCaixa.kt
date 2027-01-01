@@ -25,6 +25,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.Text as TextoML
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -38,14 +41,16 @@ import java.io.File
 private fun fotoTemporaria(context: Context) = File(context.cacheDir, "foto_caixa/caixa.jpg")
 
 @Composable
-fun rememberFotografarCaixa(onFoto: (Context, File) -> Unit, onErro: () -> Unit): () -> Unit {
+fun rememberFotografarCaixa(onFoto: (Context, File, Boolean) -> Unit, onErro: () -> Unit): (Boolean) -> Unit {
     val context = LocalContext.current
     val foto = fotoTemporaria(context)
+    var lerCodigo by rememberSaveable { mutableStateOf(false) }
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { capturada ->
-        if (capturada) onFoto(context.applicationContext, foto) else foto.delete()
+        if (capturada) onFoto(context.applicationContext, foto, lerCodigo) else foto.delete()
     }
-    return {
+    return { codigo ->
         try {
+            lerCodigo = codigo
             foto.parentFile?.mkdirs()
             foto.delete()
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fotocaixa", foto)
@@ -61,15 +66,41 @@ fun rememberFotografarCaixa(onFoto: (Context, File) -> Unit, onErro: () -> Unit)
 }
 
 // O ML Kit lê o ficheiro no telemóvel. A fotografia não é guardada na ficha nem enviada à função.
-suspend fun reconhecerCaixa(context: Context, foto: File): TextoCaixa = withContext(Dispatchers.IO) {
-    val leitor = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+private suspend fun <T> lerImagem(context: Context, foto: File, ler: suspend (InputImage) -> T): T = withContext(Dispatchers.IO) {
     try {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fotocaixa", foto)
-        val imagem = InputImage.fromFilePath(context, uri)
-        lerTextoCaixa(linhasDaCaixa(leitor.process(imagem).await()))
+        ler(InputImage.fromFilePath(context, uri))
     } finally {
-        leitor.close()
         foto.delete()
+    }
+}
+
+suspend fun reconhecerCaixa(context: Context, foto: File): TextoCaixa = lerImagem(context, foto) { imagem ->
+    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { leitor ->
+        lerTextoCaixa(linhasDaCaixa(leitor.process(imagem).await()))
+    }
+}
+
+private fun codigoDoLeitor(codigo: Barcode): String? =
+    if (codigo.format == Barcode.FORMAT_DATA_MATRIX) codigo.rawValue else codigoBarras(codigo.rawValue)
+
+internal fun criarLeitorCodigos() = BarcodeScanning.getClient(
+    BarcodeScannerOptions.Builder()
+        .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
+            Barcode.FORMAT_UPC_A, Barcode.FORMAT_ITF)
+        .build()
+)
+
+// Uma caixa pode ter um DataMatrix e um EAN. Preferir o DataMatrix e evitar escolher entre caixas.
+internal fun escolherCodigo(codigos: List<Barcode>): String? {
+    val valores = codigos.mapNotNull(::codigoDoLeitor).distinct()
+    val nacionais = valores.filter { lerCodigoCaixa(it)?.nacional != null }
+    return if (nacionais.isNotEmpty()) nacionais.singleOrNull() else valores.singleOrNull()
+}
+
+suspend fun reconhecerCodigo(context: Context, foto: File): String? = lerImagem(context, foto) { imagem ->
+    criarLeitorCodigos().use { leitor ->
+        escolherCodigo(leitor.process(imagem).await())
     }
 }
 

@@ -6,10 +6,6 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
-import com.google.mlkit.common.MlKitException
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,7 +99,7 @@ fun MedicamentoFormView(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val speaker = rememberSpeaker()
-    val fotografar = rememberFotografarCaixa(viewModel::lerFoto) { viewModel.erroLeitura() }
+    val camara = rememberCamaraCaixa(viewModel::codigoLido, viewModel::lerFoto, viewModel::erroLeitura)
     val ligado = rememberTemInternet()
     LaunchedEffect(ligado) {
         if (ligado) viewModel.repetirConsultaPendente()
@@ -139,30 +135,6 @@ fun MedicamentoFormView(
         }.show()
     }
 
-    // ROADMAP M4.4: o leitor da Google abre a câmara e devolve o texto do código DataMatrix
-    fun lerCaixa(){
-        val opcoes = GmsBarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
-                Barcode.FORMAT_UPC_A, Barcode.FORMAT_ITF)
-            .enableAutoZoom()   // o quadrado da caixa é muito pequeno
-            .build()
-        GmsBarcodeScanning.getClient(context, opcoes).startScan()
-            .addOnSuccessListener {
-                val codigo = if (it.format == Barcode.FORMAT_DATA_MATRIX) it.rawValue else codigoBarras(it.rawValue)
-                viewModel.codigoLido(codigo)
-            }
-            // fechar o leitor sem ler nada não é erro (no X dá «cancelado»; com o botão Voltar dá INTERNAL)
-            .addOnFailureListener { e ->
-                val codigo = (e as? MlKitException)?.errorCode
-                when (codigo) {
-                    MlKitException.CANCELLED, MlKitException.CODE_SCANNER_CANCELLED, MlKitException.INTERNAL,
-                    MlKitException.CODE_SCANNER_TASK_IN_PROGRESS -> {}   // o último: tocou duas vezes no botão
-                    MlKitException.CODE_SCANNER_CAMERA_PERMISSION_NOT_GRANTED -> viewModel.erroLeitura(semAutorizacao = true)
-                    else -> viewModel.erroLeitura()
-                }
-            }
-    }
-
     if (uiState.candidatos.isNotEmpty()) {
         EscolherResultadoFoto(uiState.candidatos, viewModel::escolherFoto, viewModel::corrigirPesquisaFoto)
     } else if (!uiState.aConsultar) {
@@ -174,8 +146,9 @@ fun MedicamentoFormView(
     MedicamentoFormContent(
         modifier = modifier,
         uiState = uiState,
-        onLerCaixa = { lerCaixa() },
-        onFotografar = fotografar,
+        onLerCaixa = { camara(AcaoCamara.LER_CODIGO) },
+        onFotografar = { camara(AcaoCamara.FOTO_TEXTO) },
+        onFotoCodigo = { camara(AcaoCamara.FOTO_CODIGO) },
         onPesquisarNumero = viewModel::pesquisarNumero,
         onTirarCodigo = { viewModel.esquecerCodigo() },
         onEscolherDaLista = { navController.navigate(Screen.Medicamentos.route) },
@@ -205,6 +178,7 @@ fun MedicamentoFormContent(
     uiState : MedicamentoFormViewState = MedicamentoFormViewState(),
     onLerCaixa: () -> Unit = {},
     onFotografar: () -> Unit = {},
+    onFotoCodigo: (() -> Unit)? = null,
     onPesquisarNumero: (String) -> Unit = {},
     onTirarCodigo: () -> Unit = {},
     onEscolherDaLista: () -> Unit = {},
@@ -237,6 +211,14 @@ fun MedicamentoFormContent(
     ) {
         LerCaixa(uiState = uiState, onLer = onLerCaixa, onTirar = onTirarCodigo, onVerFicha = onVerFicha,
             onPesquisarNumero = onPesquisarNumero, onFotografar = onFotografar)
+        if (onFotoCodigo != null && !uiState.aConsultar && uiState.ficha == null) {
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp),
+                onClick = onFotoCodigo
+            ) {
+                Text("Fotografar o código", style = MaterialTheme.typography.titleLarge, color = UlsGreenDark)
+            }
+        }
         if (uiState.codigo == null && uiState.ficha == null) {
             MyLinkRow(
                 modifier = Modifier.padding(top = 14.dp),
@@ -254,7 +236,11 @@ fun MedicamentoFormContent(
             erro = uiState.error == ERRO_SEM_NOME,
             onValor = onNome
         )
-        if (uiState.substanciaPorVerificar) {
+        if (uiState.substancias.isNotEmpty() && uiState.ficha == null) {
+            val rotulo = if (uiState.substancias.size == 1) "Substância ativa" else "Substâncias ativas"
+            Text("$rotulo: ${uiState.substancias.joinToString(" + ")}",
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+        } else if (uiState.substanciaPorVerificar) {
             Text(AVISO_SUBSTANCIA_POR_VERIFICAR,
                 style = MaterialTheme.typography.bodyLarge,
                 color = UlsTextSecondary,

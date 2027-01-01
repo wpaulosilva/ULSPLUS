@@ -30,8 +30,7 @@ import javax.inject.Inject
 
 const val NOVA_MEDICACAO = "nova"
 const val AVISO_CODIGO_INVALIDO = "Não reconhecemos o código. Tente ler o quadrado ou o código de barras da caixa ou escreva o nome."
-const val AVISO_SEM_LEITOR = "Não foi possível abrir o leitor. Veja se tem internet e tente outra vez, ou escreva o nome do medicamento."
-const val AVISO_SEM_AUTORIZACAO = "O telemóvel não deixa o leitor usar a câmara. Pode escrever o nome do medicamento."
+const val AVISO_SEM_LEITOR = "Não foi possível abrir a câmara. Pode escrever o número de registo ou o nome do medicamento."
 
 data class MedicamentoFormViewState(
     val id : String? = null,
@@ -175,8 +174,8 @@ class MedicamentoFormViewModel @Inject constructor(
         consultarCaixa(caixa)
     }
 
-    fun erroLeitura(semAutorizacao : Boolean = false){
-        _uiState.value = _uiState.value.copy(avisoLeitura = if (semAutorizacao) AVISO_SEM_AUTORIZACAO else AVISO_SEM_LEITOR)
+    fun erroLeitura(){
+        _uiState.value = _uiState.value.copy(avisoLeitura = AVISO_SEM_LEITOR)
     }
 
     fun pesquisarNumero(valor: String) {
@@ -184,11 +183,17 @@ class MedicamentoFormViewModel @Inject constructor(
         consultarCaixa(CodigoCaixa(nacional = numero))
     }
 
-    fun lerFoto(context: Context, foto: File) {
+    fun lerFoto(context: Context, foto: File, lerCodigo: Boolean) {
         pesquisa?.cancel()
         _uiState.value = _uiState.value.copy(aConsultar = true, avisoLeitura = null, candidatos = emptyList())
         pesquisa = viewModelScope.launch {
             val leitura = try {
+                if (lerCodigo) {
+                    val codigo = reconhecerCodigo(context, foto)
+                    _uiState.value = _uiState.value.copy(aConsultar = false)
+                    codigoLido(codigo)
+                    return@launch
+                }
                 reconhecerCaixa(context, foto)
             } catch (e: CancellationException) {
                 throw e
@@ -198,9 +203,12 @@ class MedicamentoFormViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 aConsultar = false,
                 textoFoto = leitura?.takeIf { it.numero.isNotEmpty() || it.nome.isNotEmpty() },
-                avisoLeitura = if (leitura == null || leitura.numero.isEmpty() && leitura.nome.isEmpty())
-                    "Não foi possível ler o texto. Fotografe a frente da caixa com boa luz ou escreva o nome."
-                else null
+                avisoLeitura = when {
+                    lerCodigo -> AVISO_CODIGO_INVALIDO
+                    leitura == null || leitura.numero.isEmpty() && leitura.nome.isEmpty() ->
+                        "Não foi possível ler o texto. Fotografe a frente da caixa com boa luz ou escreva o nome."
+                    else -> null
+                }
             )
         }
     }
