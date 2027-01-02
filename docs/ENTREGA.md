@@ -24,6 +24,7 @@ Tudo em emulador e com dados inventados. Nenhum telemóvel real foi testado nest
 | No emulador Android 17 | 02/01/2027 | 232 de 232 |
 | Regras do Firestore, com duas contas | 02/01/2027 | 20 de 20 |
 | Aviso ao cuidador, com envio simulado | 02/01/2027 | 6 de 6 |
+| Leitura do Infomed, com página inventada | 02/01/2027 | 4 de 4 |
 | Importadores de medicamentos | 02/01/2027 | 23 de 23 |
 | Tempos de abertura e da lista | 02/01/2027 | Dentro dos limites no emulador, ver [Desempenho](DESEMPENHO.md) |
 
@@ -36,7 +37,7 @@ O [guião de teste](TESTAR.md) explica como repetir.
 | Versão | 1.0 (código 1) |
 | Identificador | `upca.example.healthsolutions.ulsplus` |
 | Android | mínimo 7.0 (API 24), alvo API 37 |
-| Variantes | `debug`, `demo` e `medicao` para testes, `release` para publicar (ainda sem assinatura) |
+| Variantes | `debug`, `demo` e `medicao` para testes, `release` para publicar (reduzida e ofuscada, ainda sem assinatura) |
 
 | Ferramenta ou biblioteca | Versão |
 | --- | --- |
@@ -49,7 +50,7 @@ O [guião de teste](TESTAR.md) explica como repetir.
 | ML Kit: códigos de barras / texto | 17.3.0 / 16.0.1 |
 | OkHttp BOM / Coil | 5.5.0 / 3.6.3 |
 | Functions: Node.js | 22 |
-| cheerio / firebase-admin / firebase-functions | 1.1.2 / 13.10.0 / 6.6.0 |
+| cheerio / firebase-admin / firebase-functions | 1.2.0 / 14.7.0 / 7.4.1 |
 
 As versões certas são sempre as de `src/gradle/libs.versions.toml`, `src/app/build.gradle.kts` e `functions/package-lock.json`.
 
@@ -103,7 +104,7 @@ As versões certas são sempre as de `src/gradle/libs.versions.toml`, `src/app/b
 
 ### Chaves
 
-O `google-services.json`, a chave de assinatura e as palavras-passe não estão no Git. Passam-se por um meio seguro, nunca por email ou chat. A chave de assinatura deve ser criada pela ULSBE, que a guarda com cópia: sem ela pode não ser possível publicar atualizações.
+O `google-services.json`, a chave de assinatura e as palavras-passe não estão no Git. Passam-se por um meio seguro, nunca por email ou chat. A chave de assinatura deve ser criada pela ULSBE, que a guarda com cópia: sem ela pode não ser possível publicar atualizações. Guardar também o `mapping.txt` de cada versão publicada ([Segurança](SEGURANCA.md)).
 
 ### Loja
 

@@ -37,9 +37,23 @@ Se houver tomas por enviar, a cópia local fica no telemóvel, na área privada 
 | Ativar o App Check com Play Integrity e exigi-lo no Firestore, na autenticação e nas funções | Responsável pelo Firebase, depois a app |
 | Limitar a chave da API ao identificador e à assinatura da app | Responsável pelo Firebase |
 | Decidir se a palavra-passe passa de 6 para 8 caracteres no registo | Equipa |
-| Atualizar as dependências das funções: `npm audit` indica 18 avisos. Os 8 graves vêm do `cheerio`, que só lê páginas do Infomed | Quem mantém a função |
-| Reduzir e ofuscar o código da versão final (`optimization` está desligado) | Antes de publicar |
+| Atualizar o `cheerio` quando sair uma versão corrigida e repetir `npm audit` (ver abaixo) | Quem mantém a função |
+| Percorrer a versão final, já assinada, num telemóvel real | Antes de publicar |
 | Repetir num telemóvel real: sair, apagar a conta e apagar sem rede | Equipa |
+
+## Versão final reduzida
+
+A variante `release` tira o código que a app não usa e troca os nomes das classes. O APK passou de 81,8 para 68,4 MB. Os modelos do Firestore ficam de fora, em `src/app/regras-release.pro`, porque são lidos pelo nome dos campos: um modelo novo tem de ficar na pasta `models`.
+
+A `medicao` é reduzida da mesma forma e usa os emuladores. Serve para experimentar antes de publicar. Foi percorrida no emulador Android 17: criar conta, medicação, catálogo, lembrete, histórico, lista em PDF, cuidadores, perguntas, notícias e apagar a conta. A câmara abriu e o leitor arrancou, mas falta ler uma caixa real nesta versão.
+
+Em cada publicação, guardar `src/app/build/outputs/mapping/release/mapping.txt`. Sem ele não se percebem os erros que vierem dos telemóveis.
+
+## Dependências das funções
+
+Em 02/01/2027 passaram para `firebase-admin` 14.7, `firebase-functions` 7.4 e `cheerio` 1.2. O `npm audit` desceu de 17 para 9 avisos (8 graves e 1 moderado), todos do `cheerio` e das bibliotecas que ele traz. Ainda não há versão corrigida.
+
+São avisos de páginas feitas de propósito para gastar tempo ou memória. A função só lê a página do Infomed, por HTTPS, sem seguir para outros sites, com limite de tempo e no máximo duas cópias a correr. Não usar `npm audit fix --force`: instala um `cheerio` muito antigo.
 
 ## Repetir os testes
 
@@ -47,6 +61,12 @@ Regras, com duas contas:
 
 ```powershell
 npx firebase-tools emulators:exec --project demo-ulsplus --config firebase/demo.json --only firestore "node firebase/regras.test.cjs"
+```
+
+Leitura do Infomed, com uma página inventada e sem contactar o site:
+
+```powershell
+node --test functions/infomed.test.js
 ```
 
 No Android, com a app instalada: `CopiaLocalTest`, `LimpezaECancelarTest` e `PreferenciasUtenteTest`.

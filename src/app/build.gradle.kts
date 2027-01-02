@@ -46,8 +46,12 @@ android {
             matchingFallbacks += "debug"
         }
         release {
+            // ROADMAP M10.2: código reduzido e ofuscado, sem o que a app não usa
             optimization {
-                enable = false
+                enable = true
+                keepRules {
+                    files.add(file("regras-release.pro"))
+                }
             }
         }
         // ROADMAP M10.1: compilada como a release, mas com os emuladores da demo. Só para medir tempos (docs/DESEMPENHO.md)
