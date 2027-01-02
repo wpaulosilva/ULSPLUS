@@ -24,6 +24,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "FUNCOES_LOCAIS", "false")
+        buildConfigField("boolean", "MEDIR_TEMPOS", "false")
         // ROADMAP M8.2: aviso ao cuidador. Fica desligado até haver WhatsApp Business (ligar só para testes locais)
         buildConfigField("boolean", "AVISOS_CUIDADOR",
             (providers.gradleProperty("ulsAvisosCuidador").getOrElse("false") == "true").toString())
@@ -37,6 +38,7 @@ android {
                 }
             val local = providers.gradleProperty("ulsFuncoesLocais").orElse(localProperties).getOrElse("false") == "true"
             buildConfigField("boolean", "FUNCOES_LOCAIS", local.toString())
+            buildConfigField("boolean", "MEDIR_TEMPOS", "true")
         }
         create("demo") {
             initWith(getByName("debug"))
@@ -48,10 +50,24 @@ android {
                 enable = false
             }
         }
+        // ROADMAP M10.1: compilada como a release, mas com os emuladores da demo. Só para medir tempos (docs/DESEMPENHO.md)
+        create("medicao") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".demo"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "MEDIR_TEMPOS", "true")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+    sourceSets {
+        getByName("medicao") {
+            manifest.srcFile("src/demo/AndroidManifest.xml")
+            res.directories.add("src/demo/res")
+        }
     }
     buildFeatures {
         compose = true

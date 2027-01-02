@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import upca.example.healthsolutions.ulsplus.ui.components.MedirTempo
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -108,6 +109,9 @@ fun MedicacaoView(
         viewModel.atualizarPermissao()
     }
 
+    // ROADMAP M10.1: até 2 segundos (RNF03)
+    MedirTempo("lista de medicacao", pronto = uiState.medicacoes.isNotEmpty())
+
     MedicacaoContent(
         modifier = modifier,
         uiState = uiState,
@@ -135,8 +139,7 @@ fun MedicacaoView(
             if (Build.VERSION.SDK_INT >= 33 && !jaPediu) {
                 pedirPermissao.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                context.startActivity(Lembretes.definicoesDeNotificacoes(context))
             }
         }
     )

@@ -97,4 +97,14 @@ class NotificacaoAdiarTest {
             .notification.extras.getCharSequence("android.text").toString()
         assertTrue(texto, texto.contains("último aviso"))
     }
+
+    // RNF07: no Android 7 não há definições de notificações por app; abre os detalhes da app
+    @Test
+    fun definicoes_noAndroid7AbreOsDetalhesDaApp() {
+        assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Lembretes.definicoesDeNotificacoes(context, 24).action)
+        assertEquals(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+            Lembretes.definicoesDeNotificacoes(context, 26).action)
+        assertNotNull(Lembretes.definicoesDeNotificacoes(context, 24).resolveActivity(context.packageManager))
+    }
 }

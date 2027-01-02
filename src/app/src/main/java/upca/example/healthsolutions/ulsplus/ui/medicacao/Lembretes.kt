@@ -2,14 +2,16 @@ package upca.example.healthsolutions.ulsplus.ui.medicacao
 
 import android.Manifest
 import android.app.AlarmManager
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -118,6 +120,11 @@ class Lembretes @Inject constructor(
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it); it.cancel() }
         }
 
+        // RNF07: as definições de notificações da app só existem do Android 8 em diante
+        fun definicoesDeNotificacoes(context: Context, sdk : Int = Build.VERSION.SDK_INT) : Intent =
+            if (sdk >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+
         // a toma foi confirmada na app: fecha a notificação dessa hora
         fun fecharNotificacao(context: Context, toma : Toma) {
             val codigo = codigo(toma.idMedicacao ?: return)
@@ -169,11 +176,12 @@ class Lembretes @Inject constructor(
 
         fun mostrarNotificacao(context: Context, intent : Intent) {
             if (!podeNotificar(context)) return
-            val nm = context.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(
-                NotificationChannel(CANAL, "Lembretes da medicação", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Avisa à hora de tomar os medicamentos"
-                }
+            // RNF07: a versão «Compat» não faz nada no Android 7, que ainda não tem canais (o outro caminho fechava a app)
+            NotificationManagerCompat.from(context).createNotificationChannel(
+                NotificationChannelCompat.Builder(CANAL, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName("Lembretes da medicação")
+                    .setDescription("Avisa à hora de tomar os medicamentos")
+                    .build()
             )
             val id = intent.getStringExtra(EXTRA_ID) ?: return
             val nome = intent.getStringExtra(EXTRA_NOME) ?: "o seu medicamento"
@@ -196,6 +204,8 @@ class Lembretes @Inject constructor(
                 .setContentTitle("Hora da medicação · $h")
                 .setContentText(textoLembrete(nome, dose, adiamentos))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                // no Android 7 o som vem da notificação; do 8 em diante, do canal
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(abrir)
                 .setAutoCancel(true)

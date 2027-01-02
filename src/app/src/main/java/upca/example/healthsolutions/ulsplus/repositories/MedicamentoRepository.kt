@@ -168,7 +168,12 @@ class MedicamentoRepository @Inject constructor(
                     if (result.isEmpty && result.metadata.isFromCache) {
                         emit(ResultWrapper.Error("Sem ligação à internet"))
                     } else {
-                        emit(ResultWrapper.Success(result.documents.mapNotNull { it.toMedicamento() }))
+                        val medicamentos = ArrayList<Medicamento>()
+                        for (doc in result.documents) {
+                            val medicamento = doc.toMedicamento()
+                            medicamento?.let { medicamentos.add(it) }
+                        }
+                        emit(ResultWrapper.Success(medicamentos.toList()))
                     }
                 }
         } catch (e: Exception) {

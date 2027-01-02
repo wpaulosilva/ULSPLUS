@@ -4,6 +4,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import upca.example.healthsolutions.ulsplus.models.EstadoToma
@@ -124,6 +125,20 @@ class TomaRepository @Inject constructor(
                 batch.set(doc, Toma(id = doc.id, idMedicacao = medicacaoId, dataHora = Timestamp(Date(millis))))
             }
             batch.commit()
+            emit(ResultWrapper.Success(Unit))
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M10.1: as tomas de todos os medicamentos (id -> datas), um de cada vez,
+    // para o ecrã que a pessoa abrir não ficar à espera destes pedidos
+    fun agendarTomasDeTodas(userId: String, datas: Map<String, List<Date>>): Flow<ResultWrapper<Unit>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            for ((medicacaoId, lista) in datas) {
+                agendarTomas(userId, medicacaoId, lista).collect()
+            }
             emit(ResultWrapper.Success(Unit))
         } catch (e: Exception) {
             emit(ResultWrapper.Error(e.localizedMessage ?: ""))

@@ -3,6 +3,7 @@ package upca.example.healthsolutions.ulsplus.ui.inicio
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.Hyphens
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,6 +111,9 @@ fun InicioView (
     LaunchedEffect(Unit) {
         viewModel.fetchProximaToma()
     }
+
+    // ROADMAP M10.1: diz ao Android quando o Início está pronto, para medir a abertura (RNF03)
+    ReportDrawnWhen { uiState.pronto }
 
     InicioContent(
         modifier = modifier,

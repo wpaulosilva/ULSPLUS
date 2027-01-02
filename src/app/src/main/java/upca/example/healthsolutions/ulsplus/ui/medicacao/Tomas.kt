@@ -99,6 +99,10 @@ fun proximaToma(m : Medicacao, agora : Calendar) : Calendar? = proximasTomas(m, 
 fun datasDasTomas(m : Medicacao, agora : Calendar = Calendar.getInstance()) : List<Date> =
     proximasTomas(m, agora).map { it.time }
 
+// id da medicação -> datas das tomas, para as criar todas
+fun datasDeTodas(medicacoes : List<Medicacao>) : Map<String, List<Date>> =
+    medicacoes.filter { it.id != null }.associate { it.id!! to datasDasTomas(it) }
+
 fun textoProximaToma(m : Medicacao, agora : Calendar) : String {
     if (m.suspensa) return "Em pausa · sem lembretes"
     if (tratamentoTerminou(m, agora)) return "Tratamento terminado"

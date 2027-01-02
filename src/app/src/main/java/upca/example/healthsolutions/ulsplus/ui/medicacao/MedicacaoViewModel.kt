@@ -3,10 +3,12 @@ package upca.example.healthsolutions.ulsplus.ui.medicacao
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
@@ -55,12 +57,6 @@ class MedicacaoViewModel @Inject constructor(
             return
         }
         aCarregar = true
-        val desde = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -DIAS_HISTORICO) }.time
-        tomaRepository.fetchTomasDesde(uid, desde).onEach { resultWrapper ->
-            if (resultWrapper is ResultWrapper.Success) {
-                _uiState.value = _uiState.value.copy(ultimas = ultimasTomadas(resultWrapper.data ?: emptyList()))
-            }
-        }.launchIn(viewModelScope)
         medicacaoRepository.fetchMedicacoes(uid).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Error -> {
@@ -78,12 +74,17 @@ class MedicacaoViewModel @Inject constructor(
                     // uma vez por visita: põe em dia as tomas dos próximos 7 dias e os alarmes
                     if (!tomasEmDia) {
                         tomasEmDia = true
-                        lembretes.agendarTodas(medicacoes)
-                        medicacoes.forEach { m ->
-                            m.id?.let { tomaRepository.agendarTomas(uid, it, datasDasTomas(m)).launchIn(viewModelScope) }
-                        }
+                        agendarLembretes(medicacoes)
+                        tomaRepository.agendarTomasDeTodas(uid, datasDeTodas(medicacoes)).launchIn(viewModelScope)
                     }
                 }
+            }
+        }.launchIn(viewModelScope)
+        // ROADMAP M10.1: o histórico vem depois, porque a lista não precisa dele para aparecer
+        val desde = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -DIAS_HISTORICO) }.time
+        tomaRepository.fetchTomasDesde(uid, desde).onEach { resultWrapper ->
+            if (resultWrapper is ResultWrapper.Success) {
+                _uiState.value = _uiState.value.copy(ultimas = ultimasTomadas(resultWrapper.data ?: emptyList()))
             }
         }.launchIn(viewModelScope)
     }
@@ -108,6 +109,13 @@ class MedicacaoViewModel @Inject constructor(
         val agora = lembretes.horaExata()
         _uiState.value = _uiState.value.copy(podeNotificar = lembretes.podeNotificar(), horaExata = agora)
         // acabou de dar autorização: volta a marcar os alarmes à hora certa
-        if (!antes && agora) lembretes.agendarTodas(_uiState.value.medicacoes)
+        if (!antes && agora) agendarLembretes(_uiState.value.medicacoes)
+    }
+
+    // ROADMAP M10.1: fora da thread do ecrã, porque marcar muitos alarmes atrasava a lista
+    private fun agendarLembretes(medicacoes : List<Medicacao>){
+        viewModelScope.launch(Dispatchers.IO) {
+            lembretes.agendarTodas(medicacoes)
+        }
     }
 }

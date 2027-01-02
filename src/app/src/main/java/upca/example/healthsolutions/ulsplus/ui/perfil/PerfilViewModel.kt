@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import upca.example.healthsolutions.ulsplus.repositories.MedicacaoRepository
+import upca.example.healthsolutions.ulsplus.repositories.CopiaLocalRepository
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
 import upca.example.healthsolutions.ulsplus.repositories.ResultWrapper
@@ -53,7 +54,8 @@ class PerfilViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
     private val lembretes: Lembretes,
     private val medicacaoRepository: MedicacaoRepository,
-    private val limpezaLocal: LimpezaLocal
+    private val limpezaLocal: LimpezaLocal,
+    private val copiaLocalRepository: CopiaLocalRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PerfilViewState())
@@ -157,7 +159,18 @@ class PerfilViewModel @Inject constructor(
                 is ResultWrapper.Success -> {
                     resultWrapper.data?.forEach { lembretes.cancelar(it) }
                     limpezaLocal.limpar()
-                    if (uid != null) limpezaLocal.aoApagarConta(uid)
+                    if (uid != null) apagarCopiaDaConta(uid)
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    // ROADMAP M10.2: a conta já não existe; falta a cópia dos dados neste telemóvel
+    private fun apagarCopiaDaConta(uid : String){
+        copiaLocalRepository.apagarDaConta(uid).onEach { resultWrapper ->
+            when(resultWrapper){
+                is ResultWrapper.Loading -> {}
+                is ResultWrapper.Error, is ResultWrapper.Success -> {
                     _uiState.value = _uiState.value.copy(aApagar = false, confirmarApagar = false,
                         palavraPasse = "", saiu = true)
                 }
@@ -177,10 +190,22 @@ class PerfilViewModel @Inject constructor(
                 lista?.data?.forEach { m -> m.id?.let { lembretes.cancelar(it) } }
             }
             limpezaLocal.limpar()
-            // ROADMAP M10.2: a cópia local dos dados também sai do telemóvel
-            if (uid != null) limpezaLocal.aoSair(uid)
-            loginRepository.logout()
-            _uiState.value = _uiState.value.copy(confirmarSair = false, saiu = true)
+            if (uid != null) apagarCopiaESair(uid) else terminarSessao()
         }
+    }
+
+    // ROADMAP M10.2: a cópia local dos dados também sai do telemóvel; se falhar, a pessoa sai na mesma
+    private fun apagarCopiaESair(uid : String){
+        copiaLocalRepository.apagarAoSair(uid).onEach { resultWrapper ->
+            when(resultWrapper){
+                is ResultWrapper.Loading -> {}
+                is ResultWrapper.Error, is ResultWrapper.Success -> terminarSessao()
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun terminarSessao(){
+        loginRepository.logout()
+        _uiState.value = _uiState.value.copy(confirmarSair = false, saiu = true)
     }
 }

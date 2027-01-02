@@ -100,11 +100,13 @@ class MainActivity : ComponentActivity() {
             var backgroundColor by remember { mutableStateOf(UlsWelcomeTop) }
             var topBarActions by remember {mutableStateOf<@Composable () -> Unit>({})}
 
+            // ROADMAP M10.1: com sessão, abre logo no Início (passar pelas boas-vindas atrasava a abertura)
+            val primeiroEcra = remember {
+                if (loginRepository.uidAtual() != null) Screen.Inicio.route else Screen.Welcome.route
+            }
+
             LaunchedEffect(Unit) {
                 if (loginRepository.uidAtual() != null) {
-                    navController.navigate(Screen.Inicio.route) {
-                        popUpTo(Screen.Welcome.route) { inclusive = true }
-                    }
                     // ROADMAP M6.1: veio da notificação do lembrete -> histórico das tomas (Voltar leva ao Início)
                     if (intent?.getStringExtra(Lembretes.EXTRA_ABRIR) == Lembretes.ABRIR_HISTORICO) {
                         intent.removeExtra(Lembretes.EXTRA_ABRIR)
@@ -147,7 +149,7 @@ class MainActivity : ComponentActivity() {
                     // (botões e linhas de texto de ponta a ponta eram difíceis de seguir)
                     Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.TopCenter) {
                     NavHost(navController = navController,
-                        startDestination = Screen.Welcome.route,
+                        startDestination = primeiroEcra,
                         modifier = Modifier.widthIn(max = LARGURA_MAXIMA).fillMaxHeight()) {
                         composable(route = Screen.Welcome.route) {
                             showTopBar = false

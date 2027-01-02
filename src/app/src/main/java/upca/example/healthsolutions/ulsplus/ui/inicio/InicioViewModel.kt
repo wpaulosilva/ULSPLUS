@@ -3,6 +3,7 @@ package upca.example.healthsolutions.ulsplus.ui.inicio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Lembretes
-import upca.example.healthsolutions.ulsplus.ui.medicacao.datasDasTomas
+import upca.example.healthsolutions.ulsplus.ui.medicacao.datasDeTodas
 import upca.example.healthsolutions.ulsplus.currentGreeting
 import upca.example.healthsolutions.ulsplus.saudacaoComNome
 import upca.example.healthsolutions.ulsplus.ui.medicacao.proximaPorConfirmar
@@ -32,7 +33,9 @@ data class InicioViewState(
     val medicacao: Medicacao? = null,
     val medicamento: Medicamento? = null,
     val isLoading : Boolean = false,
-    val error : String? = null
+    val error : String? = null,
+    // ROADMAP M10.1: a próxima toma já foi lida (ou falhou)
+    val pronto : Boolean = false
 )
 
 @HiltViewModel
@@ -71,6 +74,7 @@ class InicioViewModel @Inject constructor(
                 is ResultWrapper.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        pronto = true,
                         error = resultWrapper.message
                     )
                 }
@@ -83,6 +87,7 @@ class InicioViewModel @Inject constructor(
                     tomas = resultWrapper.data ?: emptyList()
                     _uiState.value = _uiState.value.copy(isLoading = false, error = null)
                     escolherProximaToma(uid)
+                    _uiState.value = _uiState.value.copy(pronto = true)
                 }
             }
         }.launchIn(viewModelScope)
@@ -95,10 +100,12 @@ class InicioViewModel @Inject constructor(
         tomasEmDia = true
         viewModelScope.launch {
             val resultado = medicacaoRepository.fetchMedicacoes(uid).first { it !is ResultWrapper.Loading }
-            resultado.data?.let { lembretes.agendarTodas(it) }
-            resultado.data?.forEach { m ->
-                m.id?.let { tomaRepository.agendarTomas(uid, it, datasDasTomas(m)).launchIn(viewModelScope) }
+            val medicacoes = resultado.data ?: return@launch
+            // ROADMAP M10.1: fora da thread do ecrã, porque marcar muitos alarmes atrasava o Início
+            viewModelScope.launch(Dispatchers.IO) {
+                lembretes.agendarTodas(medicacoes)
             }
+            tomaRepository.agendarTomasDeTodas(uid, datasDeTodas(medicacoes)).launchIn(viewModelScope)
         }
     }
 
