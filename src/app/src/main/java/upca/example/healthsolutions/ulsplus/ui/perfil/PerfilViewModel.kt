@@ -23,6 +23,18 @@ val PRAZOS_CONFIRMACAO = listOf(30L to "30 minutos", 60L to "1 hora", 120L to "2
 fun textoPrazo(minutos : Long) : String =
     PRAZOS_CONFIRMACAO.firstOrNull { it.first == minutos }?.second ?: "$minutos minutos"
 
+const val TEXTO_APAGAR_CONTA = "Apaga a conta e tudo o que guardou: medicamentos, tomas, perguntas, " +
+    "cuidadores e listas. Não é possível desfazer."
+const val TEXTO_SAIR = "Para voltar a entrar vai precisar do seu email e da palavra-passe."
+
+// ROADMAP M1.4: texto do «Ouvir»
+fun textoOuvirPerfil(prazo : Long, pontualidade : String) : String =
+    "Tem até ${textoPrazo(prazo)} para confirmar cada toma. " +
+        "Depois deste tempo, uma toma sem «Tomei» fica «não confirmada» no histórico. " +
+        "Os lembretes estão a tocar a horas? ${pontualidade.replace(" · ", ", ")} " +
+        "Sair da conta. $TEXTO_SAIR " +
+        "Apagar a minha conta. $TEXTO_APAGAR_CONTA"
+
 fun validarNome(nome : String) : String? = when {
     nome.isBlank() -> "Escreva o seu nome."
     nome.trim().length > 60 -> "O nome é demasiado comprido."

@@ -48,6 +48,8 @@ import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.models.Parceiro
 import upca.example.healthsolutions.ulsplus.models.PontosDoUtente
 import upca.example.healthsolutions.ulsplus.models.Troca
+import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirButton
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsCardBorder
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
@@ -74,9 +76,13 @@ fun PontosView(
         viewModel.fetchParceiros()
     }
 
+    // ROADMAP M1.4: «Ouvir»
+    val speaker = rememberSpeaker()
+
     PontosContent(
         modifier = modifier,
         uiState = uiState,
+        onOuvir = { speaker.speak(textoOuvirPontos(uiState.pontos.saldo, uiState.pontos.acumulados)) },
         onTrocar = { viewModel.pedirTroca(it) },
         onConfirmarTroca = { viewModel.confirmarTroca() },
         onCancelarTroca = { viewModel.pedirTroca(null) },
@@ -89,6 +95,7 @@ fun PontosView(
 fun PontosContent(
     modifier : Modifier = Modifier,
     uiState : PontosViewState = PontosViewState(),
+    onOuvir : () -> Unit = {},
     onTrocar : (Parceiro) -> Unit = {},
     onConfirmarTroca : () -> Unit = {},
     onCancelarTroca : () -> Unit = {},
@@ -105,6 +112,7 @@ fun PontosContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         CartaoSaldo(pontos = pontos)
+        OuvirButton(onClick = onOuvir)
         uiState.error?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = UlsTextSecondary) }
 
         uiState.trocaFeita?.let { TrocaFeita(troca = it, parceiros = uiState.parceiros, onFechar = onFecharAviso) }
@@ -153,12 +161,12 @@ fun PontosContent(
                     )
                 }
             }
-            Text("Cada atividade só dá pontos uma vez. Tomar a medicação não dá pontos.",
+            Text(TEXTO_REGRAS_PONTOS,
                 style = MaterialTheme.typography.bodyMedium, color = UlsTextSecondary)
         }
 
         Titulo("Trocar pontos")
-        Text("Descontos de parceiros escolhidos pela ULS.",
+        Text(TEXTO_PARCEIROS,
             style = MaterialTheme.typography.bodyLarge, color = UlsTextSecondary)
         when {
             uiState.parceiros.isNotEmpty() -> uiState.parceiros.forEach { parceiro ->

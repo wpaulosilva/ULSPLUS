@@ -77,6 +77,15 @@ fun textoPrivacidadeCuidadores(avisos : Boolean) : String =
         if (avisos) "Se não confirmar uma toma a tempo, o cuidador recebe o seu nome e a hora, sem o nome do medicamento."
         else "A ULS+ não envia mensagens aos seus cuidadores."
 
+const val TEXTO_CUIDADORES = "Guarde aqui as pessoas que o ajudam com a saúde, para lhes ligar depressa."
+
+// ROADMAP M1.4: texto do «Ouvir» (sem números de telefone)
+fun textoOuvirCuidadores(cuidadores : List<Cuidador>, avisos : Boolean) : String {
+    val lista = if (cuidadores.isEmpty()) "Ainda não adicionou nenhum cuidador."
+        else "Os seus cuidadores: " + cuidadores.joinToString(", ") { it.nome } + "."
+    return "$TEXTO_CUIDADORES $lista ${textoPrivacidadeCuidadores(avisos)}"
+}
+
 data class CuidadoresViewState(
     val cuidadores : List<Cuidador> = emptyList(),
     val aAdicionar : Boolean = false,

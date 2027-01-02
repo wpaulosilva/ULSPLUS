@@ -64,3 +64,16 @@ fun novoIdDeTroca() : String = UUID.randomUUID().toString().replace("-", "").tak
 fun codigoDaTroca(id : String) : String = id.filter { it.isLetterOrDigit() }.take(8).uppercase()
 
 fun textoPontos(pontos : Long) : String = if (pontos == 1L) "1 ponto" else "$pontos pontos"
+
+const val TEXTO_REGRAS_PONTOS = "Cada atividade só dá pontos uma vez. Tomar a medicação não dá pontos."
+const val TEXTO_PARCEIROS = "Descontos de parceiros escolhidos pela ULS."
+
+// ROADMAP M1.4: texto do «Ouvir»: saldo, nível e como se ganham e trocam pontos
+fun textoOuvirPontos(saldo : Long, acumulados : Long) : String {
+    val nivel = nivelDe(acumulados)
+    val atividades = PONTOS_ATIVIDADES.map { (id, valor) -> "${NOMES_ATIVIDADES[id]}: ${textoPontos(valor)}." }
+    return "Tem ${textoPontos(saldo)}. Nível ${nivel.numero}: ${nivel.nome}. ${textoProximoNivel(acumulados)} " +
+        "Como ganhar pontos. Cada resposta certa num quiz: ${textoPontos(PONTOS_POR_PERGUNTA)}. " +
+        atividades.joinToString(" ") + " $TEXTO_REGRAS_PONTOS " +
+        "Trocar pontos. $TEXTO_PARCEIROS Uma troca não se pode desfazer."
+}

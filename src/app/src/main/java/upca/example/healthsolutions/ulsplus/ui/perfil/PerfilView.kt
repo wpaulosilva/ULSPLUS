@@ -59,6 +59,8 @@ import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.Screen
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
+import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirButton
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsCardBorder
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
@@ -96,11 +98,16 @@ fun PerfilView(
     val pontosState by pontosViewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { pontosViewModel.fetchPontos() }
 
+    // ROADMAP M1.4: «Ouvir»
+    val speaker = rememberSpeaker()
+
     PerfilContent(
         modifier = modifier,
         uiState = uiState,
         pontualidade = pontualidade,
         pontos = pontosState.pontos,
+        onOuvir = { speaker.speak(textoOuvirPerfil(uiState.prazoConfirmacao, textoPontualidade(pontualidade))) },
+        onOuvirApagar = { speaker.speak("Apagar a sua conta? $TEXTO_APAGAR_CONTA") },
         onPontos = { navController.navigate(Screen.Pontos.route) },
         onContactos = { navController.navigate(Screen.Contactos.route) },
         onCuidadores = { navController.navigate(Screen.Cuidadores.route) },
@@ -123,6 +130,8 @@ fun PerfilContent(
     uiState : PerfilViewState = PerfilViewState(),
     pontualidade : ResumoPontualidade = ResumoPontualidade(),
     pontos : PontosDoUtente = PontosDoUtente(),
+    onOuvir: () -> Unit = {},
+    onOuvirApagar: () -> Unit = {},
     onPontos: () -> Unit = {},
     onContactos: () -> Unit = {},
     onCuidadores: () -> Unit = {},
@@ -203,6 +212,8 @@ fun PerfilContent(
                 }
             }
         }
+
+        OuvirButton(onClick = onOuvir)
 
         // ROADMAP M7.2 / M7.3
         MyLinkRow(
@@ -339,9 +350,8 @@ fun PerfilContent(
             title = { Text("Apagar a sua conta?", style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Apaga a conta e tudo o que guardou: medicamentos, tomas, perguntas, " +
-                            "cuidadores e listas. Não é possível desfazer.",
-                        style = MaterialTheme.typography.bodyLarge)
+                    Text(TEXTO_APAGAR_CONTA, style = MaterialTheme.typography.bodyLarge)
+                    OuvirButton(onClick = onOuvirApagar)
                     MyTextField(
                         label = "Palavra-passe",
                         value = uiState.palavraPasse,
@@ -382,7 +392,7 @@ fun PerfilContent(
         AlertDialog(
             onDismissRequest = onCancelarSair,
             title = { Text("Sair da conta?", style = MaterialTheme.typography.titleLarge) },
-            text = { Text("Para voltar a entrar vai precisar do seu email e da palavra-passe.",
+            text = { Text(TEXTO_SAIR,
                 style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
                 TextButton(onClick = onConfirmarSair) {

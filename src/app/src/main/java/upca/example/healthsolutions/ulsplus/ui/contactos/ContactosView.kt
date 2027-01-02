@@ -35,6 +35,8 @@ import upca.example.healthsolutions.ulsplus.R
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.components.abrirLink
 import upca.example.healthsolutions.ulsplus.ui.components.ligar
+import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirButton
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsCardBorder
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
@@ -46,10 +48,13 @@ fun ContactosView(
     modifier: Modifier = Modifier
 ){
     val context = LocalContext.current
+    // ROADMAP M1.4: «Ouvir»
+    val speaker = rememberSpeaker()
 
     ContactosContent(
         modifier = modifier,
         onLigar = { ligar(context, it.numero) },
+        onOuvir = { speaker.speak(textoOuvirContactos()) },
         onFonte = { abrirLink(context, FONTE_CONTACTOS_ULSBE) }
     )
 }
@@ -58,6 +63,7 @@ fun ContactosView(
 fun ContactosContent(
     modifier: Modifier = Modifier,
     onLigar: (Contacto) -> Unit = {},
+    onOuvir: () -> Unit = {},
     onFonte: () -> Unit = {}
 ){
     Column(
@@ -68,10 +74,11 @@ fun ContactosContent(
             .padding(top = 7.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ){
-        Text("Escolha para quem quer ligar. O telefone abre com o número já escrito.",
+        Text(TEXTO_CONTACTOS,
             style = MaterialTheme.typography.bodyLarge,
             color = UlsTextSecondary
         )
+        OuvirButton(onClick = onOuvir)
         contactos.forEach { contacto ->
             ContactoCard(
                 contacto = contacto,

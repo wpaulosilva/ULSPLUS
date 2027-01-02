@@ -54,7 +54,7 @@ class PerfilContactosViewTest {
             }
         }
         composeTestRule.onNodeWithText("Maria Teste").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sair da conta").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sair da conta").performScrollTo().assertIsDisplayed()
     }
 
     // ROADMAP M6.3: o perfil mostra se os lembretes tocam a horas

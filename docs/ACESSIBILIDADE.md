@@ -41,7 +41,7 @@ Nesta revisão passaram de 14 ou 16 para 18 sp o horário e a morada dos contact
 | --- | --- | --- |
 | Os nomes da barra de baixo têm 14 sp e só crescem até 125% | Cada separador tem ícone, e o TalkBack lê o nome | Rever o desenho da barra |
 | O botão «Ouvir» do topo de alguns ecrãs tem 16 sp | Tem ícone e nome | Passar a 18 sp se couber |
-| Há ecrãs com explicações sem «Ouvir» (lista abaixo) | TalkBack | Acrescentar o botão |
+| Há ecrãs sem «Ouvir» (lista abaixo) | TalkBack | Confirmar se algum precisa |
 | Os PDF da literacia são da ULSBE e não foram avaliados | Resumo por partes e «Ouvir» na app | A ULSBE avalia os PDF |
 | O TalkBack salta as imagens das notícias, sem as descrever | Texto com «Ouvir» | Ler a descrição que vier do site da ULSBE, quando existir |
 
@@ -50,17 +50,19 @@ Nesta revisão passaram de 14 ou 16 para 18 sp o horário e a morada dos contact
 | Com «Ouvir» | Sem «Ouvir» |
 | --- | --- |
 | Criar conta | Boas-vindas e Entrar |
-| Ajuda | Início |
-| Segurança, temas, quedas, cartões e lista da casa | Cuidadores, que explica a partilha de dados |
-| Consultas | Os meus pontos, que explica as regras |
-| Literacia e cada capítulo | Perfil, que explica como apagar a conta |
-| Cada notícia | Lista de notícias |
-| Medicação e aviso de repetição no formulário | Histórico e Perguntas |
-| Ficha do medicamento | Pesquisa de medicamentos |
-| Quiz | Aprender, jogo da memória e «Brevemente» |
-| | Contactos |
+| Ajuda e Contactos | Início |
+| Segurança, temas, quedas, cartões e lista da casa | Lista de notícias |
+| Consultas | Histórico e Perguntas |
+| Literacia e cada capítulo | Pesquisa de medicamentos |
+| Cada notícia | Aprender, jogo da memória e «Brevemente» |
+| Medicação e aviso de repetição no formulário | |
+| Ficha do medicamento | |
+| Quiz | |
+| Cuidadores, Os meus pontos e Perfil, com o aviso de apagar a conta | |
 
-O RNF02 pede áudio em todas as explicações e conteúdos importantes. Começar por Cuidadores, Os meus pontos, Perfil e Contactos.
+O RNF02 pede áudio em todas as explicações e conteúdos importantes. Os ecrãs sem «Ouvir» têm sobretudo botões, listas e campos. A equipa e a ULSBE confirmam se chega.
+
+O «Ouvir» precisa de uma voz em português instalada no telemóvel. Se faltar, a app avisa.
 
 ## Rascunho da declaração
 
@@ -92,6 +94,6 @@ A ULSBE passa este texto para o modelo oficial, com o gerador indicado em [acess
 | Correr um validador nos ecrãs, por exemplo o Accessibility Scanner da Google | Equipa |
 | Preencher a lista de verificação de acessibilidade.gov.pt | Equipa e ULSBE |
 | Testar com utentes, de preferência com pessoas com deficiência | ULSBE e equipa |
-| Acrescentar «Ouvir» aos ecrãs em falta | Equipa |
+| Ouvir os textos num telemóvel real e confirmar a lista de ecrãs com «Ouvir» | Equipa e ULSBE |
 | Indicar os contactos, emitir e publicar a declaração | ULSBE |
 | Pôr a ligação na página de ajuda da app e na loja, depois de publicada | Equipa |

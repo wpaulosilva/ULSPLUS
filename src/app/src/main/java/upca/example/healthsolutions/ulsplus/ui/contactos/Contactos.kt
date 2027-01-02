@@ -15,6 +15,8 @@ data class Contacto(
     val morada : String? = null
 )
 
+const val TEXTO_CONTACTOS = "Escolha para quem quer ligar. O telefone abre com o número já escrito."
+
 const val FONTE_CONTACTOS_ULSBE = "https://www.ulsbe.min-saude.pt/2017/12/31/contactos-gerais/"
 
 val contactos = listOf(
@@ -58,3 +60,7 @@ val contactos = listOf(
         morada = "Rua Dr. Abel Varzim, 4750-253 Barcelos"
     )
 )
+
+// ROADMAP M1.4: texto do «Ouvir» (a morada só se lê no ecrã)
+fun textoOuvirContactos() : String =
+    TEXTO_CONTACTOS + " " + contactos.joinToString(" ") { "${it.nome}: ${it.numero}. ${it.quando} ${it.horario.removeSuffix(".")}." }

@@ -57,6 +57,8 @@ import upca.example.healthsolutions.ulsplus.models.EstadoCuidador
 import upca.example.healthsolutions.ulsplus.ui.components.ligar
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Campo
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Chip
+import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
+import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirButton
 import upca.example.healthsolutions.ulsplus.ui.theme.ULSPLUSTheme
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreen
 import upca.example.healthsolutions.ulsplus.ui.theme.UlsGreenDark
@@ -71,6 +73,8 @@ fun CuidadoresView(
     val viewModel : CuidadoresViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    // ROADMAP M1.4: «Ouvir»
+    val speaker = rememberSpeaker()
 
     LaunchedEffect(Unit) {
         viewModel.fetchCuidadores()
@@ -90,6 +94,7 @@ fun CuidadoresView(
         onTelefone = { viewModel.updateTelefone(it) },
         onGuardar = { viewModel.guardar() },
         onLigar = { ligar(context, it.telefone) },
+        onOuvir = { speaker.speak(textoOuvirCuidadores(uiState.cuidadores, BuildConfig.AVISOS_CUIDADOR)) },
         onPedirApagar = { viewModel.pedirApagar(it) },
         onEditar = { viewModel.abrirEditar(it) },
         onApagar = { viewModel.apagar() }
@@ -107,6 +112,7 @@ fun CuidadoresContent(
     onTelefone: (String) -> Unit = {},
     onGuardar: () -> Unit = {},
     onLigar: (Cuidador) -> Unit = {},
+    onOuvir: () -> Unit = {},
     onPedirApagar: (Cuidador?) -> Unit = {},
     onEditar: (Cuidador) -> Unit = {},
     onApagar: () -> Unit = {}
@@ -125,10 +131,11 @@ fun CuidadoresContent(
             return@Column
         }
 
-        Text("Guarde aqui as pessoas que o ajudam com a saúde, para lhes ligar depressa.",
+        Text(TEXTO_CUIDADORES,
             style = MaterialTheme.typography.bodyLarge,
             color = UlsTextSecondary
         )
+        OuvirButton(onClick = onOuvir)
 
         if (uiState.cuidadores.isEmpty()) {
             Text("Ainda não adicionou nenhum cuidador.",
