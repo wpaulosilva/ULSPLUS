@@ -6,6 +6,8 @@ plugins {
     id("com.google.gms.google-services")
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+    // ROADMAP M10.3: junta as licenças das bibliotecas em cada compilação (res/raw)
+    id("com.google.android.gms.oss-licenses-plugin")
 }
 
 android {

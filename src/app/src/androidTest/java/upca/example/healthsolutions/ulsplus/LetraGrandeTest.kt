@@ -152,6 +152,14 @@ class LetraGrandeTest {
         upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaContent(
             uiState = upca.example.healthsolutions.ulsplus.ui.entretenimento.JogoMemoriaViewState(jogo = jogo))
     }
+    @Test fun licencas() = ecra("licencas") {
+        upca.example.healthsolutions.ulsplus.ui.licencas.LicencasContent(uiState = upca.example.healthsolutions.ulsplus.ui.licencas.LicencasViewState(
+            licencas = listOf(upca.example.healthsolutions.ulsplus.models.Licenca("apache", "Licença Apache 2.0, texto completo"), upca.example.healthsolutions.ulsplus.models.Licenca("0-46", "Activity Compose"))))
+    }
+    @Test fun licenca() = ecra("licenca") {
+        upca.example.healthsolutions.ulsplus.ui.licencas.LicencaDetailContent(uiState = upca.example.healthsolutions.ulsplus.ui.licencas.LicencaDetailViewState(
+            licenca = upca.example.healthsolutions.ulsplus.models.Licenca("0-46", texto = "https://www.apache.org/licenses/LICENSE-2.0.txt")))
+    }
     @Test fun pontos() = ecra("pontos") {
         upca.example.healthsolutions.ulsplus.ui.pontos.PontosContent(uiState = upca.example.healthsolutions.ulsplus.ui.pontos.PontosViewState(
             pontos = upca.example.healthsolutions.ulsplus.models.PontosDoUtente(acumulados = 30, atividades = mapOf("quiz_quedas_0" to null)),

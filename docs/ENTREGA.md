@@ -20,8 +20,8 @@ Tudo em emulador e com dados inventados. Nenhum telemóvel real foi testado nest
 
 | Testes | Data | Resultado |
 | --- | --- | --- |
-| Unitários da app | 02/01/2027 | 134 de 134 |
-| No emulador Android 17 | 02/01/2027 | 241 de 241 |
+| Unitários da app | 02/01/2027 | 137 de 137 |
+| No emulador Android 17 | 02/01/2027 | 249 de 249 |
 | Regras do Firestore, com duas contas | 02/01/2027 | 20 de 20 |
 | Aviso ao cuidador, com envio simulado | 02/01/2027 | 6 de 6 |
 | Leitura do Infomed, com página inventada | 02/01/2027 | 4 de 4 |
@@ -80,9 +80,18 @@ As versões certas são sempre as de `src/gradle/libs.versions.toml`, `src/app/b
 | Ajuda, temas de segurança e quizzes | Protótipo e equipa | Revisão e aprovação da ULSBE |
 | Logótipo da ULSBE | ULSBE | Autorização de uso por escrito |
 | Ícones e ilustrações | Acrescentados pela equipa, origem por registar | Autor e licença de cada um |
-| Letra Nunito | The Nunito Project Authors, licença SIL Open Font License 1.1, segundo o próprio ficheiro | Juntar o texto da licença à app |
+| Letra Nunito | The Nunito Project Authors, licença SIL Open Font License 1.1, segundo o próprio ficheiro | O texto da licença está na app, em Perfil › Licenças |
 | Dados de medicamentos | EMA e Infomed | Condições de uso de cada fonte ([dados](../dados/medicamentos/README.md)) |
-| Bibliotecas | Terceiros, com licença própria | Lista de licenças na app antes de publicar |
+| Bibliotecas | Terceiros, com licença própria | Lista em Perfil › Licenças, refeita em cada compilação. Ver [Licenças das bibliotecas](#licenças-das-bibliotecas) |
+
+### Licenças das bibliotecas
+
+O plugin oficial da Google `oss-licenses-plugin` junta, ao compilar, a licença que cada biblioteca declara. A app mostra a lista em Perfil › Licenças, sem internet. Os textos completos da Apache 2.0 e da Nunito estão em `src/app/src/main/res/raw`.
+
+- A lista completa só existe em `release` e `medicao`. Nas variantes `debug` e `demo` aparecem apenas a Nunito e a Apache 2.0, porque o plugin não a cria.
+- Quase todas as bibliotecas usam a Apache 2.0. O leitor de caixas (ML Kit), os serviços Google Play, parte do Firebase e o Play Integrity seguem os termos de uso da Google, que quem publicar a app deve ler e aceitar.
+- Algumas bibliotecas declaram só o endereço da licença. Nesses casos a app mostra a ligação, que precisa de internet.
+- Os ícones e as ilustrações não estão na lista: falta saber de onde vieram.
 
 ## Passar cada coisa
 

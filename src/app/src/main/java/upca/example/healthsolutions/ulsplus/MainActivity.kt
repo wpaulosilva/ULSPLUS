@@ -44,6 +44,8 @@ import upca.example.healthsolutions.ulsplus.ui.aprender.QuizView
 import upca.example.healthsolutions.ulsplus.ui.aprender.quizIncluido
 import upca.example.healthsolutions.ulsplus.ui.consultas.ConsultasView
 import upca.example.healthsolutions.ulsplus.ui.contactos.ContactosView
+import upca.example.healthsolutions.ulsplus.ui.licencas.LicencaDetailView
+import upca.example.healthsolutions.ulsplus.ui.licencas.LicencasView
 import upca.example.healthsolutions.ulsplus.ui.perfil.PerfilView
 import upca.example.healthsolutions.ulsplus.ui.perguntas.PerguntasView
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
@@ -317,6 +319,29 @@ class MainActivity : ComponentActivity() {
                             backgroundColor = UlsInicioBackground
                             PontosView()
                         }
+                        composable(route = Screen.Licencas.route) {
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Licenças"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            LicencasView(
+                                navController = navController
+                            )
+                        }
+                        composable(route = Screen.LicencaDetail.route) { backStateEntry ->
+                            val licencaId = backStateEntry.arguments?.getString("licencaId")!!
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = "Licença"
+                            topBarActions = {}
+                            backgroundColor = UlsInicioBackground
+                            LicencaDetailView(
+                                licencaId = licencaId
+                            )
+                        }
                         composable(route = Screen.Perguntas.route) {
                             showTopBar = true
                             showBottomBar = true
@@ -515,6 +540,8 @@ sealed class Screen(val route: String) {
     object Contactos : Screen("contactos")
     object Perfil : Screen("perfil")
     object Pontos : Screen("perfil/pontos")
+    object Licencas : Screen("perfil/licencas")
+    object LicencaDetail : Screen("perfil/licencas/{licencaId}")
     object Perguntas : Screen("perguntas")
     object Tema : Screen("tema/{temaId}")
     object Cartoes : Screen("tema/{temaId}/cartoes/{cartao}")

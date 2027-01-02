@@ -92,6 +92,8 @@ fun MyBottomBar (
                 // o ecrã Ajuda abre a partir do Início (como no Figma)
                 val selected = currentRoute == item.route ||
                         (item.route == Screen.Inicio.route && (currentRoute in listOf(Screen.Ajuda.route, Screen.Consultas.route, Screen.Literacia.route, Screen.GuiaDetail.route, Screen.Noticias.route, Screen.NoticiaDetail.route, Screen.Contactos.route, Screen.Perfil.route, Screen.Perguntas.route, Screen.Cuidadores.route, Screen.Entretenimento.route))) ||
+                        // «Os meus pontos» e as licenças abrem a partir do Perfil
+                        (item.route == Screen.Inicio.route && currentRoute?.startsWith("perfil/") == true) ||
                         // os temas e os cartões ficam dentro de «Segurança» (como no Figma)
                         (item.route == Screen.Seguranca.route && currentRoute?.startsWith("tema/") == true) ||
                         (item.route == Screen.Aprender.route && currentRoute?.startsWith("aprender/") == true) ||

@@ -109,6 +109,7 @@ fun PerfilView(
         onOuvir = { speaker.speak(textoOuvirPerfil(uiState.prazoConfirmacao, textoPontualidade(pontualidade))) },
         onOuvirApagar = { speaker.speak("Apagar a sua conta? $TEXTO_APAGAR_CONTA") },
         onPontos = { navController.navigate(Screen.Pontos.route) },
+        onLicencas = { navController.navigate(Screen.Licencas.route) },
         onContactos = { navController.navigate(Screen.Contactos.route) },
         onCuidadores = { navController.navigate(Screen.Cuidadores.route) },
         onSair = { viewModel.pedirSair() },
@@ -133,6 +134,7 @@ fun PerfilContent(
     onOuvir: () -> Unit = {},
     onOuvirApagar: () -> Unit = {},
     onPontos: () -> Unit = {},
+    onLicencas: () -> Unit = {},
     onContactos: () -> Unit = {},
     onCuidadores: () -> Unit = {},
     onSair: () -> Unit = {},
@@ -252,6 +254,13 @@ fun PerfilContent(
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
+
+        // ROADMAP M10.3
+        MyLinkRow(
+            titulo = "Licenças",
+            subtitulo = "Programas e letra usados na app",
+            onClick = onLicencas
+        )
 
         OutlinedButton(
             modifier = Modifier
