@@ -79,6 +79,11 @@ service cloud.firestore {
           && gastos <= resource.data.pontosAcumulados;
     }
 
+    // contactos antigos não têm estado
+    function estadoDoCuidador(cuidador) {
+      return cuidador.get('estado', 'porContactar');
+    }
+
     // Cada utente só lê e escreve o seu próprio documento.
     match /users/{userId} {
       allow read: if isOwner(userId);
@@ -104,10 +109,22 @@ service cloud.firestore {
       // UC27 Apagar a minha conta
       allow delete: if isOwner(userId);
 
-      // Medicação, tomas, perguntas ao profissional, cuidadores e checklist do utente
+      // ROADMAP M8.1: o utente gere os contactos, mas só o servidor os põe «ativo» ou «parou».
+      // Mudar o número volta a «por contactar»: é outra pessoa.
+      match /cuidadores/{cuidadorId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && estadoDoCuidador(request.resource.data) == 'porContactar';
+        allow update: if isOwner(userId)
+                      && (estadoDoCuidador(request.resource.data) == estadoDoCuidador(resource.data)
+                            && request.resource.data.telefone == resource.data.telefone
+                          || estadoDoCuidador(request.resource.data) == 'porContactar'
+                            && request.resource.data.telefone != resource.data.telefone);
+      }
+
+      // Medicação, tomas, perguntas ao profissional e checklist do utente
       match /{subcolecao}/{docId} {
         allow read, write: if isOwner(userId)
-                           && subcolecao in ['medicacoes', 'tomas', 'perguntas', 'cuidadores', 'checklist'];
+                           && subcolecao in ['medicacoes', 'tomas', 'perguntas', 'checklist'];
       }
     }
 

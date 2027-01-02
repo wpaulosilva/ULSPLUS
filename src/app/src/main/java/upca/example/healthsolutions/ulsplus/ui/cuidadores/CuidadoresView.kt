@@ -51,7 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.BuildConfig
 import upca.example.healthsolutions.ulsplus.models.Cuidador
+import upca.example.healthsolutions.ulsplus.models.EstadoCuidador
 import upca.example.healthsolutions.ulsplus.ui.components.ligar
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Campo
 import upca.example.healthsolutions.ulsplus.ui.medicacao.Chip
@@ -159,7 +161,7 @@ fun CuidadoresContent(
             Icon(painter = painterResource(R.drawable.ic_shield_check), contentDescription = null,
                 tint = UlsGreenDark, modifier = Modifier.size(24.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Os contactos ficam guardados na sua conta e só você os vê. A ULS+ não envia mensagens aos seus cuidadores.",
+            Text(textoPrivacidadeCuidadores(BuildConfig.AVISOS_CUIDADOR),
                 style = MaterialTheme.typography.bodyMedium,
                 color = UlsTextSecondary
             )
@@ -212,6 +214,9 @@ fun CuidadorCard(
                 Text(cuidador.nome,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Black))
                 Text(cuidador.telefone, style = MaterialTheme.typography.bodyLarge, color = UlsTextSecondary)
+                textoEstado(cuidador.estado)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = UlsGreenDark)
+                }
             }
         }
         // com letra grande: «Ligar» numa linha e «Editar»/«Apagar» na seguinte
@@ -327,8 +332,8 @@ private fun Erro(texto : String?){
 fun CuidadoresViewPreview(){
     ULSPLUSTheme {
         CuidadoresContent(uiState = CuidadoresViewState(cuidadores = listOf(
-            Cuidador("1", "Maria", "912 345 678", true),
-            Cuidador("2", "João", "963 000 111", false)
+            Cuidador("1", "Maria", "912 345 678", EstadoCuidador.ativo),
+            Cuidador("2", "João", "963 000 111", EstadoCuidador.parou)
         )))
     }
 }

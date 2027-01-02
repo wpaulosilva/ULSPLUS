@@ -9,4 +9,6 @@ data class Toma (
     var estado : EstadoToma = EstadoToma.agendada,
     var confirmadaEm : Timestamp? = null,
     var adiamentos : Long = 0,
+    // ROADMAP M8.2: cuidadores já avisados desta toma (id -> hora); quem escreve é o servidor
+    var avisados : Map<String, Timestamp> = emptyMap(),
 )

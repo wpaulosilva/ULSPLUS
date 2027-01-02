@@ -41,6 +41,8 @@ class Lembretes @Inject constructor(
         const val ACAO_TOCAR = "upca.ulsplus.lembrete.TOCAR"
         const val ACAO_TOMEI = "upca.ulsplus.lembrete.TOMEI"
         const val ACAO_ADIAR = "upca.ulsplus.lembrete.ADIAR"
+        // ROADMAP M6.2: segundo alarme, no fim do prazo para confirmar
+        const val ACAO_PRAZO = "upca.ulsplus.lembrete.PRAZO"
         const val EXTRA_ADIAMENTOS = "adiamentos"
         const val EXTRA_ID = "id"
         const val EXTRA_NOME = "nome"
@@ -87,15 +89,32 @@ class Lembretes @Inject constructor(
             marcarAlarme(context, intent, daqui, codigo(base.getStringExtra(EXTRA_ID) ?: "") + 1)
         }
 
+        // ROADMAP M6.2: alarme do fim do prazo, contado desde a hora da toma (os adiamentos não o mudam).
+        // Um por medicamento: cada um vê todas as tomas por confirmar, por isso nenhuma se perde.
+        fun marcarPrazo(context: Context, id : String, quando : Long, uid : String, prazoMinutos : Long) {
+            val intent = Intent(context, LembreteReceiver::class.java).setAction(ACAO_PRAZO)
+                .putExtra(EXTRA_ID, id)
+                .putExtra(EXTRA_QUANDO, quando)
+                .putExtra(EXTRA_UID, uid)
+            marcarAlarme(context, intent, quando + prazoMinutos * 60_000L + 1_000L, codigo(id))
+        }
+
+        // depois de reiniciar: vê já as tomas que acabaram o prazo com o telemóvel desligado
+        fun verPrazosJa(context: Context, uid : String) {
+            val intent = Intent(context, LembreteReceiver::class.java).setAction(ACAO_PRAZO).putExtra(EXTRA_UID, uid)
+            marcarAlarme(context, intent, System.currentTimeMillis() + 1_000L, 0)
+        }
+
         fun cancelar(context: Context, id : String) {
+            cancelarAlarme(context, codigo(id), ACAO_PRAZO)
             cancelarAlarme(context, codigo(id))
             cancelarAlarme(context, codigo(id) + 1)
             NotificationManagerCompat.from(context).cancel(codigo(id))
         }
 
-        private fun cancelarAlarme(context: Context, codigo : Int) {
+        private fun cancelarAlarme(context: Context, codigo : Int, acao : String = ACAO_TOCAR) {
             val am = context.getSystemService(AlarmManager::class.java)
-            PendingIntent.getBroadcast(context, codigo, Intent(context, LembreteReceiver::class.java).setAction(ACAO_TOCAR),
+            PendingIntent.getBroadcast(context, codigo, Intent(context, LembreteReceiver::class.java).setAction(acao),
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { am.cancel(it); it.cancel() }
         }
 

@@ -69,6 +69,20 @@ fun textoLembrete(nome : String, dose : String, adiamentos : Int) : String {
     }
 }
 
+// ROADMAP M6.2: a primeira toma cuja hora já passou mas que ainda se pode confirmar
+fun proximaAExpirar(tomas : List<Toma>, agora : Date, prazoMinutos : Long) : Toma? =
+    tomas.filter { it.estado in porTomar && it.dataHora?.toDate()?.after(agora) == false && !expirou(it, agora, prazoMinutos) }
+        .minByOrNull { it.dataHora!!.toDate().time }
+
+// ROADMAP M8.2: o aviso só interessa no próprio dia; se o telemóvel ficou sem rede mais tempo, já não sai
+const val HORAS_MAX_AVISO = 24L
+
+fun deveAvisarCuidador(t : Toma, agora : Date) : Boolean {
+    val quando = t.dataHora?.toDate() ?: return false
+    return t.estado == EstadoToma.naoConfirmada && !quando.after(agora) &&
+        agora.time - quando.time < HORAS_MAX_AVISO * 3_600_000L
+}
+
 fun tomasExpiradas(tomas : List<Toma>, agora : Date, prazoMinutos : Long) : List<Toma> =
     tomas.filter { expirou(it, agora, prazoMinutos) }
 

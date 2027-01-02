@@ -3,6 +3,7 @@ package upca.example.healthsolutions.ulsplus.ui.perfil
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import upca.example.healthsolutions.ulsplus.ui.medicacao.AvisosCuidador
 import upca.example.healthsolutions.ulsplus.ui.medicacao.PREFS_PONTUALIDADE
 import java.io.File
 import javax.inject.Inject
@@ -15,6 +16,8 @@ val PASTAS_PRIVADAS = listOf("foto_caixa", "partilha")
 fun limparDadosLocais(context: Context) {
     PASTAS_PRIVADAS.forEach { File(context.cacheDir, it).deleteRecursively() }
     NotificationManagerCompat.from(context).cancelAll()
+    // ROADMAP M8.2: avisos desta conta que ainda esperavam pela rede
+    AvisosCuidador.cancelarTodos(context)
     // as horas dos lembretes dizem quando a pessoa toma a medicação
     context.getSharedPreferences(PREFS_PONTUALIDADE, Context.MODE_PRIVATE).edit().clear().apply()
 }

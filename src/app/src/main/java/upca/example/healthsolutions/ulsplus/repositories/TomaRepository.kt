@@ -8,10 +8,25 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import upca.example.healthsolutions.ulsplus.models.EstadoToma
 import upca.example.healthsolutions.ulsplus.models.Toma
+import upca.example.healthsolutions.ulsplus.models.Utente
+import upca.example.healthsolutions.ulsplus.ui.medicacao.HORAS_MAX_AVISO
+import upca.example.healthsolutions.ulsplus.ui.medicacao.expirou
+import upca.example.healthsolutions.ulsplus.ui.medicacao.proximaAExpirar
+import upca.example.healthsolutions.ulsplus.ui.medicacao.tomasExpiradas
 import java.util.Date
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.firestore.FieldValue
 import javax.inject.Inject
+
+// sem o perfil no telemóvel não se sabe o prazo: espera-se pelo maior (o último de PRAZOS_CONFIRMACAO)
+const val PRAZO_MAXIMO = 120L
+
+// ROADMAP M6.2: resultado de ver os prazos — as que acabaram agora e a próxima a acabar
+data class PrazosVistos(
+    val naoConfirmadas : List<Toma> = emptyList(),
+    val proxima : Toma? = null,
+    val prazoMinutos : Long = 30
+)
 
 class TomaRepository @Inject constructor(
     private val db: FirebaseFirestore
@@ -149,6 +164,48 @@ class TomaRepository @Inject constructor(
                 batch.commit()
             }
             emit(ResultWrapper.Success(Unit))
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: ""))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    // ROADMAP M6.2: fim do prazo com a app fechada. Passa a «não confirmada» o que ficou por confirmar
+    // nas últimas 24 horas. medicacaoId e quando: a toma do alarme, criada se ainda não existir.
+    fun fecharForaDoPrazo(userId: String, agora: Date, medicacaoId: String? = null, quando: Date? = null): Flow<ResultWrapper<PrazosVistos>> = flow {
+        try {
+            emit(ResultWrapper.Loading())
+            val utente = db.collection("users").document(userId)
+            val prazo = try {
+                utente.get().await().toObject(Utente::class.java)?.prazoConfirmacao ?: 30
+            } catch (e: Exception) {
+                PRAZO_MAXIMO
+            }
+            val colecao = utente.collection("tomas")
+            val desde = Date(agora.time - HORAS_MAX_AVISO * 3_600_000L)
+            val result = colecao
+                .whereGreaterThanOrEqualTo("dataHora", Timestamp(desde))
+                .whereLessThanOrEqualTo("dataHora", Timestamp(agora))
+                .get().await()
+            val tomas = ArrayList<Toma>()
+            for (doc in result.documents) {
+                val toma = doc.toObject(Toma::class.java)
+                toma?.id = doc.id
+                toma?.let { tomas.add(it) }
+            }
+            val batch = db.batch()
+            // ROADMAP M5.3: tomas além dos 7 dias ainda não estão criadas
+            if (medicacaoId != null && quando != null && !quando.before(desde) && !quando.after(agora) &&
+                tomas.none { it.idMedicacao == medicacaoId && it.dataHora?.toDate()?.time == quando.time }) {
+                val doc = colecao.document()
+                val nova = Toma(id = doc.id, idMedicacao = medicacaoId, dataHora = Timestamp(quando))
+                if (expirou(nova, agora, prazo)) batch.set(doc, nova)
+                tomas.add(nova)
+            }
+            val expiradas = tomasExpiradas(tomas, agora, prazo)
+            expiradas.forEach { batch.update(colecao.document(it.id!!), "estado", EstadoToma.naoConfirmada.name) }
+            if (expiradas.isNotEmpty()) batch.commit()
+            emit(ResultWrapper.Success(PrazosVistos(
+                expiradas.map { it.copy(estado = EstadoToma.naoConfirmada) }, proximaAExpirar(tomas, agora, prazo), prazo)))
         } catch (e: Exception) {
             emit(ResultWrapper.Error(e.localizedMessage ?: ""))
         }

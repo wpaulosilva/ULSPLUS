@@ -63,7 +63,7 @@ class SoSePrecisarCuidadorViewTest {
     @Test
     fun cuidador_botaoEditarEFormularioComTitulo() {
         var editar : Cuidador? = null
-        val ana = Cuidador("1", "Ana", "912 345 678", true)
+        val ana = Cuidador("1", "Ana", "912 345 678")
         composeTestRule.setContent {
             ULSPLUSTheme {
                 CuidadoresContent(uiState = CuidadoresViewState(cuidadores = listOf(ana)), onEditar = { editar = it })
@@ -75,7 +75,7 @@ class SoSePrecisarCuidadorViewTest {
 
     @Test
     fun cuidador_formularioDeEdicao() {
-        val ana = Cuidador("1", "Ana", "912 345 678", true)
+        val ana = Cuidador("1", "Ana", "912 345 678")
         composeTestRule.setContent {
             ULSPLUSTheme {
                 CuidadoresContent(uiState = CuidadoresViewState(cuidadores = listOf(ana), aAdicionar = true,

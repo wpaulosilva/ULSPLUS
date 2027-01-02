@@ -37,7 +37,7 @@ class CuidadoresChecklistViewTest {
         composeTestRule.setContent {
             ULSPLUSTheme {
                 CuidadoresContent(
-                    uiState = CuidadoresViewState(cuidadores = listOf(Cuidador("1", "Maria", "912 345 678", false))),
+                    uiState = CuidadoresViewState(cuidadores = listOf(Cuidador("1", "Maria", "912 345 678"))),
                     onLigar = { ligado = it.telefone },
                     onPedirApagar = { apagar = it?.id }
                 )

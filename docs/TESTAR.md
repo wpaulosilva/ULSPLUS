@@ -9,3 +9,15 @@
 7. Registe o modelo, a versão do Android, o commit e os resultados. Assinale funcionalidades indisponíveis e os dados ou serviços em falta no [roadmap](../ROADMAP.md).
 
 Se o dispositivo não aparecer, confirme a ligação de dados e a autorização USB com `adb devices`. Se outra aplicação ocupar uma das portas, feche-a antes de iniciar. Se o Android indicar uma assinatura incompatível, guarde os dados da instalação anterior e use outro dispositivo para testar.
+
+## Aviso ao cuidador (M8.2, envio simulado)
+
+Não sai nenhuma mensagem: o envio é simulado e corre tudo no computador, com dados inventados.
+
+Instalar as dependências da função (`npm ci` na pasta `functions`). Testes da função e das regras, na raiz do repositório:
+
+```powershell
+npx firebase-tools emulators:exec --project demo-ulsplus --config firebase/demo.json --only firestore "node firebase/regras.test.cjs && node --test functions/avisos.test.js"
+```
+
+A app só pede avisos quando é compilada com `-PulsAvisosCuidador=true`. Usar essa opção apenas na variante `demo`, com os emuladores locais de Auth, Firestore e Functions.

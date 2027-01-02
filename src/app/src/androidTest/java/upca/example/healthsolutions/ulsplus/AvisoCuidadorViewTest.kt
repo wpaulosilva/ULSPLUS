@@ -44,7 +44,7 @@ class AvisoCuidadorViewTest {
         var avisado : String? = null
         composeTestRule.setContent {
             ULSPLUSTheme {
-                HistoricoContent(agora = agora, uiState = estado(listOf(Cuidador("1", "Maria", "912 345 678", true))),
+                HistoricoContent(agora = agora, uiState = estado(listOf(Cuidador("1", "Maria", "912 345 678"))),
                     onAvisar = { avisado = it.nome })
             }
         }
@@ -59,7 +59,7 @@ class AvisoCuidadorViewTest {
         composeTestRule.setContent {
             ULSPLUSTheme {
                 HistoricoContent(agora = agora, uiState = estado(listOf(
-                    Cuidador("1", "Maria", "912 345 678", true), Cuidador("2", "Rui", "913 000 000", true))),
+                    Cuidador("1", "Maria", "912 345 678"), Cuidador("2", "Rui", "913 000 000"))),
                     onAvisar = { avisado = it.nome })
             }
         }

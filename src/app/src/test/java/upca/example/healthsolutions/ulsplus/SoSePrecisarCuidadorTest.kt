@@ -46,9 +46,9 @@ class SoSePrecisarCuidadorTest {
 
     @Test
     fun editarCuidador_trocaSemMudarAOrdem() {
-        val lista = listOf(Cuidador("1", "Ana", "912 345 678", true), Cuidador("2", "Rui", "913 000 000", true))
-        val editada = juntarOuTrocar(lista, Cuidador("1", "Ana Maria", "914 000 000", true))
+        val lista = listOf(Cuidador("1", "Ana", "912 345 678"), Cuidador("2", "Rui", "913 000 000"))
+        val editada = juntarOuTrocar(lista, Cuidador("1", "Ana Maria", "914 000 000"))
         assertEquals(listOf("Ana Maria", "Rui"), editada.map { it.nome })
-        assertEquals(3, juntarOuTrocar(lista, Cuidador("3", "Eva", "915 000 000", true)).size)
+        assertEquals(3, juntarOuTrocar(lista, Cuidador("3", "Eva", "915 000 000")).size)
     }
 }

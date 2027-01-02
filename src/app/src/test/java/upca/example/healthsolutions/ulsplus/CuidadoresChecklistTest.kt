@@ -50,7 +50,7 @@ class CuidadoresChecklistTest {
         assertTrue(pedirNomeDoUtente(emptyList(), null, null))
         assertTrue(pedirNomeDoUtente(emptyList(), null, "  "))
         assertFalse(pedirNomeDoUtente(emptyList(), null, "Ana"))
-        assertFalse(pedirNomeDoUtente(listOf(Cuidador("1", "Maria", "912 345 678", true)), null, null))
+        assertFalse(pedirNomeDoUtente(listOf(Cuidador("1", "Maria", "912 345 678")), null, null))
         assertEquals(ERRO_NOME_UTENTE, validarCuidador("Maria", "912 345 678", "").nomeUtente)
         assertFalse(validarCuidador("Maria", "912 345 678", "Ana").algum)
         assertFalse(validarCuidador("Maria", "912 345 678", null).algum)

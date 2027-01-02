@@ -117,6 +117,23 @@ async function main() {
     await caso("o saldo não fica negativo", async () => assert.equal(await trocar("ana", "t5", "teste-a", 30), false));
     await caso("a troca feita não se pode apagar nem mudar", async () =>
         assert.equal(await escrever("ana", "users/ana", {trocas: {t1: {parceiro: "teste-a", pontos: 0}}}, {mascara: ["trocas"]}), false));
+    await caso("cuidadores: só o servidor muda o estado", async () => {
+        const c = "users/ana/cuidadores/1";
+        const dados = {id: "1", nome: "Cuidador de teste", telefone: "900 000 000", estado: "porContactar"};
+        assert.equal(await escrever("ana", c, {...dados, estado: "ativo"}), false);
+        assert.ok(await escrever("ana", c, dados));
+        assert.equal(await escrever("ana", c, {estado: "ativo"}, {mascara: ["estado"]}), false);
+        assert.ok(await escrever(null, c, {estado: "parou"}, {mascara: ["estado"]}));
+        assert.ok(await escrever("ana", c, {nome: "Outro nome"}, {mascara: ["nome"]}));
+        assert.equal(await escrever("ana", c, dados), false);
+        assert.equal(await escrever("ana", c, {telefone: "900 000 001"}, {mascara: ["telefone"]}), false);
+        assert.ok(await escrever("ana", c, {...dados, telefone: "900 000 001"}));
+        assert.equal(await escrever("rui", c, dados), false);
+        assert.equal(await ler("rui", c), false);
+        // contacto antigo, sem estado
+        assert.ok(await escrever("ana", "users/ana/cuidadores/2", {id: "2", nome: "Antigo", telefone: "900 000 002"}));
+        assert.ok(await escrever("ana", "users/ana/cuidadores/2", {nome: "Antigo B"}, {mascara: ["nome"]}));
+    });
     await caso("utente: lê parceiros e quizzes mas não escreve", async () => {
         assert.ok(await ler("ana", "parceiros/teste-a"));
         assert.ok(await ler("ana", "quizzes/teste"));

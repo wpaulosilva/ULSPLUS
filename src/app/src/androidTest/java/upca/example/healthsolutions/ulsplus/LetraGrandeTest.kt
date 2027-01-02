@@ -94,7 +94,7 @@ class LetraGrandeTest {
     }
 
     @Test fun cuidadores() = ecra("cuidadores") {
-        CuidadoresContent(uiState = CuidadoresViewState(cuidadores = listOf(Cuidador("1", "Ana Maria", "912 345 678", true))))
+        CuidadoresContent(uiState = CuidadoresViewState(cuidadores = listOf(Cuidador("1", "Ana Maria", "912 345 678"))))
     }
 
     @Test fun perguntas() = ecra("perguntas") {

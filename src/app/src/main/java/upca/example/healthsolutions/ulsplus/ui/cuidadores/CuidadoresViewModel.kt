@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.models.Cuidador
+import upca.example.healthsolutions.ulsplus.models.EstadoCuidador
 import upca.example.healthsolutions.ulsplus.repositories.textoDoErro
 import upca.example.healthsolutions.ulsplus.repositories.CuidadoresRepository
 import upca.example.healthsolutions.ulsplus.repositories.LoginRepository
@@ -39,10 +40,13 @@ fun limparTelefone(telefone : String) : String {
     }
 }
 
+// ROADMAP M8.1: o aviso vai por WhatsApp, por isso só telemóveis (começam por 9), não telefones fixos
+fun telemovelValido(telefone : String) : Boolean = limparTelefone(telefone).matches(Regex("9[0-9]{8}"))
+
 // nomeUtente: só se pede ao juntar o primeiro cuidador, se o utente ainda não tem nome (null = não se pede)
 fun validarCuidador(nome : String, telefone : String, nomeUtente : String? = null) : ErrosCuidador = ErrosCuidador(
     nome = if (nome.isBlank()) ERRO_CUIDADOR_NOME else null,
-    telefone = if (limparTelefone(telefone).length != 9) ERRO_CUIDADOR_TELEFONE else null,
+    telefone = if (!telemovelValido(telefone)) ERRO_CUIDADOR_TELEFONE else null,
     nomeUtente = if (nomeUtente != null && nomeUtente.isBlank()) ERRO_NOME_UTENTE else null,
 )
 
@@ -60,6 +64,18 @@ fun formatarTelefone(telefone : String) : String {
 fun juntarOuTrocar(lista : List<Cuidador>, cuidador : Cuidador) : List<Cuidador> =
     if (lista.any { it.id == cuidador.id }) lista.map { if (it.id == cuidador.id) cuidador else it }
     else lista + cuidador
+
+// ROADMAP M8.1: o que o utente lê no cartão (por contactar: nada, ainda não há avisos)
+fun textoEstado(estado : EstadoCuidador) : String? = when (estado) {
+    EstadoCuidador.porContactar -> null
+    EstadoCuidador.ativo -> "Recebe avisos"
+    EstadoCuidador.parou -> "Pediu para não receber avisos"
+}
+
+fun textoPrivacidadeCuidadores(avisos : Boolean) : String =
+    "Os contactos ficam guardados na sua conta e só você os vê. " +
+        if (avisos) "Se não confirmar uma toma a tempo, o cuidador recebe o seu nome e a hora, sem o nome do medicamento."
+        else "A ULS+ não envia mensagens aos seus cuidadores."
 
 data class CuidadoresViewState(
     val cuidadores : List<Cuidador> = emptyList(),
@@ -139,7 +155,7 @@ class CuidadoresViewModel @Inject constructor(
             id = estado.aEditar?.id ?: System.currentTimeMillis().toString(),
             nome = estado.nome.trim(),
             telefone = formatarTelefone(estado.telefone),
-            concordou = true
+            estado = estado.aEditar?.estado ?: EstadoCuidador.porContactar
         )
         _uiState.value = estado.copy(aAdicionar = false, aEditar = null, pedirNomeUtente = false)
         cuidadoresRepository.guardarCuidadores(juntarOuTrocar(estado.cuidadores, novo)).onEach { tratar(it) }.launchIn(viewModelScope)

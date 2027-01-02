@@ -24,6 +24,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "FUNCOES_LOCAIS", "false")
+        // ROADMAP M8.2: aviso ao cuidador. Fica desligado até haver WhatsApp Business (ligar só para testes locais)
+        buildConfigField("boolean", "AVISOS_CUIDADOR",
+            (providers.gradleProperty("ulsAvisosCuidador").getOrElse("false") == "true").toString())
     }
 
     buildTypes {
@@ -90,6 +93,9 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-android-compiler:2.60.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.3.0")
+
+    // ROADMAP M8.2: fila do aviso ao cuidador (espera pela rede, mesmo com a app fechada)
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
 
     // ROADMAP M2.5: notícias da ULSBE (pedidos HTTP e imagens)
     implementation(platform("com.squareup.okhttp3:okhttp-bom:5.5.0"))

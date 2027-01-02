@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.healthsolutions.ulsplus.models.Cuidador
+import upca.example.healthsolutions.ulsplus.models.EstadoToma
 import upca.example.healthsolutions.ulsplus.models.Medicacao
 import upca.example.healthsolutions.ulsplus.models.Toma
 import upca.example.healthsolutions.ulsplus.repositories.CuidadoresRepository
@@ -39,7 +40,8 @@ class HistoricoViewModel @Inject constructor(
     private val medicacaoRepository: MedicacaoRepository,
     private val tomaRepository: TomaRepository,
     private val cuidadoresRepository: CuidadoresRepository,
-    private val lembretes: Lembretes
+    private val lembretes: Lembretes,
+    private val avisosCuidador: AvisosCuidador
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoricoViewState())
@@ -93,9 +95,11 @@ class HistoricoViewModel @Inject constructor(
                     val tomas = resultWrapper.data ?: emptyList()
                     _uiState.value = _uiState.value.copy(isLoading = false, error = null, tomas = tomas)
                     // as que passaram o prazo ficam «não confirmadas» no Firestore
-                    val expiradas = tomasExpiradas(tomas, Date(), _uiState.value.prazoMinutos).mapNotNull { it.id }
+                    val expiradas = tomasExpiradas(tomas, Date(), _uiState.value.prazoMinutos)
                     if (expiradas.isNotEmpty()) {
-                        tomaRepository.marcarNaoConfirmadas(uid, expiradas).launchIn(viewModelScope)
+                        tomaRepository.marcarNaoConfirmadas(uid, expiradas.mapNotNull { it.id }).launchIn(viewModelScope)
+                        // ROADMAP M8.2: o histórico pode dar pelo fim do prazo antes do alarme
+                        avisosCuidador.pedir(uid, expiradas.map { it.copy(estado = EstadoToma.naoConfirmada) })
                     }
                 }
             }

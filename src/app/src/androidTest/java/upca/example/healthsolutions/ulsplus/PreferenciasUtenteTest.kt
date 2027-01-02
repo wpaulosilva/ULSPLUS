@@ -35,7 +35,7 @@ class PreferenciasUtenteTest {
         val contaB = FirestoreDeTeste.contaNova("b")
         val repoA = cuidadores(contaA)
         primeiro(repoA.fetchCuidadores())
-        repoA.guardarCuidadores(listOf(Cuidador("1", "Ana", "912 345 678", true))).last()
+        repoA.guardarCuidadores(listOf(Cuidador("1", "Ana", "912 345 678"))).last()
 
         assertEquals(listOf("Ana"), primeiro(cuidadores(contaA).fetchCuidadores())?.map { it.nome })
         assertTrue(primeiro(cuidadores(contaB).fetchCuidadores())!!.isEmpty())
@@ -46,8 +46,8 @@ class PreferenciasUtenteTest {
         val conta = FirestoreDeTeste.contaNova("apagar")
         val repo = cuidadores(conta)
         primeiro(repo.fetchCuidadores())
-        repo.guardarCuidadores(listOf(Cuidador("1", "Ana", "912 345 678", true), Cuidador("2", "Rui", "913 000 000", true))).last()
-        repo.guardarCuidadores(listOf(Cuidador("2", "Rui", "913 000 000", true))).last()
+        repo.guardarCuidadores(listOf(Cuidador("1", "Ana", "912 345 678"), Cuidador("2", "Rui", "913 000 000"))).last()
+        repo.guardarCuidadores(listOf(Cuidador("2", "Rui", "913 000 000"))).last()
 
         assertEquals(listOf("Rui"), primeiro(cuidadores(conta).fetchCuidadores())?.map { it.nome })
     }
@@ -56,7 +56,7 @@ class PreferenciasUtenteTest {
     fun dadosDoTelemovel_passamParaAConta() {
         val conta = FirestoreDeTeste.contaNova("migrar")
         context.getSharedPreferences(nomePreferencias("cuidadores", conta), 0).edit()
-            .putString("lista", CuidadoresRepository.escreverCuidadores(listOf(Cuidador("7", "Maria", "912 345 678", true))))
+            .putString("lista", CuidadoresRepository.escreverCuidadores(listOf(Cuidador("7", "Maria", "912 345 678"))))
             .commit()
         context.getSharedPreferences(nomePreferencias("checklist", conta), 0).edit()
             .putString("casa-segura", "0,2").commit()
