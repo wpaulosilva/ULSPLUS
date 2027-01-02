@@ -134,6 +134,24 @@ async function main() {
         assert.ok(await escrever("ana", "users/ana/cuidadores/2", {id: "2", nome: "Antigo", telefone: "900 000 002"}));
         assert.ok(await escrever("ana", "users/ana/cuidadores/2", {nome: "Antigo B"}, {mascara: ["nome"]}));
     });
+    // ROADMAP M10.2: uma segunda conta e quem não tem sessão não chegam aos dados de ninguém
+    await caso("outra conta ou sem sessão: não lê, não muda e não lista", async () => {
+        for (const sub of ["medicacoes", "tomas", "perguntas", "cuidadores", "checklist"]) {
+            const caminho = "users/ana/" + sub + "/privado";
+            assert.ok(await escrever(null, caminho, {nome: "x", telefone: "900 000 000"}));
+            assert.ok(await ler("ana", caminho));
+            assert.equal(await ler("rui", caminho), false);
+            assert.equal(await ler("rui", "users/ana/" + sub), false);
+            assert.equal(await escrever("rui", caminho, {nome: "y", telefone: "900 000 000"}), false);
+            assert.equal((await fetch(base + "/" + caminho)).ok, false);
+            const apagar = (uid) => fetch(base + "/" + caminho, {method: "DELETE", headers: {Authorization: "Bearer " + token(uid)}});
+            assert.equal((await apagar("rui")).ok, false);
+            assert.ok((await apagar("ana")).ok);
+        }
+        assert.equal(await ler("rui", "users/ana"), false);
+        assert.equal(await ler("rui", "users"), false);
+        assert.equal(await ler("ana", "users/ana/outra/x"), false);
+    });
     await caso("utente: lê parceiros e quizzes mas não escreve", async () => {
         assert.ok(await ler("ana", "parceiros/teste-a"));
         assert.ok(await ler("ana", "quizzes/teste"));

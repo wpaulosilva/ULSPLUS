@@ -145,6 +145,7 @@ class PerfilViewModel @Inject constructor(
             _uiState.value = estado.copy(erroApagar = "Escreva a sua palavra-passe.")
             return
         }
+        val uid = loginRepository.uidAtual()
         loginRepository.apagarConta(estado.palavraPasse).onEach { resultWrapper ->
             when(resultWrapper){
                 is ResultWrapper.Loading -> {
@@ -156,6 +157,7 @@ class PerfilViewModel @Inject constructor(
                 is ResultWrapper.Success -> {
                     resultWrapper.data?.forEach { lembretes.cancelar(it) }
                     limpezaLocal.limpar()
+                    if (uid != null) limpezaLocal.aoApagarConta(uid)
                     _uiState.value = _uiState.value.copy(aApagar = false, confirmarApagar = false,
                         palavraPasse = "", saiu = true)
                 }
@@ -175,6 +177,8 @@ class PerfilViewModel @Inject constructor(
                 lista?.data?.forEach { m -> m.id?.let { lembretes.cancelar(it) } }
             }
             limpezaLocal.limpar()
+            // ROADMAP M10.2: a cópia local dos dados também sai do telemóvel
+            if (uid != null) limpezaLocal.aoSair(uid)
             loginRepository.logout()
             _uiState.value = _uiState.value.copy(confirmarSair = false, saiu = true)
         }

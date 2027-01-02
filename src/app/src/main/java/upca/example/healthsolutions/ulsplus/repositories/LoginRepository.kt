@@ -14,7 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import com.google.firebase.Timestamp
 import java.util.Date
@@ -25,11 +27,15 @@ const val ERRO_APAGAR_PALAVRA_PASSE = "A palavra-passe não está certa."
 const val ERRO_ENTRAR_DADOS = "Email ou palavra-passe errados."
 const val ERRO_ENTRAR = "Não foi possível entrar. Verifique a internet e tente outra vez."
 const val ERRO_APAGAR_SEM_REDE = "Sem internet não é possível apagar a conta. Tente quando tiver rede."
+const val ERRO_APAGAR_A_MEIO = "A ligação falhou a meio. Tente outra vez para acabar de apagar a conta."
+// tempo para apagar tudo no servidor; sem isto, sem rede o Firestore ficava à espera para sempre
+const val ESPERA_APAGAR_MS = 60_000L
 const val ERRO_APAGAR = "Não foi possível apagar a conta. Tente outra vez."
 
 // tudo o que a app guarda em users/{uid}/... (as mesmas subcoleções das regras do Firestore)
 // as medicações ficam para o fim: se falhar a meio, a segunda tentativa ainda sabe que alarmes cancelar
-val SUBCOLECOES_DO_UTENTE = listOf("tomas", "perguntas", "cuidadores", "checklist", "medicacoes")
+// os cuidadores saem primeiro: desliga logo os avisos
+val SUBCOLECOES_DO_UTENTE = listOf("cuidadores", "tomas", "perguntas", "checklist", "medicacoes")
 
 // ROADMAP M1.1: o registo foi interrompido entre o Auth e o Firestore (sem rede ou app fechada).
 // A conta só se cria depois de aceitar a política, por isso o consentimento é a data da conta.
@@ -158,20 +164,26 @@ class LoginRepository @Inject constructor(
                 user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
                 val utente = db.collection("users").document(user.uid)
                 val medicacoes = ArrayList<String>()
-                for (nome in SUBCOLECOES_DO_UTENTE) {
-                    val docs = utente.collection(nome).get().await().documents
-                    if (nome == "medicacoes") docs.forEach { medicacoes.add(it.id) }
-                    // o Firestore aceita até 500 operações por lote
-                    docs.chunked(400).forEach { parte ->
-                        val lote = db.batch()
-                        parte.forEach { lote.delete(it.reference) }
-                        lote.commit().await()
+                withTimeout(ESPERA_APAGAR_MS) {
+                    // as tomas vão duas vezes: outro ecrã pode tê-las renovado enquanto se apagava
+                    for (nome in SUBCOLECOES_DO_UTENTE + "tomas") {
+                        // do servidor: a cópia do telemóvel pode não ter tudo
+                        val docs = utente.collection(nome).get(Source.SERVER).await().documents
+                        if (nome == "medicacoes") docs.forEach { medicacoes.add(it.id) }
+                        // o Firestore aceita até 500 operações por lote
+                        docs.chunked(400).forEach { parte ->
+                            val lote = db.batch()
+                            parte.forEach { lote.delete(it.reference) }
+                            lote.commit().await()
+                        }
                     }
+                    utente.delete().await()
+                    user.delete().await()
                 }
-                utente.delete().await()
-                user.delete().await()
                 emit(ResultWrapper.Success(medicacoes.toList()))
             }
+        } catch (e: TimeoutCancellationException) {
+            emit(ResultWrapper.Error(ERRO_APAGAR_A_MEIO))
         } catch (e: FirebaseAuthInvalidCredentialsException) {
             emit(ResultWrapper.Error(ERRO_APAGAR_PALAVRA_PASSE))
         } catch (e: FirebaseNetworkException) {

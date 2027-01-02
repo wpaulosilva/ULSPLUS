@@ -14,8 +14,9 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
+    // ROADMAP M10.2: sem @Singleton. Ao sair da conta a cópia local é apagada e a instância fechada;
+    // o Firebase guarda a instância atual e cria outra quando é preciso
     @Provides
-    @Singleton
     fun firestore() : FirebaseFirestore{
         val db = FirebaseFirestore.getInstance()
         return db

@@ -15,7 +15,12 @@ class ULSPlusApp : Application() {
         }
         if (packageName.endsWith(".demo")) {
             FirebaseAuth.getInstance().useEmulator("127.0.0.1", 9099)
-            FirebaseFirestore.getInstance().useEmulator("127.0.0.1", 8080)
+            firestoreDaDemonstracao()
         }
+    }
+
+    // também depois de apagar a cópia local: a instância nova do Firestore volta a precisar disto
+    fun firestoreDaDemonstracao() {
+        if (packageName.endsWith(".demo")) FirebaseFirestore.getInstance().useEmulator("127.0.0.1", 8080)
     }
 }
