@@ -186,7 +186,7 @@ fun GuiaCard(
             Spacer(modifier = Modifier.width(13.dp))
             Column {
                 Text(guia.etiqueta,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 16.sp),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 18.sp),
                     color = if (guia.cor == UlsCoral) UlsCoralTexto else UlsGreen
                 )
                 Text(guia.titulo,

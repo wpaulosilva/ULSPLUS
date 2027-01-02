@@ -105,7 +105,7 @@ fun NoticiasContent(
             }
             item {
                 Text("Fonte: site da ULS de Barcelos/Esposende",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = UlsTextSecondary
                 )
             }

@@ -303,7 +303,7 @@ fun ProximaTomaCard(
     ) {
         Row {
             Text("Próxima toma",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                 color = Color.White,
                 modifier = Modifier.weight(1f)
             )

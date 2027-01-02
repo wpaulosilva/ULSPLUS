@@ -71,5 +71,6 @@ node -e "require('./functions/infomed').consultarInfomed('3854585').then(console
 
 - [Proposta de Sistema](docs/Proposta_de_Sistema_G11.pdf) e [protótipo](https://www.figma.com/make/WdL0lsEWqSfLzA0SZEwAVH/Literacia-ULSBE-para-Todos?preview-route=%2Flogin)
 - [Regras da equipa](CONTRIBUTING.md) e [auditoria da integração](docs/AUDITORIA_2026-12-30.md)
+- [Entrega à ULSBE](docs/ENTREGA.md) e [acessibilidade](docs/ACESSIBILIDADE.md)
 - [Importação do catálogo](dados/medicamentos/README.md), [modelo](docs/MODELO_MEDICAMENTO.md) e [teste do leitor](docs/TESTE_LEITOR_CAIXA.md)
 - `firebase/firestore.rules` contém as regras da aplicação, `firebase/demo.json` configura os emuladores locais.
