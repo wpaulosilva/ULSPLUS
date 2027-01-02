@@ -54,6 +54,8 @@ import upca.example.healthsolutions.ulsplus.ui.seguranca.CartoesView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.ChecklistView
 import upca.example.healthsolutions.ulsplus.ui.cuidadores.CuidadoresView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.OuvirTopo
+import upca.example.healthsolutions.ulsplus.ui.seguranca.PrepararView
+import upca.example.healthsolutions.ulsplus.ui.seguranca.prepararPorId
 import upca.example.healthsolutions.ulsplus.ui.seguranca.QuedasView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.SegurancaView
 import upca.example.healthsolutions.ulsplus.ui.seguranca.TEMA_QUEDAS
@@ -344,6 +346,19 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                        composable(route = Screen.Preparar.route) { backStateEntry ->
+                            val prepararId = backStateEntry.arguments?.getString("prepararId")!!
+                            showTopBar = true
+                            showBottomBar = true
+                            isBaseScreen = false
+                            title = prepararPorId(prepararId).titulo
+                            topBarActions = {}
+                            backgroundColor = UlsSafetyBackground
+                            PrepararView(
+                                navController = navController,
+                                prepararId = prepararId
+                            )
+                        }
                         composable(route = Screen.Cartoes.route) { backStateEntry ->
                             val temaId = backStateEntry.arguments?.getString("temaId")!!
                             val cartao = backStateEntry.arguments?.getString("cartao")?.toIntOrNull() ?: 0
@@ -503,6 +518,7 @@ sealed class Screen(val route: String) {
     object Perguntas : Screen("perguntas")
     object Tema : Screen("tema/{temaId}")
     object Cartoes : Screen("tema/{temaId}/cartoes/{cartao}")
+    object Preparar : Screen("tema/cirurgia/preparar/{prepararId}")
     object Checklist : Screen("tema/quedas/checklist")
     object Cuidadores : Screen("cuidadores")
 }

@@ -42,6 +42,7 @@ data class QuadradoQuedas(
 )
 
 const val TEMA_QUEDAS = "quedas"
+const val TEMA_CIRURGIA = "cirurgia"
 
 // Conteúdo de demonstração copiado do protótipo do Figma.
 // Tem de ser validado pela ULSBE antes de ser usado com utentes (ROADMAP M3.1 / M2.4).
@@ -95,7 +96,7 @@ val temasSeguranca = listOf(
         )
     ),
     TemaSeguranca(
-        id = "cirurgia",
+        id = TEMA_CIRURGIA,
         titulo = "Exames e cirurgias",
         descricao = "Prepare-se e regresse a casa em segurança",
         resumo = "Prepare-se com antecedência, confirme as instruções e saiba o que fazer quando regressar a casa.",

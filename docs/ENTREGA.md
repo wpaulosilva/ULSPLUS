@@ -20,8 +20,8 @@ Tudo em emulador e com dados inventados. Nenhum telemóvel real foi testado nest
 
 | Testes | Data | Resultado |
 | --- | --- | --- |
-| Unitários da app | 02/01/2027 | 133 de 133 |
-| No emulador Android 17 | 02/01/2027 | 232 de 232 |
+| Unitários da app | 02/01/2027 | 134 de 134 |
+| No emulador Android 17 | 02/01/2027 | 241 de 241 |
 | Regras do Firestore, com duas contas | 02/01/2027 | 20 de 20 |
 | Aviso ao cuidador, com envio simulado | 02/01/2027 | 6 de 6 |
 | Leitura do Infomed, com página inventada | 02/01/2027 | 4 de 4 |

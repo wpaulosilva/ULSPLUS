@@ -33,6 +33,7 @@ Os quizzes estão na coleção `quizzes` do Firestore (um documento por quiz). A
    | `ilustracao` | string | CASA, CALCADO, NOITE, BANHO, LEVANTAR ou MEDICAMENTO |
    | `guia` | string | id do guia de literacia, por exemplo `vacinacao` |
    | `perguntas` | array | uma entrada por pergunta (até 20) |
+   | `fonte` | string (opcional) | Fonte: ULSBE, aprovado em março de 2027. Aparece no fim do quiz. Sem este campo, a app diz que é conteúdo de demonstração |
 
 4. Cada entrada de `perguntas` é um **map** com:
 

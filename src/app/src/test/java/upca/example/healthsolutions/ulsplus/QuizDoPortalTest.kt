@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import upca.example.healthsolutions.ulsplus.ui.aprender.quizDoFirestore
 import upca.example.healthsolutions.ulsplus.ui.aprender.quizIncluido
+import upca.example.healthsolutions.ulsplus.ui.components.CONTEUDO_DEMONSTRACAO
 import upca.example.healthsolutions.ulsplus.ui.seguranca.Ilustracao
 
 // ROADMAP M9.1: quizzes escritos pela ULS no portal (dados inventados, só para o teste)
@@ -40,6 +41,14 @@ class QuizDoPortalTest {
         assertNull(quizDoFirestore("a", mapOf("titulo" to "", "ativo" to true, "perguntas" to listOf(pergunta()))))
         assertNull(quizDoFirestore("a", mapOf("titulo" to "Q", "ativo" to true, "perguntas" to emptyList<Any>())))
         assertNull(quizDoFirestore("a", null))
+    }
+
+    @Test
+    fun fonteDoQuiz_semFonteDizQueEDemonstracao() {
+        val dados = mapOf("titulo" to "Q", "ativo" to true, "perguntas" to listOf(pergunta()))
+        assertEquals("Fonte: ULSBE", quizDoFirestore("teste", dados + ("fonte" to " Fonte: ULSBE "))!!.fonte)
+        assertEquals(CONTEUDO_DEMONSTRACAO, quizDoFirestore("teste", dados)!!.fonte)
+        assertEquals(CONTEUDO_DEMONSTRACAO, quizDoFirestore("teste", dados + ("fonte" to " "))!!.fonte)
     }
 
     @Test

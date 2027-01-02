@@ -162,6 +162,8 @@ async function main() {
     await caso("administrador da ULS escreve parceiros e quizzes", async () => {
         assert.ok(await escrever("uls", "parceiros/novo", {nome: "Parceiro novo", descricao: "x", pontos: 15, ativo: true}));
         assert.ok(await escrever("uls", "quizzes/novo", quiz));
+        assert.ok(await escrever("uls", "quizzes/com-fonte", {...quiz, fonte: "ULSBE"}));
+        assert.equal(await escrever("uls", "quizzes/fonte-errada", {...quiz, fonte: 3}), false);
         assert.ok(await ler("uls", "admins/uls"));
         assert.equal(await ler("ana", "admins/uls"), false);
     });

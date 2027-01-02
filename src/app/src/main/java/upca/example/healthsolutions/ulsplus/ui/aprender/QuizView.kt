@@ -52,6 +52,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import upca.example.healthsolutions.ulsplus.R
+import upca.example.healthsolutions.ulsplus.ui.components.MyFonte
 import upca.example.healthsolutions.ulsplus.ui.components.MyLinkRow
 import upca.example.healthsolutions.ulsplus.ui.literacia.abrirGuia
 import upca.example.healthsolutions.ulsplus.ui.components.rememberSpeaker
@@ -375,6 +376,7 @@ fun Resultado(
         subtitulo = uiState.quiz.guia.titulo,
         onClick = onGuia
     )
+    MyFonte(modifier = Modifier.padding(top = 12.dp), texto = uiState.quiz.fonte)
 
     Button(
         modifier = Modifier

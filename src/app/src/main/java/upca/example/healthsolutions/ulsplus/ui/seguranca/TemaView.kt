@@ -75,7 +75,8 @@ fun TemaView(
                     .replace("{temaId}", tema.id)
                     .replace("{cartao}", "0")
             )
-        }
+        },
+        onPreparar = { navController.navigate(Screen.Preparar.route.replace("{prepararId}", it.id)) }
     )
 }
 
@@ -85,7 +86,8 @@ fun TemaContent(
     tema : TemaSeguranca = temasSeguranca[1],
     onOuvir: (String) -> Unit = {},
     onCartoes: () -> Unit = {},
-    onGuia: () -> Unit = {}
+    onGuia: () -> Unit = {},
+    onPreparar: (Preparar) -> Unit = {}
 ){
     val textoOuvir = "${tema.titulo}. ${tema.resumo} " +
             tema.cartoes.joinToString(" ") { "${it.pergunta}. ${it.resposta}" }
@@ -133,6 +135,23 @@ fun TemaContent(
             OuvirButton(
                 onClick = { onOuvir(textoOuvir) }
             )
+        }
+
+        // ROADMAP M3.2: atalhos «Vou ser operado» e «Vou ter alta»
+        if (tema.id == TEMA_CIRURGIA) {
+            Text("Prepare o seu cuidado",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(top = 22.dp)
+            )
+            preparar.forEach { item ->
+                MyLinkRow(
+                    modifier = Modifier.padding(top = 12.dp),
+                    titulo = item.titulo,
+                    subtitulo = item.etiqueta,
+                    icon = item.icon,
+                    onClick = { onPreparar(item) }
+                )
+            }
         }
 
         // com letra grande, os 3 quadrados ficam muito estreitos e as palavras partem-se:

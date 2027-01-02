@@ -130,7 +130,7 @@ fun OuvirTopo(
                 modifier = Modifier.size(22.dp)
             )
             Text("Ouvir",
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 16.sp, lineHeight = 18.sp)
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 18.sp, lineHeight = 20.sp)
             )
         }
     }

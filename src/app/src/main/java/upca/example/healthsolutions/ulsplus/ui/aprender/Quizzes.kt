@@ -1,5 +1,6 @@
 package upca.example.healthsolutions.ulsplus.ui.aprender
 
+import upca.example.healthsolutions.ulsplus.ui.components.CONTEUDO_DEMONSTRACAO
 import upca.example.healthsolutions.ulsplus.ui.literacia.GuiaLiteracia
 import upca.example.healthsolutions.ulsplus.ui.literacia.guiaLiteracia
 import upca.example.healthsolutions.ulsplus.ui.seguranca.Ilustracao
@@ -16,7 +17,9 @@ data class Quiz(
     val titulo : String,
     val ilustracao : Ilustracao,
     val guia : GuiaLiteracia,
-    val perguntas : List<PerguntaQuiz>
+    val perguntas : List<PerguntaQuiz>,
+    // ROADMAP M2.4: de onde vêm as perguntas
+    val fonte : String = CONTEUDO_DEMONSTRACAO
 )
 
 // ROADMAP M7.1: perguntas e respostas do protótipo do Figma (página «Aprender»).
@@ -98,7 +101,8 @@ fun quizDoFirestore(id : String, dados : Map<String, Any?>?) : Quiz? {
         titulo = titulo,
         ilustracao = Ilustracao.entries.firstOrNull { it.name == dados["ilustracao"] } ?: Ilustracao.CASA,
         guia = guiaLiteracia(dados["guia"] as? String ?: ""),
-        perguntas = perguntas
+        perguntas = perguntas,
+        fonte = (dados["fonte"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: CONTEUDO_DEMONSTRACAO
     )
 }
 

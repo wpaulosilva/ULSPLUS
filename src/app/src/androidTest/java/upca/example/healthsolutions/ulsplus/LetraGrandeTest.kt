@@ -129,6 +129,8 @@ class LetraGrandeTest {
     }
     @Test fun seguranca() = ecra("seguranca") { upca.example.healthsolutions.ulsplus.ui.seguranca.SegurancaContent() }
     @Test fun tema() = ecra("tema") { upca.example.healthsolutions.ulsplus.ui.seguranca.TemaContent() }
+    @Test fun temaCirurgia() = ecra("tema-cirurgia") { upca.example.healthsolutions.ulsplus.ui.seguranca.TemaContent(tema = upca.example.healthsolutions.ulsplus.ui.seguranca.temaSeguranca("cirurgia")) }
+    @Test fun preparar() = ecra("preparar") { upca.example.healthsolutions.ulsplus.ui.seguranca.PrepararContent() }
     @Test fun quedas() = ecra("quedas") { upca.example.healthsolutions.ulsplus.ui.seguranca.QuedasContent() }
     @Test fun cartoes() = ecra("cartoes") {
         upca.example.healthsolutions.ulsplus.ui.seguranca.CartoesContent(uiState = upca.example.healthsolutions.ulsplus.ui.seguranca.CartoesViewState(
